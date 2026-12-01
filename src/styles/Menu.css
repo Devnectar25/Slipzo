@@ -3836,3 +3836,21 @@ body:has(.add-menu-modal-backdrop) .shell-main {
 .menu-cards-grid.compact-boxes .user-menu-card .user-menu-card-actions {
   padding-top: 8px;
 }
+
+/* ---------- Product photos show the whole pack (bottles, boxes), not cropped to the card's box ---------- */
+.menu-cards-grid .catalog-item-card .menu-card-image-box,
+.menu-cards-grid .user-menu-card .menu-card-image-box {
+  background: #ffffff;
+}
+.menu-cards-grid .catalog-item-card .menu-card-image,
+.menu-cards-grid .user-menu-card .menu-card-image {
+  object-fit: contain;
+  padding: 6px;
+  box-sizing: border-box;
+  background: #ffffff;
+}
+/* phones: the catalog list's pictures as well */
+.mob-catalog-image {
+  object-fit: contain !important;
+  background: #ffffff;
+}

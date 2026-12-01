@@ -108,7 +108,7 @@
     "staffStep2": "ते शॉप प्रोफाइल उघडून \"दुकानाशी जोडायचे आहे?\" मध्ये हा कोड टाकतील.",
     "staffStep1": "तुमचा कर्मचारी याच मोबाइल नंबरने Slipzen मध्ये लॉगिन करेल.",
     "staffCopy": "कॉपी करा",
-    "staffCopied": "कॉपी झाले",
+    "staffCopied": "कॉपी केले",
     "staffCodeFor": "आमंत्रण कोड:",
     "staffInviting": "जोडत आहे...",
     "staffJoinBtn": "दुकानाशी जोडा",
@@ -202,7 +202,6 @@
     "staffName": "नाव",
     "staffPhone": "मोबाइल",
     "staffPassword": "पासवर्ड",
-    "staffCopied": "कॉपी केले",
     "copyCredentials": "लॉगिन तपशील कॉपी करा",
     "shareWhatsApp": "व्हॉट्सॲपवर शेअर करा",
     "registerStaffTitle": "नवीन स्टाफ नोंदणी करा",
@@ -2148,7 +2147,9 @@
       "oil": "तेल, मीठ आणि साखर",
       "snacks": "स्नॅक्स आणि पेये",
       "spices": "मसाले",
-      "home": "घरगुती आणि इतर"
+      "home": "घर आणि स्वच्छता",
+      "personal": "पर्सनल केअर",
+      "health": "आरोग्य आणि वेलनेस"
     },
     "clothing": {
       "men": "पुरुषांचे कपडे",

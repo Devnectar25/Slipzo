@@ -1,4 +1,5 @@
 import { call, accountScope, getCurrentUserKey, syncUserQuota } from "./utils"
+import { PRICING_ENABLED } from "./features"
 
 // What the server must hear about a receipt that came out: the print count (charge) and that the bill is printed
 // (printed). When the connection drops just then, the report is kept on the phone and sent again, so the print count,
@@ -41,6 +42,8 @@ const send = (r, { late = false, background = false } = {}) => {
  * Rejects when the server refused it.
  */
 export async function reportPrint(kind, { billId, holder, device }) {
+  // pricing switched off: nothing is charged (the bill is still marked printed)
+  if (kind === "charge" && !PRICING_ENABLED) return null
   const r = { id: newId(), kind, bill_id: billId || "", holder, device, scope: accountScope(), at: Date.now() }
   try {
     const res = await send(r)

@@ -22063,3 +22063,74 @@ textarea,
     line-height: 1.2;
   }
 }
+
+/* ---------- Receipts ---------- */
+/* Minimal template: bill number and date centred, one under the other (also when printed: beats print.css) */
+.minimal-meta-clean.minimal-meta-centered {
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+  flex-wrap: nowrap !important;
+  gap: 2px !important;
+}
+.minimal-meta-clean.minimal-meta-centered > span {
+  margin-left: 0 !important;
+}
+
+/* A product name takes at most 2 lines on a receipt; a longer one ends with "…" */
+.realistic-thermal-receipt .rcpt-name-clamp,
+.rcpt-name-clamp {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  line-clamp: 2;
+  overflow: hidden !important;
+  white-space: normal !important;
+  word-break: break-word;
+}
+
+/* Classic template info box on a 58mm receipt: INVOICE / DATE / PAYMENT each stay on one line inside the box
+   (inline sizes are for 80mm; !important beats them) */
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) :is(.classic-meta-grid, .pro-meta-bar) {
+  font-size: 0.66rem !important;
+  padding: 0.45rem 0.45rem !important;
+}
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) :is(.classic-meta-grid, .pro-meta-bar) > div {
+  gap: 4px !important;
+}
+.realistic-thermal-receipt :is(.classic-meta-grid, .pro-meta-bar) > div {
+  flex-wrap: nowrap !important;
+}
+:is(.classic-meta-grid, .pro-meta-bar) > div > span {
+  flex-shrink: 0;
+}
+:is(.classic-meta-grid, .pro-meta-bar) > div > b {
+  min-width: 0;
+}
+
+/* Pro template on a 58mm roll: items, subtotal and NET PAYABLE share the same left / right edges,
+   and every label stays on one line */
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt.tpl-style-pro .receipt-totals {
+  margin: 0.5rem 0 !important;
+  padding: 0 10px !important;
+}
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt.tpl-style-pro .receipt-totals > div > span,
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt.tpl-style-pro .receipt-items-header > span {
+  white-space: nowrap !important;
+}
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt.tpl-style-pro .receipt-grand-total {
+  padding: 0.45rem 0 !important;
+  font-size: 0.95rem !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+/* Receipts (every template, on screen and printed): only the shop name is bold, everything else regular.
+   Repeated class and html/body raise the weight of this rule above the templates' inline and print styles. */
+html body .realistic-thermal-receipt.realistic-thermal-receipt *:not(.receipt-shop-name) {
+  font-weight: 400 !important;
+}
+html body .realistic-thermal-receipt.realistic-thermal-receipt .receipt-shop-name {
+  font-weight: 800 !important;
+}

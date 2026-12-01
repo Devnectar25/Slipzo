@@ -1,4 +1,5 @@
 import { clsx } from "clsx"
+import { PRICING_ENABLED } from "./features"
 import { twMerge } from "tailwind-merge"
 import { translateApiMessage, networkErrorMessage } from "./apiMessages"
 
@@ -1035,6 +1036,8 @@ export const getRemainingFreePrints = (userKey) => {
 }
 
 export const canPrintFree = (userKey) => {
+  // pricing switched off (lib/features.js): printing never needs print credits
+  if (!PRICING_ENABLED) return true
   return getRemainingFreePrints(userKey) > 0
 }
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react"
+import { PRICING_ENABLED } from "../lib/features"
 import { Printer, X, Check, RefreshCw, Sparkles, Download, FileText } from "lucide-react"
 import { printReceiptElement, saveReceiptAsPdf } from "../lib/printReceipt"
 import { call, syncUserQuota, canPrintFree, getActivePlanDetails, incrementFreePrintCount, getCurrentUserKey } from "../lib/utils"
@@ -146,7 +147,8 @@ export function PrintModal({
     const isLoggedIn = Boolean(user || token || userInfo)
 
     try {
-      if (isLoggedIn) {
+      // pricing switched off (lib/features.js): no print credit is used
+      if (isLoggedIn && PRICING_ENABLED) {
         // Authenticated user: call backend /subscriptions/consume-print
         let quota = null
         try {
@@ -261,7 +263,7 @@ export function PrintModal({
     const isLoggedIn = Boolean(user || token || userInfo)
 
     try {
-      if (isLoggedIn) {
+      if (isLoggedIn && PRICING_ENABLED) {
         let quota = null
         try {
           const res = await call("/subscriptions/consume-print", {

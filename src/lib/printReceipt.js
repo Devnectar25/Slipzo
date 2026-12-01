@@ -334,7 +334,8 @@ export function printReceiptDom(el, isA4, rollMm, config = {}) {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Receipt</title>
+  <!-- no title: if Chrome's "Headers and footers" is on, no "Receipt" text is printed at the top -->
+  <title> </title>
   <base href="${document.baseURI}">
   ${linksHtml}
   <style>${cssText}</style>
@@ -348,12 +349,14 @@ export function printReceiptDom(el, isA4, rollMm, config = {}) {
     body *, body *::before, body *::after {
       visibility: visible !important;
     }
-    /* Thermal: the page size is set just before printing (sizeThermalPage) to the roll width and the receipt's
-       measured length, so the print window shows 80mm / 58mm paper instead of the printer's default (often A4). */
+    /* Thermal: no page size, so the page is the printer's paper and the receipt starts at its top edge.
+       (The Android print screen gets the measured length instead: see executeNativePrint.) */
+    /* zero margins on thermal paper: no room for the browser's date / title / address / page number lines */
     @page {
       ${isA4 ? "size: A4 portrait;" : ""}
-      margin: ${isA4 ? "10mm 12mm" : "0"};
+      margin: ${isA4 ? "10mm 12mm" : "0"} !important;
     }
+    @page :first { margin: ${isA4 ? "10mm 12mm" : "0"} !important; }
     /* The page is as wide as the printer's paper (a 58mm receipt may go to an 80mm printer like POS80):
        the body fills it and the receipt sits in the middle at its own width, not stuck to the left edge */
     html, body, html[class], html body[class] {
@@ -449,9 +452,9 @@ export function printReceiptDom(el, isA4, rollMm, config = {}) {
   // Browsers: their own print dialog. They do not say whether the person printed or cancelled, so it counts as printed.
   const executePrint = () => {
     try {
-      // the page is exactly the receipt (80mm or 58mm wide, as long as the slip), so the print window and
-      // "Save as PDF" show the roll size instead of the printer's default paper (often A4)
-      sizeThermalPage()
+      // No page size here: the page is the printer's own roll paper, so the receipt starts at the top edge with no
+      // blank space and no room for the browser's date / title / page-number lines. (A sized page gets centred
+      // on a longer roll, leaving blank paper above and below.) "Download PDF" makes roll-sized PDFs instead.
       const win = printFrame.contentWindow
       win.onafterprint = () => setTimeout(removeFrame, 500)
       win.focus()

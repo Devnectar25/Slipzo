@@ -8,6 +8,7 @@ import { ErrorBoundary } from "./components/common/ErrorBoundary"
 import { ToastProvider, useToast } from "./components/common/Toast"
 import { initPush, stopPush, syncPushToken } from "./lib/push"
 import { prefetchTodayAnalytics } from "./lib/todayAnalytics"
+import { PRICING_ENABLED } from "./lib/features"
 import { refreshKnownBillsSoon } from "./lib/knownBills"
 import { sendPrintReports } from "./lib/printReport"
 import { TopProgressBar } from "./components/common/TopProgressBar"
@@ -359,6 +360,12 @@ function AppContent() {
   }
 
   // The pack is paid for and confirmed: on to the shop profile, then the items
+  // pricing switched off (lib/features.js): the Pricing page (a link, the /pricing address) opens Home instead
+  useEffect(() => {
+    if (!PRICING_ENABLED && view === "pricing") setView("dashboard")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view])
+
   const handlePlanPurchased = () => {
     setShowPlanGate(false)
     setShowShopOnboarding(true)
@@ -453,7 +460,8 @@ function AppContent() {
         try {
           const subRes = await call("/subscriptions/my")
           const q = subRes?.quota
-          needsPlan = Boolean(q && q.isFreeTier && !q.onboardingRewardClaimed)
+          // pricing switched off (lib/features.js): nobody has to choose a plan
+          needsPlan = PRICING_ENABLED && Boolean(q && q.isFreeTier && !q.onboardingRewardClaimed)
         } catch (_) {}
       }
 
@@ -667,6 +675,7 @@ function AppContent() {
     }
 
     const handleShowExpiry = (e) => {
+      if (!PRICING_ENABLED) return // pricing switched off: no "free prints used up" screen
       const currentUser = userRef.current
       const userKey = currentUser?.email || currentUser?.id
       const isForced = !!e?.detail?.force
@@ -693,6 +702,7 @@ function AppContent() {
     let lastLowToastTime = 0
     let lastLowToastCount = -1
     const handleLowPrints = (e) => {
+      if (!PRICING_ENABLED) return // pricing switched off: no low-prints reminders
       const rem = Number(e.detail?.printsRemaining)
       if (Number.isFinite(rem) && rem <= 10 && rem > 0) {
         const now = Date.now()
@@ -711,6 +721,7 @@ function AppContent() {
     let lastExpiryToastTime = 0
     let lastExpiryToastDay = null
     const handlePlanExpiry = (e) => {
+      if (!PRICING_ENABLED) return // pricing switched off: no plan expiry reminders
       const q = e.detail?.quota || {}
       const days = Number(q.daysRemaining)
       const isExpired = Boolean(q.isExpired)
@@ -1077,8 +1088,9 @@ function AppContent() {
     // A returning account sees the loader while we check whether it still has the plan or setup to finish.
     setShowFirstWelcome(isNewUser && isNativeApp)
     if (isNewUser) {
-      setShowPlanGate(true)
-      setShowShopOnboarding(false)
+      // pricing switched off (lib/features.js): a new account goes straight to the shop profile step
+      setShowPlanGate(PRICING_ENABLED)
+      setShowShopOnboarding(!PRICING_ENABLED)
       setShowAddItemsModal(false)
     } else {
       setResolvingSetup(true)
@@ -1254,7 +1266,7 @@ function AppContent() {
       )
     }
 
-    if (view === "pricing") {
+    if (view === "pricing" && PRICING_ENABLED) {
       return (
         <ErrorBoundary onGoHome={() => setView("dashboard")}>
           <Suspense fallback={<PageLoader />}>
@@ -1360,7 +1372,7 @@ function AppContent() {
           />
         )}
         {view === "shop" && <Shop requireAuth={requireAuth} user={user} setView={setView} />}
-        {view === "pricing" && <Pricing setView={setView} setShowAuth={setShowAuth} user={user} />}
+        {view === "pricing" && PRICING_ENABLED && <Pricing setView={setView} setShowAuth={setShowAuth} user={user} />}
         {view === "contact" && <Contact setView={setView} setShowAuth={setShowAuth} user={user} />}
         {view === "guide" && <UserGuide setView={setView} user={user} />}
         {policyDocByView(view) && (
@@ -1379,7 +1391,7 @@ function AppContent() {
     </Shell>
     <Suspense fallback={null}>
     {showFirstWelcome && <FirstWelcome name={user?.name} onContinue={() => setShowFirstWelcome(false)} />}
-    {showPlanGate && !showFirstWelcome && <Suspense fallback={<div style={{ position: "fixed", inset: 0, zIndex: 1055, background: "#eaf6ff" }} />}><PlanGate
+    {PRICING_ENABLED && showPlanGate && !showFirstWelcome && <Suspense fallback={<div style={{ position: "fixed", inset: 0, zIndex: 1055, background: "#eaf6ff" }} />}><PlanGate
       user={user}
       shopName={cachedShop?.name && !String(cachedShop.name).endsWith("'s Shop") ? cachedShop.name : ""}
       onPurchased={handlePlanPurchased}
@@ -1406,7 +1418,7 @@ function AppContent() {
       onClose={() => setShowAddItemsModal(false)}
       onContinue={handleCompleteOnboarding}
     />}
-    {showFreeRewardExpiredModal && <FreeRewardExpiredModal
+    {PRICING_ENABLED && showFreeRewardExpiredModal && <FreeRewardExpiredModal
       isOpen={showFreeRewardExpiredModal}
       onClose={handleCloseExpiryModal}
       onViewPlans={handleViewPlansFromExpiry}

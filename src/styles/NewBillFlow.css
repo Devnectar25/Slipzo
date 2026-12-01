@@ -2222,9 +2222,12 @@
   background: #f5f8ff;
 }
 
-/* !important: the app's general rules zoom pictures on hover, which would push this one over its box */
+/* the whole pack shows (bottles, boxes), not cropped to the box.
+   !important: the app's general rules zoom pictures on hover, which would push this one over its box */
 .nb-menu-items-list .nb-item-card .nb-item-thumb {
-  object-fit: cover;
+  object-fit: contain;
+  padding: 6px;
+  background: #ffffff;
   transform: none !important;
 }
 
@@ -2421,6 +2424,8 @@
 .nb-menu-items-list .nb-item-card .nb-item-name {
   order: 4;
   flex: 0 0 100%;
+  min-width: 0;
+  max-width: 100%;
   margin: 7px 0 0;
   padding: 0 4px;
   box-sizing: border-box;
@@ -2428,7 +2433,12 @@
   font-weight: 600;
   line-height: 1.35;
   color: #0f172a;
-  -webkit-line-clamp: 3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
 }
 
 .nb-menu-items-list .nb-item-card .nb-item-category {
@@ -2483,6 +2493,7 @@
   font-size: 0.85rem;
   line-height: 1.3;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .nb-menu-items-list.nb-compact-boxes .nb-item-card .nb-item-category {

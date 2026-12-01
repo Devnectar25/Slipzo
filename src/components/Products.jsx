@@ -448,7 +448,7 @@ export function Products({ setView, requireAuth, user }) {
 
     if (paymentMethod === "Razorpay" || paymentMethod === "UPI") {
       setPlacingOrder(true)
-      const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || (import.meta.env.PROD ? '' : 'rzp_test_SIPp9QznVVM48W')
+      const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_SIPp9QznVVM48W'
       if (!razorpayKey) {
         toast?.show("Payment gateway key is not configured.", "error")
         setPlacingOrder(false)

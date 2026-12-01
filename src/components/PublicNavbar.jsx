@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { PRICING_ENABLED } from "../lib/features"
 import { useTranslation } from "react-i18next"
 import { Globe, ChevronDown, Check } from "lucide-react"
 import { SUPPORTED_LANGUAGES, changeAppLanguage } from "../i18n/i18n"
@@ -10,7 +11,8 @@ export const PUBLIC_NAV_LINKS = [
   { id: "how", key: "landing.howItWorks", defaultLabel: "How it works" },
   { id: "pricing", key: "landing.pricing", defaultLabel: "Pricing" },
   { id: "contact", key: "landing.contactUs", defaultLabel: "Contact us" },
-]
+  // pricing switched off (lib/features.js): no Pricing link on the website
+].filter((link) => PRICING_ENABLED || link.id !== "pricing")
 
 export function PublicNavbar({ onLogin, onSignUp, onNavigate, scrolled = false }) {
   const { t, i18n } = useTranslation()
