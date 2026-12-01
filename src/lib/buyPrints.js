@@ -419,7 +419,37 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
     if (handled !== null) return handled
   }
 
-  const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || (import.meta.env.PROD ? "" : "rzp_test_SIPp9QznVVM48W")
+  let razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || ""
+  let orderId = null
+  let orderAmount = amountInRupees * 100
+  let orderCurrency = "INR"
+
+  if (!razorpayKey) {
+    try {
+      const order = await call("/subscriptions/order", {
+        method: "POST",
+        body: JSON.stringify({
+          plan_id: planId || undefined,
+          plan_name: planName,
+          prints_count: printCount,
+          amount: amountInRupees
+        })
+      })
+      if (order?.key_id) {
+        razorpayKey = order.key_id
+        orderId = order.order_id || null
+        if (order.amount) orderAmount = order.amount
+        if (order.currency) orderCurrency = order.currency
+      }
+    } catch {
+      // Backend /order unavailable or unconfigured (e.g. local dev); fall back below
+    }
+  }
+
+  if (!razorpayKey) {
+    razorpayKey = "rzp_test_SIPp9QznVVM48W"
+  }
+
   if (!razorpayKey) {
     Swal.fire({
       title: tr("pay.configError", "Payment Unavailable"),
@@ -443,8 +473,9 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
 
   const options = {
     key: razorpayKey,
-    amount: amountInRupees * 100, // Amount in paise
-    currency: "INR",
+    amount: orderAmount, // Amount in paise
+    currency: orderCurrency,
+    ...(orderId ? { order_id: orderId } : {}),
     name: "Slipzen Print Credits",
     description: validity ? planName : `${planName} (${printCount.toLocaleString()} prints)`,
     image: "/logo.png",
@@ -465,6 +496,10 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
       console.log("💳 Razorpay Payment Success:", response.razorpay_payment_id)
       const pending = {
         paymentId: response.razorpay_payment_id || `PAY_${Date.now()}`,
+        ...(response.razorpay_order_id || orderId ? {
+          orderId: response.razorpay_order_id || orderId,
+          signature: response.razorpay_signature || ""
+        } : {}),
         planId: planId || null,
         planName,
         amountInRupees,
