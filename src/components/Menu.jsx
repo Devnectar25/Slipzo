@@ -411,6 +411,7 @@ export function Menu({ setView, requireAuth, user }) {
   const [catalogCategory, setCatalogCategory] = useState("all")
   const [catalogSort, setCatalogSort] = useState("Popular")
   const [catalogPage, setCatalogPage] = useState(1)
+  // catalog "Available Items": 12 products per page by default, two full rows of 6 (the newest products are listed first)
   const [catalogPageSize, setCatalogPageSize] = useState(12)
 
   const scrollToMenuTop = () => {

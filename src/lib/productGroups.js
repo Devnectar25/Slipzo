@@ -26,10 +26,14 @@ const VAGUE_CATEGORIES = [
 const GROUPS = {
   kirana: [
     { id: "staples", label: "Atta, Rice & Dal", icon: "🌾", words: ["atta", "flour", "maida", "besan", "suji", "sooji", "rava", "rice", "basmati", "dal", "pulse", "rajma", "chana", "moong", "poha"] },
+    // before "oil" and "snacks": "Hair Oil" is personal care and "Green Tea" tablets are wellness, not cooking oil or drinks
+    { id: "health", label: "Health & Wellness", icon: "🌿", words: ["health", "wellness", "honey", "supplement", "tablet", "tablets", "capsule", "chyawanprash", "green tea", "immunity", "protein"] },
+    { id: "personal", label: "Personal Care", icon: "🧴", words: ["personal", "soap", "shampoo", "conditioner", "face wash", "facewash", "body wash", "bodywash", "hand wash", "handwash", "lotion", "face cream", "fairness cream", "cold cream", "body cream", "serum", "face pack", "gel", "toothpaste", "toothbrush", "colgate", "hair oil", "skin", "beauty", "cosmetic", "deo", "talc", "talcum"] },
     { id: "oil", label: "Oil, Salt & Sugar", icon: "🫒", words: ["oil", "ghee", "salt", "sugar", "jaggery", "gur", "vanaspati"] },
     { id: "snacks", label: "Snacks & Drinks", icon: "🍪", words: ["biscuit", "cookie", "snack", "namkeen", "chips", "noodle", "maggi", "pasta", "tea", "coffee", "drink", "beverage", "juice", "chocolate", "rusk", "bhujia", "wafer"] },
     { id: "spices", label: "Spices & Masala", icon: "🌶️", words: ["spice", "masala", "mirch", "chilli", "chili", "haldi", "turmeric", "jeera", "cumin", "dhaniya", "coriander", "pepper", "hing", "garam"] },
-    { id: "home", label: "Home & Others", icon: "🧴", words: ["soap", "detergent", "dishwash", "vim", "shampoo", "toothpaste", "colgate", "cleaner", "household", "personal"] },
+    // last: also where anything that matches no group goes
+    { id: "home", label: "Home & Cleaning", icon: "🧹", words: ["detergent", "dishwash", "dish wash", "vim", "cleaner", "cleaning", "household", "floor", "toilet", "phenyl", "surf", "agarbatti"] },
   ],
   clothing: [
     { id: "kids", label: "Kids Wear", icon: "🧸", words: ["kid", "kids", "boy", "boys", "girl", "girls", "baby", "child", "children", "infant", "frock", "toddler"] },
@@ -56,7 +60,7 @@ const GROUPS = {
 
 // The order the chips are shown in (the lists above are in matching order, which is not always the natural one)
 const DISPLAY_ORDER = {
-  kirana: ["staples", "oil", "spices", "snacks", "home"],
+  kirana: ["staples", "oil", "spices", "snacks", "personal", "health", "home"],
   clothing: ["men", "women", "kids", "winter", "essentials"],
   hotel: ["starters", "main", "breads", "breakfast", "desserts"],
   cafe: ["tea", "south", "street", "snacks", "others"],

@@ -1,4 +1,5 @@
 import Swal from "sweetalert2"
+import { PRICING_ENABLED } from "./features"
 import i18n from "../i18n/i18n"
 import { call, canPrintFree, getActivePlanDetails, syncUserQuota, getCurrentUserKey } from "./utils"
 import { printReceiptElement, saveReceiptAsPdf } from "./printReceipt"
@@ -61,6 +62,7 @@ export async function chargeAndPrint({ user, elementId, pageWidth = "80mm", onNe
 // Credits as this device knows them; when it thinks there are none, the server is asked first (a plan may just have
 // been bought on another device)
 export async function hasCredits(userKey) {
+  if (!PRICING_ENABLED) return true // pricing switched off: no credits needed
   if (canPrintFree(userKey)) return true
   try {
     const mine = await call("/subscriptions/my", { noCache: true })
@@ -71,6 +73,7 @@ export async function hasCredits(userKey) {
 
 /** Uses one print credit for a receipt that printed, and shows the low-prints / no-prints reminders */
 export async function spendPrintCredit(user, billId) {
+  if (!PRICING_ENABLED) return true // pricing switched off: printing uses no credit
   const userKey = user?.email || user?.id || getCurrentUserKey(user)
   // It printed: now the credit is used
   let quota = null

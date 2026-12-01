@@ -35,6 +35,7 @@ import { SUPPORTED_LANGUAGES } from "../i18n/i18n"
 import { getRemainingFreePrints, getActivePlanDetails, getCurrentUserKey, syncUserQuota, call, formatNumberByLang, isHotelRestaurant, isMenuCategory, getCachedData, isNativeApp } from "../lib/utils"
 import { HeaderSearch } from "./common/HeaderSearch"
 import { NotificationBell } from "./common/NotificationBell"
+import { PRICING_ENABLED } from "../lib/features"
 
 // Sign-out confirmation in the app's own look instead of the stock dialog (styles: ConfirmDialog.css)
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
@@ -76,6 +77,11 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
   const [langOpen, setLangOpen] = useState(false)
 
   const [shop, setShop] = useState(() => (parentShop && Object.keys(parentShop).length > 0 ? parentShop : getCachedData("/shop")) || {})
+  // the shop's logo in the profile button and menu; the first letter of the name when there is none (or it fails to load)
+  const [logoFailed, setLogoFailed] = useState(false)
+  const shopLogo = !logoFailed && shop?.logo_url ? shop.logo_url : ""
+  useEffect(() => { setLogoFailed(false) }, [shop?.logo_url])
+  const profileInitial = (user?.name || "S").trim().charAt(0).toUpperCase()
   const isHotel = isHotelRestaurant(shop)
   const isMenu = isMenuCategory(shop)
 
@@ -146,7 +152,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
     { id: "products", label: t("nav.products", "Supplies"), extra: true },
     { id: "pricing", label: t("nav.pricing", "Pricing"), extra: true },
     { id: "contact", label: t("nav.contact", "Contact us"), extra: true },
-  ].filter((item) => !(user?.staff_of && item.id === "pricing"))
+  ].filter((item) => !(item.id === "pricing" && (user?.staff_of || !PRICING_ENABLED)))
 
   // profile menu: "narrow" items are the header's extra links, shown here only when the header has no room for them
   const profileMenuItems = [
@@ -157,7 +163,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
     { id: "guide", label: t("nav.guide", "User Guide"), icon: BookOpen, badge: t("sidebar.help", tDb("Help")) },
     { id: "contact", label: t("nav.contact", "Contact us"), icon: Mail, narrow: true },
     { id: "policy_terms", label: t("legalPages.policies", "Policies"), icon: ShieldCheck },
-  ].filter((item) => !(user?.staff_of && item.id === "pricing"))
+  ].filter((item) => !(item.id === "pricing" && (user?.staff_of || !PRICING_ENABLED)))
   const [isOpen, setIsOpen] = useState(false)
   // Desktop has no sidebar any more: the main pages sit in the header, the rest in the profile menu.
   // (The phone keeps its drawer, opened with the menu button, and the bottom bar.)
@@ -393,7 +399,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
                 paddingRight: '0px',
               }}
             >
-              {navItems.filter((item) => !(user?.staff_of && item.id === "pricing")).map((item) => {
+              {navItems.filter((item) => !(item.id === "pricing" && (user?.staff_of || !PRICING_ENABLED))).map((item) => {
                 const isActive = isMobileNavActive(item.id)
                 return (
                   <button
@@ -709,7 +715,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             {user && (
               <HeaderSearch
                 user={user}
-                pages={navItems.filter((item) => !(user?.staff_of && item.id === "pricing")).map((item) => ({ id: item.id, label: item.label }))}
+                pages={navItems.filter((item) => !(item.id === "pricing" && (user?.staff_of || !PRICING_ENABLED))).map((item) => ({ id: item.id, label: item.label }))}
                 onNavigate={(id) => (id === "reprint" ? setView("reprint") : handleNavClick(id))}
                 onOpenChange={setSearchOpen}
               />
@@ -718,7 +724,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             {user && !searchOpen && (
               <NotificationBell
                 user={user}
-                onNavigate={(v) => (user?.staff_of && v === "pricing" ? null : handleNavClick(v))}
+                onNavigate={(v) => (v === "pricing" && (user?.staff_of || !PRICING_ENABLED) ? null : handleNavClick(v))}
               />
             )}
             {/* print balance lives in the profile menu (no badge in the header) */}
@@ -732,7 +738,9 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
                 aria-expanded={profileOpen}
                 title={t("shell.profileMenu", "Profile and settings")}
               >
-                <span className="shell-profile-avatar">{(user?.name || "S").trim().charAt(0).toUpperCase()}</span>
+                <span className={`shell-profile-avatar ${shopLogo ? "has-logo" : ""}`}>
+                  {shopLogo ? <img src={shopLogo} alt="" onError={() => setLogoFailed(true)} /> : profileInitial}
+                </span>
                 <span className="shell-profile-name">{user?.name || t("shell.account", "Account")}</span>
                 <ChevronDown size={15} className="shell-profile-chevron" />
               </button>
@@ -740,7 +748,9 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
               {profileOpen && (
                 <div className="shell-profile-menu" role="menu">
                   <div className="shell-profile-head">
-                    <span className="shell-profile-avatar lg">{(user?.name || "S").trim().charAt(0).toUpperCase()}</span>
+                    <span className={`shell-profile-avatar lg ${shopLogo ? "has-logo" : ""}`}>
+                      {shopLogo ? <img src={shopLogo} alt="" onError={() => setLogoFailed(true)} /> : profileInitial}
+                    </span>
                     <div className="shell-profile-who">
                       <b>{user?.name || t("shell.user", "User")}</b>
                       <small>{user?.staff_of ? `${t("profile.staffOf", "Staff at")} ${user.staff_of.shop_name}` : (user?.email || (user?.phone ? `+91 ${user.phone}` : ""))}</small>
@@ -1076,6 +1086,9 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             flex-shrink: 0;
           }
           .shell-profile-avatar.lg { width: 40px; height: 40px; border-radius: 11px; font-size: 1rem; }
+          /* shop logo instead of the letter: on white, the whole logo visible */
+          .shell-profile-avatar.has-logo { background: #ffffff; border: 1px solid #e2e8f0; overflow: hidden; }
+          .shell-profile-avatar.has-logo img { width: 100%; height: 100%; object-fit: contain; padding: 2px; box-sizing: border-box; display: block; }
           .shell-profile-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           .shell-profile-chevron { color: #64748b; transition: transform 0.15s ease; }
           .shell-profile-btn.open .shell-profile-chevron { transform: rotate(180deg); }

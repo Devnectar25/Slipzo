@@ -1,12 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useState, useRef, lazy, Suspense, Fragment } from "react"
+import { useEffect, useMemo, useState, useRef, lazy, Suspense } from "react"
+import { PRICING_ENABLED } from "../lib/features"
 import { printReceiptElement } from "../lib/printReceipt"
-import { chargeAndPrint, spendPrintCredit, chargeAndSavePdf, printWidthOf } from "../lib/directPrint"
-import { printHolder, markBillPrinted, explainDeviceConflict } from "../lib/printClaim"
-import { Capacitor } from "@capacitor/core"
-
-// The Android app's print screen says whether the receipt printed. A browser's print window does not (Print and
-// Cancel close it the same way), so there the app only says the receipt was sent to the printer.
-const PRINT_CONFIRMED = Capacitor.isNativePlatform()
+import { chargeAndPrint, downloadReceiptPdf, printWidthOf } from "../lib/directPrint"
 import { BUILTIN_TEMPLATES } from "./Templates"
 import { RealisticReceiptView } from "./RealisticReceiptView"
 import Swal from "sweetalert2"
@@ -14,6 +9,7 @@ import {
   Plus,
   Printer,
   Trash2,
+  CheckCircle2,
   X,
   Search,
   Check,
@@ -45,7 +41,6 @@ import {
 import {
   call,
   money,
-  shortMoney,
   getItemRate,
   findTemplateMatch,
   canPrintFree,
@@ -81,9 +76,9 @@ import { LooseQtyModal } from "./common/LooseQtyModal"
 import { shopPaymentModes, shopDefaultPaymentMode } from "../lib/paymentModes"
 import { UpiPayCard } from "./common/UpiQr"
 import { shopUsesGst, shopShowsGstOnBill, itemGstRate, menuItemRate, gstSummary } from "../lib/gst"
-import { isLooseItem, normalizeUnit, unitLabel, formatQtyUnit, formatStockQty, roundQty } from "../lib/units"
+import { isLooseItem, normalizeUnit, unitLabel, formatQtyUnit, roundQty } from "../lib/units"
 import { EmptyMenuGuide } from "./common/EmptyMenuGuide"
-import { productGroupOf, productGroupChips, productGroupLabel, shopKindOf } from "../lib/productGroups"
+import { productGroupOf, productGroupChips, productGroupLabelKey } from "../lib/productGroups"
 
 function generateClientBillNumber(prefix = "SLP", sequence = 1001, format = "PREFIX-DATE-SEQ") {
   const cleanPrefix = (prefix || "SLP").trim().toUpperCase()
@@ -126,8 +121,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   // Cafe / tea / small business and hotel / restaurant shops do not use barcodes at all
   const showBarcode = useShowBarcode(shop?.business_type ? shop : null)
   const isMenu = isMenuCategory(shop)
-  // Small business / cafe & tea shops see the live bill itself on the right, instead of the bill summary
-  const showBillPreview = Boolean(shop?.business_type) && shopKindOf(shop.business_type) === "cafe"
 
   const setShop = (updater) => {
     setShopState((prev) => {
@@ -256,13 +249,13 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   const [editingBillId, setEditingBillId] = useState(null)
 
   // paper size for printing, chosen on the bill and remembered on this device (the printer belongs to the device).
-  // 80 mm until another size is picked
+  // "" = use the receipt template's width
   const [paperSize, setPaperSizeState] = useState(() => {
-    try { return localStorage.getItem("slipzo_paper_size") || "80mm" } catch (_) { return "80mm" }
+    try { return localStorage.getItem("slipzo_paper_size") || "" } catch (_) { return "" }
   })
   const setPaperSize = (size) => {
     setPaperSizeState(size)
-    try { localStorage.setItem("slipzo_paper_size", size) } catch (_) {}
+    try { localStorage.setItem("slipzo_paper_size", size) } catch (_) { }
   }
 
   // payment modes the shop takes (Shop profile); a new bill starts with the shop's default
@@ -311,7 +304,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
           let rawItems = editBill.items
           if (typeof rawItems === "string") {
-            try { rawItems = JSON.parse(rawItems) } catch (_) {}
+            try { rawItems = JSON.parse(rawItems) } catch (_) { }
           }
           editBaseQtyRef.current = new Map()
           if (Array.isArray(rawItems)) {
@@ -328,7 +321,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
               rate: Number(it.rate) || 0,
               quantity: Number(it.quantity) || 1,
               unit: normalizeUnit(it.unit),
-              gst_rate: Number(it.gst_rate) || 0,
               category: it.category || "General",
               image_url: it.image_url || ""
             })))
@@ -343,23 +335,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
   // In-Page Flow Step: "bill" (Steps 1, 2, 3) | "success" (Step 4)
   const [flowStep, setFlowStep] = useState("bill")
-  // The bill and its result screen swap on the same page, so the page would keep its scroll position
-  // and the next screen would open part way down. Every step opens at the top, before it is painted.
-  const shownStepRef = useRef(flowStep)
-  useLayoutEffect(() => {
-    if (shownStepRef.current === flowStep) return
-    shownStepRef.current = flowStep
-    const toTop = () => {
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" })
-      // the page can also scroll inside these (they clip sideways, which makes them scroll containers)
-      ;[document.documentElement, document.body, document.getElementById("root"), document.querySelector(".main-content-scroll")]
-        .forEach((el) => { if (el && el.scrollTop) el.scrollTop = 0 })
-    }
-    toTop()
-    // once more after the new step is laid out, in case the browser moved the page to keep its old place
-    const frame = requestAnimationFrame(toTop)
-    return () => cancelAnimationFrame(frame)
-  }, [flowStep])
   // what the result screen reports: "saved" (not printed yet) or "printed"
   const [doneAction, setDoneAction] = useState("saved")
 
@@ -372,7 +347,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       } else {
         sessionStorage.setItem(draftKey, JSON.stringify({ items, discount, discountType, payment }))
       }
-    } catch (_) {}
+    } catch (_) { }
   }, [items, discount, discountType, payment, saved, editingBillId, flowStep, draftKey])
 
   // Search & Category Filters (Step 1)
@@ -401,7 +376,9 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
         const [shopData, templatesData, menuData] = await Promise.all([
           call("/shop").catch(() => ({})),
-          call("/templates").catch(() => []),
+          // fresh, not the copy kept on the device: a changed template (e.g. its footer text) must print at once.
+          // No extra wait: the menu below is loaded fresh at the same time anyway.
+          call("/templates", { noCache: true }).catch(() => []),
           call("/menu", { noCache: true }).catch(() => [])
         ])
 
@@ -589,8 +566,8 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     return map
   }, [items])
 
-  // Filter the menu items. Cards keep their menu order: adding an item to the bill never moves its card
-  // (it only shows the quantity controls in the same place).
+  // Filter and sort user menu items:
+  // Items in bill appear on TOP, preserving their stable addition order (never reordered by quantity)
   const filteredMenuItems = useMemo(() => {
     const q = search.trim()
     const filtered = userMenuItems.filter((it) => {
@@ -599,12 +576,31 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       return matchesSearch && matchesCat
     })
 
-    return filtered
-  }, [userMenuItems, search, selectedCategory, shop?.business_type])
+    return [...filtered].sort((a, b) => {
+      const nameA = (a.name || "").trim().toLowerCase()
+      const nameB = (b.name || "").trim().toLowerCase()
+      const addedA = addedItemMap.get(nameA)
+      const addedB = addedItemMap.get(nameB)
+      const inBillA = Boolean(addedA)
+      const inBillB = Boolean(addedB)
+
+      // Items in the bill appear first
+      if (inBillA && !inBillB) return -1
+      if (!inBillA && inBillB) return 1
+
+      // If both are in the bill, preserve the order they were added to the bill
+      if (inBillA && inBillB) {
+        return (addedA.billIndex ?? 0) - (addedB.billIndex ?? 0)
+      }
+
+      // If neither is in the bill, keep original menu order
+      return 0
+    })
+  }, [userMenuItems, search, selectedCategory, addedItemMap, shop?.business_type])
 
   // Pagination for My Menu Items on New Bill page
   const [menuPage, setMenuPage] = useState(1)
-  const menuPageSize = 12 // full rows with 2, 3, 4 or 6 product boxes per row
+  const menuPageSize = 6
 
   // Reset page when search or category filter changes
   useEffect(() => {
@@ -666,7 +662,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     playScanErrorBeep()
     toastError(max <= 0
       ? t("stock.warnOut", "\"{{name}}\" is out of stock", { name: menuItem.name })
-      : t("stock.warnShort", "Only {{n}} of \"{{name}}\" left in stock", { n: formatStockQty(max, menuItem.unit), name: menuItem.name }))
+      : t("stock.warnShort", "Only {{n}} of \"{{name}}\" left in stock", { n: formatQtyUnit(max, menuItem.unit), name: menuItem.name }))
     return true
   }
   // after a bill is saved the server has taken the sold pieces out of stock: show the new counts
@@ -678,7 +674,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
         setUserMenuItems(res)
         saveStoredMenuItems(res, user)
       }
-    }).catch(() => {})
+    }).catch(() => { })
   }
 
   // loose item (sold by kg, litre, ...): the quantity box is open for { menuItem, lineId, initialQty }
@@ -1024,17 +1020,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     { enabled: flowStep === "bill" && showBarcode }
   )
 
-  // The bill on screen was printed, is being printed, or was deleted on another device with the same account
-  const handleBillConflict = async (err) => {
-    if (!(await explainDeviceConflict(err))) return false
-    if (err.code === "BILL_GONE") {
-      // what is on screen can still be saved, as a new bill
-      setSaved(null)
-      setEditingBillId(null)
-    }
-    return true
-  }
-
   // ==========================================
   // HANDLERS: SAVE BILL (0 PRINT CREDITS)
   // ==========================================
@@ -1065,9 +1050,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
           barcode: item.barcode || null,
           quantity: Number(item.quantity) || 1,
           rate: getItemRate(item),
-          unit: normalizeUnit(item.unit) || null,
-          // GST % in this line's rate, so the day's GST can be added up from saved bills
-          gst_rate: Number(item.gst_rate) || 0
+          unit: normalizeUnit(item.unit) || null
         })),
         subtotal: subtotal,
         discount: discountAmount,
@@ -1088,7 +1071,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       if (existingId) {
         bill = await call(`/bills/${existingId}`, {
           method: "PUT",
-          body: JSON.stringify({ ...billData, holder: printHolder() })
+          body: JSON.stringify(billData)
         })
         bill = { ...(saved || {}), ...(bill || {}), id: existingId }
         toastSuccess(t("bills.updatedOk", "Bill #{{n}} updated successfully!", { n: bill?.number || customBillNumber }))
@@ -1111,7 +1094,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       setFlowStep("success")
     } catch (err) {
       console.error("Failed to save bill:", err)
-      if (await handleBillConflict(err)) return
       const msg = err.detail || err.message || t("bills.err_saveFailed", "Failed to save bill. Please try again.")
       setSaveError(msg)
       toastError(msg)
@@ -1120,28 +1102,9 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     }
   }
 
-  // Browser printing ("quiet"): the print window closes the same way for Print, Save as PDF and Cancel, so nothing
-  // changes on screen afterwards. The bill uses one credit when its print window first closes; printing it again
-  // (or saving its PDF) is free.
-  const unchargedPrintRef = useRef(null) // bill sent to a print window, credit not used yet
-  const chargedBillIdsRef = useRef(new Set()) // bills whose credit was already used in this visit
-  const chargeSentPrint = async () => {
-    const bill = unchargedPrintRef.current
-    if (!bill) return
-    unchargedPrintRef.current = null
-    if (bill.id && chargedBillIdsRef.current.has(bill.id)) return
-    if (bill.id) chargedBillIdsRef.current.add(bill.id)
-    await spendPrintCredit(user, bill.id)
-    if (bill.id) await markBillPrinted(bill.id).catch(() => {})
-    window.dispatchEvent(new CustomEvent("slipzo_bill_printed", { detail: bill }))
-  }
-  // leaving the page with a bill sent to the printer still uses its credit
-  useEffect(() => () => { chargeSentPrint().catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Print from the result screen. The bill is already saved. Android app: marked printed (and a credit used) once
-  // its print screen says it printed. Browser: see chargeSentPrint above.
-  // Resolves the chargeAndPrint result: true, "sent" (browser), "cancelled", "failed", "busy" (refused because of
-  // another device) or false (no print credits).
+  // Print straight from this screen (no separate preview page): one print credit, then the print dialog
+  // The bill is already saved; it is marked printed (and a credit used) only once the receipt really printed.
+  // Resolves the chargeAndPrint result: true, "cancelled", "failed" or false (no print credits).
   const printNow = async (bill) => {
     await new Promise((resolve) => setTimeout(resolve, 60)) // let the receipt pick up the saved bill number
     const ok = await chargeAndPrint({
@@ -1149,20 +1112,8 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       elementId: "receipt-to-print",
       pageWidth: printWidthOf(templateForPrint?.width),
       onNeedPlan: () => setView("pricing"),
-      billNumber: bill?.number || customBillNumber,
-      chargeLater: !PRINT_CONFIRMED,
-      billId: bill?.id,
-      firstPrint: doneAction !== "printed"
+      billNumber: bill?.number || customBillNumber
     })
-    if (ok === "sent") {
-      // the print window closed (printed, saved as PDF, or cancelled: a browser does not say which).
-      // The bill's credit is used now, once per bill; no message and no change on screen.
-      if (!(bill?.id && chargedBillIdsRef.current.has(bill.id))) {
-        unchargedPrintRef.current = bill
-        await chargeSentPrint()
-      }
-      return ok
-    }
     if (ok === "cancelled") {
       toastInfo(t("bills.notPrintedSaved", "Not printed. The bill is saved, so you can print it any time."))
       // a bill that already printed once stays "printed" when a reprint is cancelled
@@ -1170,7 +1121,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       return ok
     }
     if (ok !== true) return ok
-    if (bill?.id) await markBillPrinted(bill.id).catch(() => {})
+    if (bill?.id) await call(`/bills/${bill.id}/print`, { method: "POST" }).catch(() => { })
     refreshMenuStock()
     window.dispatchEvent(new CustomEvent("slipzo_bill_printed", { detail: bill }))
     toastSuccess(t("bills.printedSuccess", "Printed successfully!"))
@@ -1204,30 +1155,11 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     return true
   }
 
-  // Saving the bill as a PDF counts as printing it: one credit per bill, like printing (a bill whose credit was
-  // already used gets its PDF free, and printing it after the PDF is free too).
-  const handleDownloadPdf = async () => {
-    const billId = saved?.id
-    // a print window was already opened for this bill: its credit is used now and covers the PDF
-    if (billId && unchargedPrintRef.current?.id === billId) await chargeSentPrint()
-    const free = doneAction === "printed" || Boolean(billId && chargedBillIdsRef.current.has(billId))
-    const ok = await chargeAndSavePdf({
-      user,
-      elementId: "receipt-to-print",
-      pageWidth: printWidthOf(templateForPrint?.width),
-      billNumber: saved?.number || customBillNumber,
-      onNeedPlan: () => setView("pricing"),
-      billId,
-      free
-    })
-    if (!ok || free) return
-    unchargedPrintRef.current = null
-    if (billId) {
-      chargedBillIdsRef.current.add(billId)
-      markBillPrinted(billId).catch(() => {})
-      window.dispatchEvent(new CustomEvent("slipzo_bill_printed", { detail: saved }))
-    }
-  }
+  const handleDownloadPdf = () => downloadReceiptPdf({
+    elementId: "receipt-to-print",
+    pageWidth: printWidthOf(templateForPrint?.width),
+    billNumber: saved?.number || customBillNumber
+  })
 
   // ==========================================
   // HANDLERS: PRINT AGAIN (FOR ALREADY PRINTED BILLS)
@@ -1295,9 +1227,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
           barcode: item.barcode || null,
           quantity: Number(item.quantity) || 1,
           rate: getItemRate(item),
-          unit: normalizeUnit(item.unit) || null,
-          // GST % in this line's rate, so the day's GST can be added up from saved bills
-          gst_rate: Number(item.gst_rate) || 0
+          unit: normalizeUnit(item.unit) || null
         })),
         subtotal: subtotal,
         discount: discountAmount,
@@ -1321,12 +1251,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
         try {
           await call(`/bills/${existingId}`, {
             method: "PUT",
-            body: JSON.stringify({ ...billData, holder: printHolder() })
+            body: JSON.stringify(billData)
           })
           bill = { ...(saved || {}), ...billData, id: existingId, number: saved?.number || editingBillNumber || customBillNumber }
         } catch (updateErr) {
-          // refused by the server (changed, printed or deleted on another device, or short of stock): nothing is printed
-          if (updateErr?.status === 400 || updateErr?.status === 404 || updateErr?.status === 409) throw updateErr
           console.warn("Could not update bill in backend:", updateErr)
           bill = { ...(saved || {}), ...billData, id: existingId, number: saved?.number || editingBillNumber || customBillNumber }
         }
@@ -1349,7 +1277,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       setFlowStep("success")
     } catch (err) {
       console.error("Failed to save and print bill:", err)
-      if (await handleBillConflict(err)) return
       const msg = err.detail || err.message || t("bills.err_saveFailed", "Failed to save bill. Please try again.")
       setSaveError(msg)
       toastError(msg)
@@ -1392,7 +1319,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       const result = await printReceiptElement("receipt-to-print", {
         pageWidth: templateWidth || "80mm"
       })
-      if (result?.printed && PRINT_CONFIRMED) toastSuccess(t("bills.printedSuccess", "Printed successfully!"))
+      if (result?.printed) toastSuccess(t("bills.printedSuccess", "Printed successfully!"))
       else if (result?.cancelled) toastInfo(t("bills.printCancelled", "Print cancelled. Nothing was printed."))
     } catch (err) {
       console.error("Printing failed:", err)
@@ -1408,13 +1335,11 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   // Result screen -> back to the bill with the same items, to change them. The bill is already saved, so the next
   // Print or Save updates it (same bill number). Only offered before the receipt has printed.
   const handleBackToBill = () => {
-    // going back to change the bill: what was sent to the print window is not charged
-    unchargedPrintRef.current = null
     setFlowStep("bill")
+    window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
   const handleCreateNewBill = () => {
-    chargeSentPrint()
     setItems([])
     setDiscount("0")
     setDiscountType("percent")
@@ -1493,6 +1418,8 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       footer: activeTemplate?.footer || shop?.receipt_footer || "Thank you for shopping with us! Please come again.",
       previewData: {
         shopName: shop?.name || "Shop Receipt",
+        // the shop's logo at the top of the receipt (from the shop profile)
+        logo_url: shop?.logo_url || "",
         address: shop?.address || "",
         phone: shop?.phone || "",
         gst: showGst ? (shop?.gstin || shop?.gst || "") : "",
@@ -1521,8 +1448,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       {/* ====================================================================
           TOP HEADER: Slipzo branding, Live Invoice Number, and Top-Right Print
           ==================================================================== */}
-      {/* not on the result screen: that one starts at the top with its own card */}
-      {flowStep !== "success" && (
       <header className="nb-top-header">
         <div className="nb-header-left">
           <div className="nb-header-icon-box">
@@ -1536,7 +1461,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
           </div>
         </div>
       </header>
-      )}
 
       {/* ====================================================================
           STEP 4: SUCCESS & PRINT SCREEN (When Bill is Saved)
@@ -1549,7 +1473,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
           return (
             <div className="nbd-success-wrapper fade-in" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1.25rem", width: "100%", maxWidth: "960px", margin: "12px auto 40px", padding: "0 1rem", boxSizing: "border-box" }}>
               <div style={{ display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: "1.5rem", width: "100%", alignItems: "flex-start" }}>
-                {/* 1. The bill: amount, paper size, print */}
+                {/* 1. Payment Collected Confirmation Card */}
                 <div className={`nbd ${printed ? "is-printed" : "is-saved"}`} style={{ flex: "1 1 420px", maxWidth: "460px", margin: 0, position: "relative" }} data-testid="bill-done">
                   {!printed && (
                     <button
@@ -1563,20 +1487,29 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     </button>
                   )}
                   <div className="nbd-hero">
-                    {printed && <h2 className="nbd-title">{t("bills.donePrinted", "Bill printed")}</h2>}
-                    <div className="nbd-amount">{money(total)}</div>
+                    <span className="nbd-badge" style={{ background: "#16a34a", boxShadow: "0 0 0 8px #dcfce7, 0 10px 24px rgba(22, 163, 74, 0.2)" }}>
+                      <CheckCircle2 size={34} color="#ffffff" strokeWidth={2.5} />
+                    </span>
+                    {/* no "Payment Collected Successfully" heading: the tick and the amount say it; "Bill printed" stays */}
+                    {printed && (
+                      <h2 className="nbd-title" style={{ color: "#0f172a" }}>
+                        {t("bills.donePrinted", "Bill printed")}
+                      </h2>
+                    )}
+                    <div className="nbd-amount" style={{ color: "#15803d" }}>{money(total)}</div>
                     <div className="nbd-meta">
                       {billNo && <span className="nbd-chip">#{billNo}</span>}
-                      <span className="nbd-meta-line">
-                        {formatNum(doneItems.length)} {doneItems.length === 1 ? t("bills.item", "item") : t("bills.items", "items")}
-                        <span className="nbd-dot" aria-hidden="true" />
-                        {formattedDate}
+                      <span className="nbd-chip" style={{ background: "#f0fdf4", color: "#166534", borderColor: "#bbf7d0" }}>
+                        {t("bills.paidVia", "Paid via {{mode}}", { mode: tDb(payment) })}
                       </span>
+                      <span>{t("bills.itemsCount", "{{n}} items", { n: doneItems.length })}</span>
+                      <span className="nbd-dot" aria-hidden="true" />
+                      <span>{formattedDate}</span>
                     </div>
                   </div>
 
                   {/* Low Prints Reminder Notice on Success Screen */}
-                  {activePlan?.printsRemaining !== undefined && Number(activePlan.printsRemaining) <= 10 && Number(activePlan.printsRemaining) > 0 && (
+                  {PRICING_ENABLED && activePlan?.printsRemaining !== undefined && Number(activePlan.printsRemaining) <= 10 && Number(activePlan.printsRemaining) > 0 && (
                     <div style={{
                       background: "#fffbeb",
                       border: "1.5px solid #fde68a",
@@ -1676,7 +1609,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       ) : (
         <>
           {/* Low Prints Reminder Banner on New Bill page */}
-          {activePlan?.printsRemaining !== undefined && Number(activePlan.printsRemaining) <= 10 && Number(activePlan.printsRemaining) > 0 && (
+          {PRICING_ENABLED && activePlan?.printsRemaining !== undefined && Number(activePlan.printsRemaining) <= 10 && Number(activePlan.printsRemaining) > 0 && (
             <div
               className="fade-in"
               style={{
@@ -1807,7 +1740,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     }
                   }
                 }}
-          />
+              />
               {search && (
                 <button
                   type="button"
@@ -1888,7 +1821,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                           e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" })
                         }}
                       >
-                        <span aria-hidden="true">{g.icon}</span> {productGroupLabel(t, shop?.business_type, g)}
+                        <span aria-hidden="true">{g.icon}</span> {t(productGroupLabelKey(shop?.business_type, g.id), g.label)}
                       </button>
                     ))}
                   </div>
@@ -1926,7 +1859,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                 ) : (
                   <>
                     {/* Menu Item Cards List */}
-                    <div className={`nb-menu-items-list ${isInventory ? "nb-compact-boxes" : ""}`}>
+                    <div className="nb-menu-items-list">
                       {paginatedMenuItems.map((menuItem) => {
                         const nameKey = (menuItem.name || "").trim().toLowerCase()
                         const addedItem = addedItemMap.get(nameKey)
@@ -1957,16 +1890,8 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
                               <div className="nb-item-info">
                                 <h4 className="nb-item-name" title={menuItem.name}>{tDb(menuItem.name)}</h4>
-                                <span className="nb-item-category">{tDb(menuItem.category || "General")}</span>
-                                <div
-                                  className="nb-item-price nb-item-price-desktop"
-                                  style={{
-                                    "--len":
-                                      shortMoney(menuItemRate(menuItem, shop)).length +
-                                      (isLooseItem(menuItem) ? Math.ceil((unitLabel(menuItem.unit).length + 2) * 0.72) : 0),
-                                  }}
-                                >
-                                  {shortMoney(menuItemRate(menuItem, shop))}
+                                <div className="nb-item-price nb-item-price-desktop">
+                                  {money(menuItemRate(menuItem, shop))}
                                   {isLooseItem(menuItem) && <span className="loose-per-unit">/ {unitLabel(menuItem.unit)}</span>}
                                 </div>
                                 {isInventory && stockInfo(menuItem).tracked && (
@@ -1979,7 +1904,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
                             <div className="nb-item-actions-wrapper">
                               <div className="nb-item-price nb-item-price-mobile">
-                                {shortMoney(menuItemRate(menuItem, shop))}
+                                {money(menuItemRate(menuItem, shop))}
                                 {isLooseItem(menuItem) && <span className="loose-per-unit">/ {unitLabel(menuItem.unit)}</span>}
                               </div>
 
@@ -2090,30 +2015,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
             {/* RIGHT COLUMN: Bill Summary */}
             <div className="nb-right-col">
               <div className="nb-summary-card">
-                {showBillPreview && (
-                  <>
-                    <div className="tb-preview-head">
-                      <span className="tb-preview-title">{t("bills.billPreview", "Bill Preview")}</span>
-                      <span className="tb-preview-template">
-                        {tDb(templateForPrint?.name || "Classic Receipt")} · {currentPaperWidth === "a4" ? "A4" : currentPaperWidth.replace("mm", " mm")}
-                      </span>
-                    </div>
-                    {items.length === 0 ? (
-                      <p className="tb-preview-empty" style={{ marginBottom: "0.8rem" }}>{t("tables.previewEmpty", "Add items to see the bill preview.")}</p>
-                    ) : (
-                      <div
-                        className={`receipt-preview-content tb-preview-paper format-${templateForPrint?.width || "80mm"}`}
-                        data-testid="bill-live-preview"
-                        aria-label={t("bills.billPreview", "Bill Preview")}
-                      >
-                        <RealisticReceiptView template={templateForPrint} />
-                      </div>
-                    )}
-                  </>
-                )}
-
                 {/* Bill Summary Header */}
-                {!showBillPreview && (
                 <div className="nb-summary-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: "0.65rem", borderBottom: "1px solid #e2e8f0", marginBottom: "0.65rem" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <div style={{ width: "32px", height: "32px", borderRadius: "8px", background: "#f0f9ff", display: "flex", alignItems: "center", justifyContent: "center", color: "#0284c7" }}>
@@ -2132,10 +2034,9 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     {t("bills.itemsCount", "{{n}} items", { n: totalItemsInBill })}
                   </span>
                 </div>
-                )}
 
                 {/* Items in Bill Summary */}
-                {showBillPreview ? null : items.length === 0 ? (
+                {items.length === 0 ? (
                   <div style={{ padding: "1.75rem 1rem", textAlign: "center", color: "#94a3b8" }}>
                     <ShoppingBag size={28} style={{ margin: "0 auto 0.4rem", opacity: 0.45, display: "block" }} />
                     <p style={{ margin: 0, fontSize: "0.85rem", fontWeight: 600 }}>{t("bills.emptyCart", "No items added yet")}</p>
@@ -2293,8 +2194,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                   />
                 )}
 
-                {/* Instant Totals Breakdown (the bill preview already shows them) */}
-                {!showBillPreview && (
+                {/* Instant Totals Breakdown */}
                 <div className="nb-totals-summary">
                   <div className="nb-total-row">
                     <span>{t("bills.subtotal", "Subtotal")}</span>
@@ -2315,7 +2215,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                         <span>{money(gstData.taxable)}</span>
                       </div>
                       {gstData.groups?.map((g) => (
-                        <Fragment key={g.rate}>
+                        <React.Fragment key={g.rate}>
                           <div style={{ display: "flex", justifyContent: "space-between", color: "#475569", marginBottom: "0.15rem" }}>
                             <span>CGST ({g.cgstRate}%)</span>
                             <span>{money(g.cgst)}</span>
@@ -2324,7 +2224,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                             <span>SGST ({g.sgstRate}%)</span>
                             <span>{money(g.sgst)}</span>
                           </div>
-                        </Fragment>
+                        </React.Fragment>
                       ))}
                       <div style={{ display: "flex", justifyContent: "space-between", color: "#0369a1", fontWeight: 700, borderTop: "1px dashed #e2e8f0", paddingTop: "0.25rem", marginTop: "0.2rem" }}>
                         <span>{t("bills.totalGstIncluded", "Total GST ({{rate}}% Included)", { rate: gstData.totalRate || 18 })}</span>
@@ -2338,7 +2238,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     <span className="nb-grand-total-val">{money(total)}</span>
                   </div>
                 </div>
-                )}
 
                 {saveError && (
                   <div style={{ color: "#ef4444", fontSize: "0.82rem", background: "#FFE1E5", padding: "0.5rem 0.75rem", borderRadius: "6px", marginTop: "0.75rem" }}>

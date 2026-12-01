@@ -147,3 +147,10 @@ body,
     max-height: calc(var(--zoom-dvh) - 2rem) !important;
   }
 }
+
+/* Pricing switched off (src/lib/features.js): hide the print-balance widgets and plan expiry banner */
+.pricing-off .sidebar-quota-widget,
+.pricing-off .shell-profile-quota,
+.pricing-off .plan-expiry-alert-banner {
+  display: none !important;
+}

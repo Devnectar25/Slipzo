@@ -542,17 +542,26 @@
     border-radius: 6px !important;
     padding: 4px 6px !important;
     margin: 4px 0 !important;
-    padding: 6px 10px !important;
+    padding: 6px 8px !important;
     margin: 6px 0 !important;
-    font-size: 12px !important;
+    font-size: 11px !important;
     color: #0f172a !important;
   }
 
+  /* each label and its value on one line (INVOICE: #SLP-..., DATE: 01 Dec 2026, 02:58 pm) */
   .classic-meta-grid div {
     display: flex !important;
+    flex-wrap: nowrap !important;
     justify-content: space-between !important;
     align-items: center !important;
+    gap: 6px !important;
     width: 100% !important;
+  }
+
+  /* 58mm roll: a little smaller so the longest line still fits */
+  .slipzo-print-58mm .classic-meta-grid {
+    font-size: 10px !important;
+    padding: 5px 6px !important;
   }
 
   .classic-meta-grid span {
@@ -743,9 +752,16 @@
 
   .pro-meta-bar div {
     display: flex !important;
+    flex-wrap: nowrap !important;
     justify-content: space-between !important;
     align-items: center !important;
+    gap: 6px !important;
     width: 100% !important;
+  }
+
+  .slipzo-print-58mm .pro-meta-bar {
+    font-size: 10px !important;
+    padding: 5px 6px !important;
   }
 
   /* Eco */

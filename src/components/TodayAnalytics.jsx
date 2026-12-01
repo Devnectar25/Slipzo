@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { PRICING_ENABLED } from "../lib/features"
 import { IndianRupee, ReceiptText, Calculator, Package, TrendingUp, TrendingDown, RefreshCw, Clock, BarChart3, Trophy, Hourglass, Printer, Utensils, Boxes, ChevronRight, Plus, Sun, LineChart, History, Landmark } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { call, money, saneAmount, getActivePlanDetails, getCurrentUserKey, getCachedData, getStoredMenuItems } from "../lib/utils"
@@ -288,7 +289,7 @@ export function TodayAnalytics({ user, variant = "compact", isRestaurant = false
         : undefined,
       tone: null
     },
-    {
+    PRICING_ENABLED && {
       key: "credits",
       icon: Printer,
       label: t("todayStats.creditsLeft", "Print credits left"),

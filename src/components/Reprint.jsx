@@ -13,7 +13,8 @@ import {
   findTemplateMatch,
   removeCachedData,
   invalidateApiCache,
-  resetSingleStoredTable
+  resetSingleStoredTable,
+  getCachedData
 } from "../lib/utils"
 import { printReceiptElement } from "../lib/printReceipt"
 import { chargeAndSavePdf, hasCredits, spendPrintCredit } from "../lib/directPrint"
@@ -155,6 +156,8 @@ export function Reprint({ billId, setView, requireAuth, user }) {
       footer: bill.footer || matched.footer || "Thank you for shopping with us! Please come again.",
       previewData: {
         shopName: bill.shop_name || "Slipzen Mart",
+        // the shop's logo at the top of the receipt (from the shop profile)
+        logo_url: bill.shop_logo || (getCachedData("/shop") || {}).logo_url || "",
         address: bill.shop_address || "",
         phone: bill.shop_phone || "",
         gst: bill.gst || bill.gstin || "",

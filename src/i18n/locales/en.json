@@ -202,7 +202,6 @@
     "staffName": "Name",
     "staffPhone": "Mobile",
     "staffPassword": "Password",
-    "staffCopied": "Copied",
     "copyCredentials": "Copy Login Details",
     "shareWhatsApp": "Share on WhatsApp",
     "registerStaffTitle": "Register New Staff",
@@ -2148,7 +2147,9 @@
       "oil": "Oil, Salt & Sugar",
       "snacks": "Snacks & Drinks",
       "spices": "Spices & Masala",
-      "home": "Home & Others"
+      "home": "Home & Cleaning",
+      "personal": "Personal Care",
+      "health": "Health & Wellness"
     },
     "clothing": {
       "men": "Men's Wear",
