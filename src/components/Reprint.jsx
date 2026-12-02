@@ -17,7 +17,11 @@ import {
   getCachedData
 } from "../lib/utils"
 import { printReceiptElement } from "../lib/printReceipt"
-import { chargeAndSavePdf, hasCredits, spendPrintCredit } from "../lib/directPrint"
+import { usePrinter } from "../hooks/usePrinter"
+import { printerHasDevice, connectPrinter, printOnBluetooth, PrinterError } from "../lib/printerService"
+import { explainPrinterError } from "../lib/printerErrors"
+import { PrinterPanel } from "./common/PrinterPanel"
+import { chargeAndSavePdf, hasCredits, spendPrintCredit, printWithHelper } from "../lib/directPrint"
 import { claimPrint, releasePrint, markBillPrinted } from "../lib/printClaim"
 import { ReceiptSkeleton, ButtonLoader } from "./common/Skeleton"
 import { useToast } from "./common/Toast"
@@ -34,6 +38,7 @@ export function Reprint({ billId, setView, requireAuth, user }) {
   const [isPrinting, setIsPrinting] = useState(false)
 
   const { success, error: toastError, info: toastInfo } = useToast()
+  const printerState = usePrinter()
 
   const actualBillId = sessionStorage.getItem("slipzo-reprint-id") || billId
 
@@ -173,6 +178,7 @@ export function Reprint({ billId, setView, requireAuth, user }) {
         tax: 0,
         total: Number(bill.total || (Number(bill.subtotal || 0) - Number(bill.discount || 0))),
         payment: bill.payment_mode || "Cash",
+        upiId: bill.upi_id || (getCachedData("/shop") || {}).upi_id || "",
         footer: bill.footer || matched.footer || "Thank you for shopping with us! Please come again."
       }
     }
@@ -211,8 +217,31 @@ export function Reprint({ billId, setView, requireAuth, user }) {
     )
   }
 
-  const printReceipt = async () => {
+  const handlePrinterProblem = async (err) => {
+    const action = await explainPrinterError(err)
+    if (action === "browser") return printReceipt("browser")
+    if (action === "retry") return printReceipt("bluetooth")
+    if (action === "connect" || action === "show_all") {
+      try {
+        await connectPrinter({ showAllDevices: action === "show_all" })
+      } catch (e) {
+        return handlePrinterProblem(e)
+      }
+      return printReceipt("bluetooth")
+    }
+    return null
+  }
+
+  const printReceipt = async (viaOverride) => {
     if (isPrinting) return
+    const via = viaOverride || (printerState.mode === "bluetooth" ? "bluetooth" : "browser")
+    if (via === "bluetooth" && !printerHasDevice()) {
+      try {
+        await connectPrinter()
+      } catch (err) {
+        return handlePrinterProblem(err)
+      }
+    }
     setIsPrinting(true)
 
     const userAuthKey = getCurrentUserKey(user)
@@ -253,12 +282,24 @@ export function Reprint({ billId, setView, requireAuth, user }) {
     }
     const firstPrint = claim.printed === undefined ? true : !claim.printed
     let finished = false
+    let printerProblem = null
 
     try {
+      const fallbackBrowser58 = via === "browser" && printerState.mode === "bluetooth"
+      const browserWidth = fallbackBrowser58 ? "58mm" : (printFormat === "55mm" ? "55mm" : (printFormat === "a4" ? "a4" : "80mm"))
+
       if (user) {
-        const result = await printReceiptElement("receipt-to-print", {
-          pageWidth: printFormat === "55mm" ? "55mm" : (printFormat === "a4" ? "a4" : "80mm")
-        })
+        let result
+        if (via === "bluetooth") {
+          await printOnBluetooth(templateForView?.previewData)
+          result = { printed: true }
+        } else {
+          result = fallbackBrowser58 ? null : await printWithHelper(templateForView?.previewData, browserWidth)
+          if (!result) result = await printReceiptElement("receipt-to-print", {
+            pageWidth: browserWidth,
+            fallback58mm: fallbackBrowser58
+          })
+        }
         if (!result?.printed) {
           if (result?.cancelled) toastInfo(t("bills.printCancelled", "Print cancelled. Nothing was printed."))
           return
@@ -272,9 +313,17 @@ export function Reprint({ billId, setView, requireAuth, user }) {
 
         success(t("bills.printedSuccess", "Printed successfully!"))
       } else {
-        const result = await printReceiptElement("receipt-to-print", {
-          pageWidth: printFormat === "55mm" ? "55mm" : (printFormat === "a4" ? "a4" : "80mm")
-        })
+        let result
+        if (via === "bluetooth") {
+          await printOnBluetooth(templateForView?.previewData)
+          result = { printed: true }
+        } else {
+          result = fallbackBrowser58 ? null : await printWithHelper(templateForView?.previewData, browserWidth)
+          if (!result) result = await printReceiptElement("receipt-to-print", {
+            pageWidth: browserWidth,
+            fallback58mm: fallbackBrowser58
+          })
+        }
         if (!result?.printed) {
           if (result?.cancelled) toastInfo(t("bills.printCancelled", "Print cancelled. Nothing was printed."))
           return
@@ -284,14 +333,23 @@ export function Reprint({ billId, setView, requireAuth, user }) {
         success(t("bills.printedSuccess", "Printed successfully!"))
       }
     } catch (err) {
-      console.error("Printing failed:", err)
-      toastError?.("Printing failed. Please check printer connection.")
+      if (err instanceof PrinterError) {
+        printerProblem = err
+      } else {
+        console.error("Printing failed:", err)
+        toastError?.("Printing failed. Please check printer connection.")
+      }
     } finally {
       if (user && !finished) releasePrint({ billId: actualBillId })
-      setTimeout(() => {
+      if (printerProblem) {
         setIsPrinting(false)
-      }, 800)
+      } else {
+        setTimeout(() => {
+          setIsPrinting(false)
+        }, 800)
+      }
     }
+    if (printerProblem) await handlePrinterProblem(printerProblem)
   }
 
   const handleDownloadPdf = async () => {
@@ -365,13 +423,17 @@ export function Reprint({ billId, setView, requireAuth, user }) {
           <button className="secondary-button" onClick={handleDownloadPdf} style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
             <Download size={16} /> PDF
           </button>
-          <button className="primary-button" onClick={printReceipt} disabled={isPrinting}>
+          <button className="primary-button" onClick={() => printReceipt()} disabled={isPrinting} data-testid="reprint-print-btn">
             {isPrinting ? <ButtonLoader text={t("bills.printing", "Printing...")} /> : <><Printer size={16} /> {t("bills.print", "Print")}</>}
           </button>
         </div>
       </div>
 
       <div className="reprint-preview-container" style={{ width: "100%", margin: "0 auto", display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ width: printFormat === "a4" ? "600px" : "320px", maxWidth: "100%", marginBottom: "0.75rem" }}>
+          <PrinterPanel compact />
+        </div>
+        {printerState.mode !== "bluetooth" && (
         <div className="preview-header" style={{
           display: "flex",
           justifyContent: "space-between",
@@ -416,8 +478,9 @@ export function Reprint({ billId, setView, requireAuth, user }) {
             </button>
           </div>
         </div>
+        )}
 
-        {printFormat !== "a4" && (
+        {printerState.mode !== "bluetooth" && printFormat !== "a4" && (
           <div className="preview-tip-box reprint-tip-box" style={{
             fontSize: "0.78rem",
             color: "#64748b",

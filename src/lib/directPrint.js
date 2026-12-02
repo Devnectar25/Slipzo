@@ -5,6 +5,7 @@ import { call, canPrintFree, getActivePlanDetails, syncUserQuota, getCurrentUser
 import { printReceiptElement, saveReceiptAsPdf } from "./printReceipt"
 import { claimPrint, releasePrint, printIdentity } from "./printClaim"
 import { reportPrint } from "./printReport"
+import { printOnBluetooth, printHelperStatus, printViaHelper } from "./printerService"
 
 const t = (key, fallback, values) => i18n.t(key, fallback, values)
 
@@ -16,7 +17,9 @@ const t = (key, fallback, values) => i18n.t(key, fallback, values)
 // print window closed: no credit used yet. Only true counts as printed.
 // billId: the bill is claimed first, so another device with the same account cannot print it at the same moment; "busy"
 // comes back when it was refused (already explained in a popup). After a print the claim ends in markBillPrinted.
-export async function chargeAndPrint({ user, elementId, pageWidth = "80mm", onNeedPlan, billNumber, chargeLater = false, billId, firstPrint = true }) {
+// via: "browser" (the print window, default) or "bluetooth" (the shared 58 mm Bluetooth printer, lib/printerService.js;
+// receiptData is the bill to print). A Bluetooth print that fails throws the PrinterError, after giving the bill back.
+export async function chargeAndPrint({ user, elementId, pageWidth = "80mm", onNeedPlan, billNumber, chargeLater = false, billId, firstPrint = true, via = "browser", receiptData = null, fallback58mm = false }) {
   const userKey = user?.email || user?.id || getCurrentUserKey(user)
 
   const askForPlan = (text) => Swal.fire({
@@ -45,7 +48,14 @@ export async function chargeAndPrint({ user, elementId, pageWidth = "80mm", onNe
 
   let result = null
   try {
-    result = await printReceiptElement(elementId, { pageWidth })
+    if (via === "bluetooth") {
+      // every byte reached the printer: it printed (unlike the browser's print window, this is certain)
+      await printOnBluetooth(receiptData)
+      result = { printed: true }
+    } else {
+      result = await printWithHelper(receiptData, pageWidth)
+      if (!result) result = await printReceiptElement(elementId, { pageWidth, fallback58mm })
+    }
   } finally {
     if (!result?.printed) releasePrint({ billId })
   }
@@ -57,6 +67,22 @@ export async function chargeAndPrint({ user, elementId, pageWidth = "80mm", onNe
   if (result?.unconfirmed && chargeLater) return "sent"
   await spendPrintCredit(user, billId)
   return true
+}
+
+// Cable printer with the Slipzen Print Helper running on this PC (print-helper/ folder): the bill goes straight to the
+// printer with no print window, and the helper says it printed. null when the helper is not there or could not print
+// (then the normal print window is used).
+export async function printWithHelper(receiptData, pageWidth) {
+  const width = printWidthOf(pageWidth)
+  if (!receiptData || width === "a4") return null
+  if (!(await printHelperStatus())) return null
+  try {
+    await printViaHelper(receiptData, { paper: width === "55mm" ? 58 : 80 })
+    return { printed: true }
+  } catch (err) {
+    console.warn("Print helper could not print, using the print window:", err)
+    return null
+  }
 }
 
 // Credits as this device knows them; when it thinks there are none, the server is asked first (a plan may just have

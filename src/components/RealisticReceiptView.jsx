@@ -66,6 +66,11 @@ export function RealisticReceiptView({ template }) {
     const u = unitLabel(item?.unit)
     return u ? `${formatNum(item.qty)} ${u}` : formatNum(item.qty)
   }
+  // the shop's logo, centred above the shop name on every template; nothing when the shop has no logo
+  const shopLogoSrc = data.logo_url || data.logo || ""
+  const renderShopLogo = () => (shopLogoSrc
+    ? <img src={shopLogoSrc} alt="Shop Logo" className="receipt-shop-logo" style={{ maxHeight: "80px", maxWidth: "160px", objectFit: "contain", margin: "0 auto 0.35rem", display: "block" }} />
+    : null)
   const rawTableNumber = data.tableNumber || data.table_number || data.table || data.tableName || ""
   const cleanTableNum = String(rawTableNumber).replace(/^(?:table|टेबल)[-_\s]*/i, "")
   const tableNumber = rawTableNumber ? (/^\d+$/.test(cleanTableNum) ? formatNum(cleanTableNum) : rawTableNumber) : ""
@@ -325,6 +330,7 @@ export function RealisticReceiptView({ template }) {
       <div className="realistic-thermal-receipt tpl-style-pro">
         <div className="receipt-paper-top" />
         <div className="receipt-content" style={{ padding: "1rem 1.15rem" }}>
+          {renderShopLogo()}
           {/* Header Banner */}
           <div className="pro-store-ribbon" style={{ background: "#2563eb", color: "#ffffff", padding: "0.55rem 0.85rem", borderRadius: "6px", textAlign: "center", marginBottom: "0.5rem" }}>
             <h2 className="receipt-shop-name" style={{ fontSize: "1.2rem", fontWeight: 900, margin: 0, letterSpacing: "0.3px", lineHeight: 1.2 }}>{tDb(data.shopName)}</h2>
@@ -415,6 +421,7 @@ export function RealisticReceiptView({ template }) {
         <div className="receipt-content" style={{ padding: "1rem 1.15rem" }}>
           <div className="eco-sawtooth-top" />
 
+          {renderShopLogo()}
           {/* Monospace Header */}
           <div className="eco-header-box" style={{ textAlign: "center", borderBottom: "1.5px dashed #0d9488", paddingBottom: "0.45rem", marginBottom: "0.45rem" }}>
             <h2 className="receipt-shop-name" style={{ fontSize: "1.05rem", fontWeight: 900, letterSpacing: "0.5px", margin: 0, color: "#0f172a" }}>
@@ -510,6 +517,7 @@ export function RealisticReceiptView({ template }) {
         <div className="receipt-content" style={{ padding: "1rem 1.15rem" }}>
           {/* Clean Header */}
           <div className="receipt-shop" style={{ textAlign: "center", border: "none", paddingBottom: "0.45rem" }}>
+            {renderShopLogo()}
             <h2 className="receipt-shop-name" style={{ fontSize: "1.2rem", fontWeight: 900, color: "#0f172a", margin: "0 0 0.1rem", lineHeight: 1.2 }}>
               {tDb(data.shopName)}
             </h2>
@@ -592,11 +600,7 @@ export function RealisticReceiptView({ template }) {
       <div className="realistic-thermal-receipt tpl-style-elite">
         <div className="receipt-paper-top" />
         <div className="receipt-content" style={{ padding: "1rem 1.15rem" }}>
-          {/* Formal Header Banner */}
-          <div className="elite-tax-banner" style={{ background: "#0284c7", color: "#ffffff", padding: "0.5rem 0.85rem", display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: 900, fontSize: "0.82rem", letterSpacing: "0.5px", borderRadius: "6px", marginBottom: "0.5rem" }}>
-            <span>{lbl("RECEIPT / INVOICE", "पावती", "रसीद")}</span>
-            <span>{lbl("ORIGINAL FOR RECIPIENT", "मूळ प्रत ग्राहकासाठी", "मूल प्रति ग्राहक के लिए")}</span>
-          </div>
+          {renderShopLogo()}
 
           {/* Seller Details Box */}
           <div className="elite-party-card" style={{ border: "1px solid #cbd5e1", borderRadius: "6px", padding: "0.55rem 0.85rem", background: "#f8fafc", fontSize: "0.78rem", marginBottom: "0.45rem" }}>
@@ -621,21 +625,20 @@ export function RealisticReceiptView({ template }) {
           )}
 
           {/* Invoice Meta Grid */}
-          <div className="classic-meta-grid" style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.78rem", background: "#f8fafc", border: "1px solid #cbd5e1", padding: "0.55rem 0.85rem", borderRadius: "6px", margin: "0.5rem 0", color: "#0f172a" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Invoice No:", "पावती क्र.:", "बिल क्र.:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>#{formatNum(data.invoiceNo)}</b></div>
+          <div className="classic-meta-grid" style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.74rem", background: "#f8fafc", border: "1px solid #cbd5e1", padding: "0.5rem 0.6rem", borderRadius: "6px", margin: "0.5rem 0", color: "#0f172a" }}>
+            <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Invoice No:", "पावती क्र.:", "बिल क्र.:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>#{formatNum(data.invoiceNo)}</b></div>
             {tableNumber && (
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Table:", "टेबल:", "टेबल:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
+              <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Table:", "टेबल:", "टेबल:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
             )}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Date:", "दिनांक:", "दिनांक:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{formatNum(data.date)}</b></div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Payment:", "पेमेंट:", "भुगतान:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tDb(data.payment)} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Total Items:", "एकूण वस्तू:", "कुल आइटम:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{formatNum(items.length)}</b></div>
+            <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Date:", "दिनांक:", "दिनांक:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{formatNum(data.date)}</b></div>
+            <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Payment:", "पेमेंट:", "भुगतान:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tDb(data.payment)} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
           </div>
 
           {/* Table */}
           <div className="classic-items-table" style={{ margin: "0.5rem 0", border: "1px solid #e2e8f0", borderRadius: "6px", overflow: "hidden" }}>
             <div className="receipt-items-header" style={{ display: "grid", gridTemplateColumns: "0.25fr 1.6fr 0.45fr 0.85fr 1fr", gap: "5px", fontSize: "0.76rem", fontWeight: 900, borderBottom: "1.5px solid #0f172a", padding: "0.45rem 0.85rem", background: "#f1f5f9", color: "#0f172a" }}>
               <span>#</span>
-              <span>{lbl("Description", "तपशील", "विवरण")}</span>
+              <span>{lbl("Item", "वस्तू", "आइटम")}</span>
               <span style={{ textAlign: "center" }}>{lbl("Qty", "नग", "मात्रा")}</span>
               <span style={{ textAlign: "right" }}>{lbl("Rate", "दर", "दर")}</span>
               <span style={{ textAlign: "right" }}>{lbl("Amount", "रक्कम", "राशि")}</span>
@@ -652,7 +655,7 @@ export function RealisticReceiptView({ template }) {
           </div>
 
           {/* Totals */}
-          <div className="receipt-totals" style={{ fontSize: "0.82rem", fontWeight: 600, margin: "0.5rem 0.15rem", color: "#0f172a" }}>
+          <div className="receipt-totals" style={{ fontSize: "0.82rem", fontWeight: 600, margin: "0.5rem 0", padding: "0 0.85rem", color: "#0f172a" }}>
             <div style={{ display: "flex", justifyContent: "space-between", padding: "0.15rem 0" }}>
               <span>{lbl("Subtotal", "उप-एकूण", "उप-योग")}</span>
               <span>{money(data.subtotal)}</span>
@@ -664,9 +667,9 @@ export function RealisticReceiptView({ template }) {
               </div>
             )}
             {renderGstBreakdown()}
-            <div className="receipt-grand-total" style={{ display: "flex", justifyContent: "space-between", borderTop: "2.5px solid #0284c7", color: "#0284c7", padding: "0.5rem 0.85rem", fontWeight: 900, fontSize: "1.08rem", marginTop: "0.35rem" }}>
-              <span>{lbl("TOTAL INVOICE VALUE", "एकूण पावती मूल्य", "कुल चालान मूल्य")}</span>
-              <span>{money(data.total)}</span>
+            <div className="receipt-grand-total" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "6px", borderTop: "2.5px solid #0284c7", color: "#0284c7", padding: "0.5rem 0", fontWeight: 900, fontSize: "1.02rem", marginTop: "0.35rem", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+              <span style={{ minWidth: 0 }}>{lbl("TOTAL AMOUNT", "एकूण रक्कम", "कुल राशि")}</span>
+              <span style={{ flexShrink: 0, whiteSpace: "nowrap" }}>{money(data.total)}</span>
             </div>
           </div>
 
@@ -693,6 +696,7 @@ export function RealisticReceiptView({ template }) {
     <div className="realistic-thermal-receipt">
       <div className="receipt-paper-top" />
       <div className="receipt-content" style={{ padding: "1rem 1.15rem" }}>
+        {renderShopLogo()}
         <h2 className="receipt-shop-name" style={{ textAlign: "center", fontSize: "1.15rem", fontWeight: 900, color: "#0f172a" }}>{tDb(data.shopName)}</h2>
         <p style={{ textAlign: "center", fontSize: "0.8rem", fontWeight: 600, color: "#1e293b" }}>{tDb(data.address)}</p>
         {tableNumber && (

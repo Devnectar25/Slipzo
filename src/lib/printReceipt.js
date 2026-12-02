@@ -353,7 +353,7 @@ export function printReceiptDom(el, isA4, rollMm, config = {}) {
        (The Android print screen gets the measured length instead: see executeNativePrint.) */
     /* zero margins on thermal paper: no room for the browser's date / title / address / page number lines */
     @page {
-      ${isA4 ? "size: A4 portrait;" : ""}
+      ${isA4 ? "size: A4 portrait;" : (config.fallback58mm ? "size: 58mm auto;" : "")}
       margin: ${isA4 ? "10mm 12mm" : "0"} !important;
     }
     @page :first { margin: ${isA4 ? "10mm 12mm" : "0"} !important; }
@@ -402,6 +402,12 @@ export function printReceiptDom(el, isA4, rollMm, config = {}) {
       opacity: 1 !important;
       transform: none !important;
       overflow: visible !important;
+      box-sizing: border-box !important;
+    }
+    .slipzo-isolated-receipt-container .realistic-thermal-receipt .receipt-content {
+      padding: 0 !important;
+      margin: 0 !important;
+      width: 100% !important;
       box-sizing: border-box !important;
     }
     .slipzo-isolated-receipt-container img {

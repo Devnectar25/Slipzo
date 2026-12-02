@@ -6180,12 +6180,26 @@ body.is-native-app .public-footer,
 .receipt-grand-total {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
   font-size: 1.1rem;
   font-weight: 800;
   padding-top: 0.65rem;
   margin-top: 0.5rem;
   border-top: 2px solid #0f172a;
   color: #0f172a;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.receipt-grand-total > span:first-child {
+  min-width: 0;
+}
+
+.receipt-grand-total > span:last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .receipt-footer {
@@ -22090,11 +22104,16 @@ textarea,
   word-break: break-word;
 }
 
+/* Narrow 55mm / 58mm preview: tighter side padding so invoice numbers and totals stay clear of borders */
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt .receipt-content {
+  padding: 0.75rem 0.5rem !important;
+}
+
 /* Classic template info box on a 58mm receipt: INVOICE / DATE / PAYMENT each stay on one line inside the box
    (inline sizes are for 80mm; !important beats them) */
 :is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) :is(.classic-meta-grid, .pro-meta-bar) {
-  font-size: 0.66rem !important;
-  padding: 0.45rem 0.45rem !important;
+  font-size: 0.64rem !important;
+  padding: 0.4rem 0.45rem !important;
 }
 :is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) :is(.classic-meta-grid, .pro-meta-bar) > div {
   gap: 4px !important;
@@ -22107,23 +22126,32 @@ textarea,
 }
 :is(.classic-meta-grid, .pro-meta-bar) > div > b {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-/* Pro template on a 58mm roll: items, subtotal and NET PAYABLE share the same left / right edges,
-   and every label stays on one line */
-:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt.tpl-style-pro .receipt-totals {
+/* Pro / Elite template on a 58mm roll: items, subtotal and total share the same left / right edges without overflowing */
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt:is(.tpl-style-pro, .tpl-style-elite) .receipt-totals {
   margin: 0.5rem 0 !important;
-  padding: 0 10px !important;
+  padding: 0 8px !important;
+  box-sizing: border-box !important;
 }
-:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt.tpl-style-pro .receipt-totals > div > span,
-:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt.tpl-style-pro .receipt-items-header > span {
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt:is(.tpl-style-pro, .tpl-style-elite) .receipt-totals > div > span:first-child {
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: break-word;
+}
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt:is(.tpl-style-pro, .tpl-style-elite) .receipt-totals > div > span:last-child,
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt:is(.tpl-style-pro, .tpl-style-elite) .receipt-items-header > span {
+  flex-shrink: 0 !important;
   white-space: nowrap !important;
 }
-:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt.tpl-style-pro .receipt-grand-total {
+:is(.format-55mm, .format-58mm, .width-55mm, .width-58mm) .realistic-thermal-receipt:is(.tpl-style-pro, .tpl-style-elite) .receipt-grand-total {
   padding: 0.45rem 0 !important;
-  font-size: 0.95rem !important;
-  align-items: center !important;
+  font-size: 0.82rem !important;
+  align-items: baseline !important;
   gap: 6px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 
 /* Receipts (every template, on screen and printed): only the shop name is bold, everything else regular.

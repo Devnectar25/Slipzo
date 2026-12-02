@@ -319,7 +319,7 @@ html:has(.stock-modal-backdrop) {
 }
 .stock-badge.clickable { cursor: pointer; }
 .stock-badge-none { background: #f1f5f9; color: #475569; border-color: #e2e8f0; border-style: dashed; }
-.stock-badge-ok { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+.stock-badge-ok { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
 .stock-badge-low { background: #fef3c7; color: #b45309; border-color: #fde68a; }
 .stock-badge-out { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
 .stock-badge.clickable:hover { filter: brightness(0.97); }

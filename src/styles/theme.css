@@ -5,16 +5,18 @@
 
 /* --------------------------------------------------------------------------
    Safe areas (Android status bar and gesture bar, iPhone notch)
-   Capacitor 8 draws the app edge to edge and injects --safe-area-inset-* on <html>.
-   Some Android WebViews report env(safe-area-inset-*) as 0 there, so on its own env()
-   lets the header slide under the status bar. Taking the larger of the two works on
-   every WebView and in the browser. Use these tokens for all safe-area spacing.
+   In the Android app Capacitor 8 sets --safe-area-inset-* on <html> to the space the page itself has to leave:
+   the real bar sizes when the app is drawn edge to edge, 0 when Android already placed the app between the bars
+   (phones with an older Android System WebView). Those older WebViews still report the bar sizes through
+   env(safe-area-inset-*), so env() must not be used in the app: it would leave the space twice (an empty strip at
+   the top and bottom). In a browser the --safe-area-inset-* values are not set and env() is used.
+   Use these tokens for all safe-area spacing.
    -------------------------------------------------------------------------- */
 :root {
-  --app-safe-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
-  --app-safe-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
-  --app-safe-left: max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
-  --app-safe-right: max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px));
+  --app-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --app-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --app-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --app-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 }
 
 :root {

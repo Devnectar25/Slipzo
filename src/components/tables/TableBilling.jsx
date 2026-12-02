@@ -59,6 +59,10 @@ import { UpiPayCard } from "../common/UpiQr"
 import { flyThumb } from "../../lib/flyThumb"
 import { mergeOrders, sameOrder } from "../../lib/orderMerge"
 import { claimPrint, releasePrint, markBillPrinted, printHolder, explainDeviceConflict } from "../../lib/printClaim"
+import { usePrinter } from "../../hooks/usePrinter"
+import { printerHasDevice, connectPrinter, PrinterError } from "../../lib/printerService"
+import { explainPrinterError } from "../../lib/printerErrors"
+import { PrinterPanel } from "../common/PrinterPanel"
 
 const orderKeyOf = (name) => (name || "").trim().toLowerCase()
 
@@ -75,6 +79,7 @@ export function TableBilling({
   const { t } = useTranslation()
   const { tDb, formatNum } = useDbTranslation()
   const { success: toastSuccess, error: toastError, info: toastInfo } = useToast()
+  const printerState = usePrinter()
   // Cafe / tea / small business and hotel / restaurant shops do not use barcodes at all
   // Up-to-date shop details: the prop can be a snapshot taken before the shop loaded, which made the bill
   // preview and printed bills fall back to the Classic template and lose the shop name
@@ -696,6 +701,7 @@ export function TableBilling({
         tax: 0,
         total,
         payment: paymentMode,
+        upiId: shopInfo?.upi_id || "",
         footer: matched?.footer || shopInfo?.receipt_footer || "Thank you for visiting! Please come again."
       }
     }
@@ -823,9 +829,24 @@ export function TableBilling({
   }
 
   // ==========================================
-  // PRINT BILL (ROUTES TO EXISTING REPRINT FLOW)
+  // PRINT BILL (ROUTES TO EXISTING REPRINT FLOW OR BLUETOOTH THERMAL PRINTER)
   // ==========================================
-  const handlePrintBill = async () => {
+  const handleTablePrinterProblem = async (err) => {
+    const action = await explainPrinterError(err)
+    if (action === "browser") return handlePrintBill("browser")
+    if (action === "retry") return handlePrintBill("bluetooth")
+    if (action === "connect" || action === "show_all") {
+      try {
+        await connectPrinter({ showAllDevices: action === "show_all" })
+      } catch (e) {
+        return handleTablePrinterProblem(e)
+      }
+      return handlePrintBill("bluetooth")
+    }
+    return null
+  }
+
+  const handlePrintBill = async (viaOverride) => {
     if (isSaving) return
 
     if (!user) {
@@ -839,11 +860,21 @@ export function TableBilling({
       return
     }
 
+    const via = viaOverride || (printerState.mode === "bluetooth" ? "bluetooth" : "browser")
+    if (via === "bluetooth" && !printerHasDevice()) {
+      try {
+        await connectPrinter()
+      } catch (err) {
+        return handleTablePrinterProblem(err)
+      }
+    }
+
     setBusyAction("print")
     setIsSaving(true)
     busyRef.current = true
     const tableClaim = table.table_number || table.id
     let claimed = false
+    let printerProblem = null
     try {
       // one device at a time bills a table, and it bills the order as it really is now
       const claim = await claimPrint({ table: tableClaim, user })
@@ -901,13 +932,17 @@ export function TableBilling({
       // print straight from this screen: the receipt shown here, with the real bill number
       if (savedBill?.number) setPrintedNumber(savedBill.number)
       await new Promise((resolve) => setTimeout(resolve, 120))
+      const fallbackBrowser58 = via === "browser" && printerState.mode === "bluetooth"
       const printed = await chargeAndPrint({
         user,
         elementId: "table-receipt-to-print",
-        pageWidth: printWidthOf(previewTemplate?.width),
+        pageWidth: fallbackBrowser58 ? "58mm" : printWidthOf(previewTemplate?.width),
+        fallback58mm: fallbackBrowser58,
         onNeedPlan: () => setView?.("pricing"),
         billNumber: savedBill?.number,
-        billId: savedBill?.id
+        billId: savedBill?.id,
+        via,
+        receiptData: !fallbackBrowser58 ? { ...(previewTemplate?.previewData || {}), invoiceNo: savedBill?.number || previewTemplate?.previewData?.invoiceNo } : null
       })
       // not printed: the saved bill stays linked to this table, so printing later updates it instead of adding another
       if (printed !== true && savedBill?.id && onUpdateTableState) {
@@ -967,15 +1002,20 @@ export function TableBilling({
       toastSuccess(t("bills.printedSuccess", "Printed successfully!"))
       onBack?.()
     } catch (err) {
-      console.error("Failed to print table bill:", err)
-      if (await explainDeviceConflict(err)) return
-      toastError(err.detail || err.message || "Failed to process print.")
+      if (err instanceof PrinterError) {
+        printerProblem = err
+      } else {
+        console.error("Failed to print table bill:", err)
+        if (await explainDeviceConflict(err)) return
+        toastError(err.detail || err.message || "Failed to process print.")
+      }
     } finally {
       busyRef.current = false
       if (claimed) releasePrint({ table: tableClaim }) // after the table was cleared, so the other device sees that
       setIsSaving(false)
       setBusyAction(null)
     }
+    if (printerProblem) await handleTablePrinterProblem(printerProblem)
   }
 
   const isOccupied = items.length > 0
@@ -1508,12 +1548,17 @@ export function TableBilling({
                 </div>
               </div>
 
+              {/* Printer mode & connection */}
+              <div style={{ marginTop: "0.75rem" }}>
+                <PrinterPanel compact />
+              </div>
+
               {/* Billing Action Buttons */}
-              <div className="nb-action-row" style={{ display: "flex", gap: "0.6rem", marginTop: "0.85rem" }}>
+              <div className="nb-action-row" style={{ display: "flex", gap: "0.6rem", marginTop: "0.65rem" }}>
                 <button
                   type="button"
                   className="nb-save-bill-btn"
-                  onClick={handlePrintBill}
+                  onClick={() => handlePrintBill()}
                   disabled={isSaving || items.length === 0}
                   style={{
                     flex: 1,

@@ -2261,8 +2261,8 @@
   padding: 0 8px;
   border: 1.5px solid #0284c7;
   border-radius: 9px;
-  background: #ffffff;
-  color: #0284c7;
+  background: #0284c7;
+  color: #ffffff;
   font-size: 0.84rem;
   font-weight: 800;
   letter-spacing: 0.03em;
@@ -2279,7 +2279,9 @@
 
 .nb-menu-items-list .nb-item-card .nb-add-btn:hover,
 .nb-menu-items-list .nb-item-card .nb-add-btn:active {
-  background: #e0f2fe;
+  border-color: #0369a1;
+  background: #0369a1;
+  color: #ffffff;
 }
 
 /* out of stock */
@@ -2369,6 +2371,29 @@
 }
 
 .nb-menu-items-list .nb-item-card .loose-line-qty:hover { background: rgba(255, 255, 255, 0.18); }
+
+/* The quantity ("0.25 kg", "1000 g") always shows in full next to the delete button: the pill grows to fit it
+   (it is on its own line under the price on small cards) instead of the text running under the bin icon.
+   display: block so a quantity too long for the card ends in "…" (that does not work on a flex box). */
+.nb-menu-items-list .nb-item-card .nb-qty-controls-group:has(.loose-line-qty) {
+  width: auto;
+  min-width: var(--btn);
+  max-width: 100%;
+  gap: 2px;
+}
+
+.nb-menu-items-list .nb-item-card .nb-qty-controls-group .loose-line-qty {
+  display: block;
+  flex: 1 1 auto;
+  padding: 0 6px;
+  line-height: 28px;
+  text-align: center;
+}
+
+.nb-menu-items-list .nb-item-card .nb-qty-controls-group:has(.loose-line-qty) .nb-item-del-btn {
+  flex: 0 0 26px;
+  width: 26px;
+}
 
 /* price (a digit is at most 0.64 of the font size wide) */
 .nb-menu-items-list .nb-item-card .nb-item-price-desktop {
