@@ -213,7 +213,7 @@ export function PrinterModeModal({ user, defer = false }) {
                         : t("printer.bluetoothNotHere", "Requires Chrome or Edge on Android, Windows or Mac.")}
                   </small>
                 </span>
-                {last === "bluetooth" && <span className="prn-choice-last">{t("printer.lastTime", "Last used")}</span>}
+                {!app && last === "bluetooth" && <span className="prn-choice-last">{t("printer.lastTime", "Last used")}</span>}
               </button>
 
               {!app && <button
