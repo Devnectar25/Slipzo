@@ -4,6 +4,7 @@ import { money, formatNumberByLang } from "../lib/utils"
 import { useDbTranslation } from "../lib/translator"
 import { Code128Barcode } from "../lib/code128"
 import { unitLabel } from "../lib/units"
+import { paymentLabel, parseSplitPayment } from "../lib/paymentModes"
 
 // Fits the barcode inside narrow (58mm) rolls without the card chrome it has in the barcode modal
 const RECEIPT_BARCODE_STYLE = { padding: 0, border: "none", borderRadius: 0, maxWidth: "100%" }
@@ -59,6 +60,9 @@ export function RealisticReceiptView({ template }) {
   }
 
   const items = Array.isArray(data.items) ? data.items : []
+  // "UPI", or a split shown as "Cash ₹2,000 + UPI ₹3,000" (long: allowed to wrap)
+  const payText = paymentLabel(data.payment, { tr: tDb })
+  const payWrap = parseSplitPayment(data.payment) ? { whiteSpace: "normal", textAlign: "right" } : { whiteSpace: "nowrap" }
   // a loose line (2.5 kg) counts as one item
   const totalUnits = items.reduce((sum, it) => sum + (unitLabel(it.unit) ? 1 : (Number(it.qty) || 0)), 0)
   // "2.5 kg" for loose items, "2" for pieces
@@ -208,7 +212,7 @@ export function RealisticReceiptView({ template }) {
           {/* Payment Mode */}
           <div style={{ textAlign: "center", margin: "0.5rem 0 0.2rem" }}>
             <div className="minimal-paid-stamp" style={{ display: "inline-block", padding: "0.15rem 0.55rem", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.5px", color: "#0f172a" }}>
-              {lbl("PAID VIA", "द्वारे भरले", "द्वारा भुगतान")} {String(tDb(data.payment) || "CASH").toUpperCase()}
+              {lbl("PAID VIA", "द्वारे भरले", "द्वारा भुगतान")} {String(payText || "CASH").toUpperCase()}
             </div>
           </div>
 
@@ -254,7 +258,7 @@ export function RealisticReceiptView({ template }) {
               <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("TABLE:", "टेबल:", "टेबल:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
             )}
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("DATE:", "दिनांक:", "दिनांक:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{formatNum(data.date)}</b></div>
-            <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("PAYMENT:", "पेमेंट:", "भुगतान:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tDb(data.payment)} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
+            <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("PAYMENT:", "पेमेंट:", "भुगतान:")}</span> <b style={{ ...payWrap, fontWeight: 700 }}>{payText} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
           </div>
 
           <div className="classic-divider-double" style={{ borderTop: "2px double #0f172a", margin: "0.5rem 0" }} />
@@ -351,7 +355,7 @@ export function RealisticReceiptView({ template }) {
               <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("TABLE:", "टेबल:", "टेबल:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
             )}
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("DATE:", "दिनांक:", "दिनांक:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{formatNum(data.date)}</b></div>
-            <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("PAY:", "पेमेंट:", "भुगतान:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tDb(data.payment)} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
+            <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("PAY:", "पेमेंट:", "भुगतान:")}</span> <b style={{ ...payWrap, fontWeight: 700 }}>{payText} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
           </div>
 
           {/* Customer Line */}
@@ -490,7 +494,7 @@ export function RealisticReceiptView({ template }) {
           {/* Payment */}
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", fontWeight: 700, padding: "0.15rem 0", color: "#0f172a" }}>
             <span>{lbl("PAID VIA:", "द्वारे भरले:", "द्वारा भुगतान:")}</span>
-            <b>{String(tDb(data.payment) || "UPI").toUpperCase()}</b>
+            <b>{String(payText || "UPI").toUpperCase()}</b>
           </div>
 
           <div style={{ borderTop: "1.5px dashed #64748b", margin: "0.4rem 0" }} />
@@ -580,7 +584,7 @@ export function RealisticReceiptView({ template }) {
           {/* Payment & Footer */}
           <div style={{ textAlign: "center", marginTop: "0.5rem" }}>
             <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#0f172a", background: "#f1f5f9", border: "1px solid #cbd5e1", padding: "0.15rem 0.5rem", borderRadius: "4px" }}>
-              {lbl("PAID VIA", "द्वारे भरले", "द्वारा भुगतान")} {String(tDb(data.payment) || "UPI").toUpperCase()}
+              {lbl("PAID VIA", "द्वारे भरले", "द्वारा भुगतान")} {String(payText || "UPI").toUpperCase()}
             </span>
             <p className="receipt-thanks" style={{ fontSize: "0.78rem", fontWeight: 600, color: "#334155", marginTop: "0.45rem", marginBottom: "0.6rem", paddingBottom: "0.4rem", lineHeight: 1.35, wordBreak: "break-word" }}>
               {tDb(data.footer)}
@@ -631,7 +635,7 @@ export function RealisticReceiptView({ template }) {
               <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Table:", "टेबल:", "टेबल:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
             )}
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Date:", "दिनांक:", "दिनांक:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{formatNum(data.date)}</b></div>
-            <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Payment:", "पेमेंट:", "भुगतान:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tDb(data.payment)} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
+            <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Payment:", "पेमेंट:", "भुगतान:")}</span> <b style={{ ...payWrap, fontWeight: 700 }}>{payText} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
           </div>
 
           {/* Table */}

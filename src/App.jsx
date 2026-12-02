@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState, useRef, lazy, Suspense } from "re
 import { scrollPageToTop } from "./lib/scrollTop"
 import { App as CapApp } from "@capacitor/app"
 import Swal from "sweetalert2"
+import { confirmLeave, hasLeaveGuard } from "./lib/leaveGuard"
 import { Shell } from "./components/Shell"
 import { PwaInstallPrompt } from "./components/PwaInstallPrompt"
 import { ErrorBoundary } from "./components/common/ErrorBoundary"
@@ -392,7 +393,16 @@ function AppContent() {
     currentViewRef.current = view
   }, [view])
 
+  // a page with unsaved changes (Shop profile) asks before it is left
   const setView = (newView) => {
+    if (newView !== currentViewRef.current && hasLeaveGuard()) {
+      confirmLeave(() => switchView(newView))
+      return
+    }
+    switchView(newView)
+  }
+
+  const switchView = (newView) => {
     setViewState((prevView) => {
       if (prevView && prevView !== newView) {
         navigationHistoryRef.current.push(prevView)
@@ -667,6 +677,17 @@ function AppContent() {
           setShowAuth(false)
         }
         const matched = pathToView(p)
+        if (matched && matched !== currentViewRef.current && hasLeaveGuard()) {
+          // unsaved changes: stay on this page (put its address back) until the person decides
+          const here = currentViewRef.current
+          const herePath = viewToPath(here)
+          if (herePath) window.history.pushState({ view: here }, "", herePath + window.location.search)
+          confirmLeave(() => {
+            if (window.location.pathname !== p) window.history.pushState({ view: matched }, "", p + window.location.search)
+            setViewState(matched)
+          })
+          return
+        }
         if (matched) {
           if (navigationHistoryRef.current.length > 0) {
             navigationHistoryRef.current.pop()
@@ -860,6 +881,17 @@ function AppContent() {
           const customBackEvent = new CustomEvent("slipzo_handle_back_button", { cancelable: true })
           const defaultPrevented = !window.dispatchEvent(customBackEvent)
           if (defaultPrevented) return
+
+          // unsaved changes on this page (Shop profile): ask first, then go back
+          if (hasLeaveGuard() && (navigationHistoryRef.current.length > 0 || currentViewRef.current !== "dashboard")) {
+            confirmLeave(() => {
+              const previousView = navigationHistoryRef.current.pop() || "dashboard"
+              const targetPath = viewToPath(previousView)
+              if (targetPath) window.history.replaceState({ view: previousView }, "", targetPath)
+              setViewState(previousView)
+            })
+            return
+          }
 
           // 3. Redirect to last visited page from history stack if available
           if (navigationHistoryRef.current.length > 0) {

@@ -1022,6 +1022,29 @@
   line-height: 1.2;
 }
 
+/* quick % off buttons under the discount box: 10% / 25% */
+.nb-discount-quick {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.nb-discount-quick-btn {
+  flex: 1 1 0;
+  height: 30px;
+  min-height: 30px !important;
+  padding: 0 8px !important;
+  border: 1px solid #bae6fd !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  color: #0369a1 !important;
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.nb-discount-quick-btn:hover { background: #e0f2fe !important; }
+.nb-discount-quick-btn.active { background: #0284c7 !important; border-color: #0284c7 !important; color: #ffffff !important; }
+
 /* Totals Summary in Bill Card */
 .nb-totals-summary {
   margin-top: 0.75rem;

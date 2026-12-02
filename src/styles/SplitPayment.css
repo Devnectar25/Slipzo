@@ -1,0 +1,99 @@
+/* Split payment boxes on the bill (components/common/SplitPayment.jsx) */
+.split-pay {
+  margin: 10px 0 4px;
+  padding: 12px;
+  border: 1.5px solid #bae6fd;
+  border-radius: 14px;
+  background: #f8fcff;
+}
+.split-pay-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 10px;
+  color: #0c1f41;
+  font-size: 0.86rem;
+}
+.split-pay-head svg { color: #0284c7; }
+.split-pay-head small { color: #64748b; font-size: 0.74rem; font-weight: 500; }
+.split-pay-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.split-pay-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.split-pay-row.is-balance { border-color: #7dd3fc; }
+.split-pay-row.is-coupon { border-style: dashed; border-color: #f59e0b; background: #fffbeb; }
+.split-pay-row.is-coupon .split-pay-mode { display: inline-flex; align-items: center; gap: 4px; color: #b45309; }
+/* the coupon row takes the whole width: name, amount, then the 10% / 25% buttons */
+.split-pay-row.is-coupon { grid-column: 1 / -1; flex-wrap: wrap; }
+.split-pay-row.is-coupon .split-pay-input { flex: 1 1 90px; }
+.split-pay-chips { display: inline-flex; gap: 6px; flex: 0 0 auto; }
+.split-pay-chip {
+  min-width: 46px;
+  height: 32px;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border: 1px solid #fcd34d !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  color: #b45309 !important;
+  font-size: 0.8rem !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.split-pay-chip:hover:not(:disabled) { background: #fef3c7 !important; }
+.split-pay-chip.active { background: #f59e0b !important; border-color: #f59e0b !important; color: #ffffff !important; }
+.split-pay-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.split-pay-mode {
+  flex: 0 0 auto;
+  min-width: 52px;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.split-pay-input {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px;
+}
+.split-pay-input i { color: #64748b; font-style: normal; font-weight: 700; }
+.split-pay-input input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px !important;
+  padding: 0 6px;
+  border: none;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #0c1f41;
+  font-size: 16px !important; /* 16px: phones do not zoom in when the box is tapped */
+  font-weight: 700;
+  text-align: right;
+  outline: none;
+}
+.split-pay-input input:focus { background: #e0f2fe; box-shadow: 0 0 0 2px #7dd3fc; }
+.split-pay-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.split-pay-status.ok { color: #15803d; }
+.split-pay-status.bad { color: #b45309; }
