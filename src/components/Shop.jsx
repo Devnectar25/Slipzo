@@ -49,6 +49,7 @@ import { ManageTablesModal } from "./tables/ManageTablesModal"
 import { SelectMenu } from "./common/SelectMenu"
 import { Skeleton, ButtonLoader } from "./common/Skeleton"
 import { StaffAccessCard, StaffMemberView } from "./StaffAccessCard"
+import { PrinterPanel } from "./common/PrinterPanel"
 import { PoweredBy } from "./PolicyLinks"
 import "../styles/ShopProfile.css"
 
@@ -628,6 +629,8 @@ export function Shop({ user, setView } = {}) {
       width: matched.width || "58mm",
       previewData: {
         shopName: (shop.name || "HYDRABADI BIRYANI , CHOPDA").trim(),
+        // the shop's own logo in the receipt preview
+        logo_url: shop.logo_url || "",
         address: (shop.address || "Shop no:12 , Hated Road Parisar , Lasur").trim(),
         phone: (shop.phone || "8329300932").trim(),
         gst: shop.gst_on_bill ? (shop.gstin || "").trim() : "",
@@ -1600,6 +1603,12 @@ export function Shop({ user, setView } = {}) {
                 }))}
               />
               <span className="sp-helper-text">{t("profile.chooseLang", "Choose your preferred application language")}</span>
+            </div>
+
+            <div className="sp-field-group" id="printer-settings-section" style={{ marginTop: "0.85rem" }}>
+              <label className="sp-label">{t("printer.deviceSettings", "Printer Setup (This Device)")}</label>
+              <PrinterPanel />
+              <span className="sp-helper-text">{t("printer.deviceSettingsHelper", "Choose Bluetooth 58 mm thermal printer or Cable / USB printer, and set whether your printer has an auto-cutter.")}</span>
             </div>
           </div>
         </div>

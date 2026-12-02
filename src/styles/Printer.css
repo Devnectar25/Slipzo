@@ -1,0 +1,651 @@
+/* ============ Printer: panel, header chip, "which printer?" dialog ============ */
+.prn-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: 0 2px 8px rgba(12, 31, 65, 0.04);
+}
+.prn-panel.compact {
+  padding: 10px 12px;
+  border-radius: 12px;
+  gap: 8px;
+}
+.prn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.prn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.prn-seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+.prn-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.prn-seg button.active {
+  background: #ffffff;
+  color: #0284c7;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+.prn-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #475569;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prn-status.connected, .prn-status.printing {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+.prn-status.connecting {
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+.prn-status.disconnected {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+.prn-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex: none; }
+.prn-status.connected .prn-dot, .prn-status.printing .prn-dot { background: #16a34a; box-shadow: 0 0 0 3px #dcfce7; }
+.prn-status.connecting .prn-dot { background: #0284c7; animation: prnPulse 1s ease-in-out infinite; }
+.prn-status.disconnected .prn-dot { background: #f59e0b; }
+@keyframes prnPulse { 50% { opacity: 0.3; } }
+
+.prn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.24);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+.prn-btn:hover:not(:disabled) {
+  filter: brightness(0.97);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+}
+.prn-btn:active:not(:disabled) { transform: scale(0.98); }
+.prn-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.prn-btn.full { width: 100%; height: 42px; font-size: 0.85rem; }
+.prn-btn.ghost {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.prn-btn.ghost:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+.prn-btn.subtle {
+  background: #f1f5f9;
+  color: #475569;
+  box-shadow: none;
+}
+.prn-btn.subtle:hover:not(:disabled) { background: #e2e8f0; }
+.prn-spin { animation: prnSpin 0.9s linear infinite; }
+@keyframes prnSpin { to { transform: rotate(360deg); } }
+
+/* accessible pill toggle switch for paper cutter */
+.prn-toggle {
+  cursor: pointer;
+  padding-top: 4px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #334155;
+  user-select: none;
+}
+.prn-toggle-label { display: inline-flex; align-items: center; gap: 6px; }
+.prn-switch-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.prn-switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+}
+.prn-switch-track {
+  position: relative;
+  display: inline-block;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background-color 0.18s ease;
+  pointer-events: none;
+}
+.prn-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  transition: transform 0.18s ease;
+}
+.prn-switch-input:checked + .prn-switch-track { background: #0284c7; }
+.prn-switch-input:checked + .prn-switch-track::after { transform: translateX(16px); }
+.prn-switch-input:focus-visible + .prn-switch-track {
+  outline: 2.5px solid #0284c7;
+  outline-offset: 2px;
+}
+
+.prn-note { margin: 0; font-size: 0.75rem; line-height: 1.45; color: #475569; }
+.prn-note.warn {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+/* "Print via browser instead" under the Print button (Bluetooth mode) */
+.prn-fallback-link {
+  align-self: center;
+  margin-top: 2px;
+  border: none;
+  background: none;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #0369a1;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* header chip */
+.prn-chip-wrap { position: relative; flex: none; }
+.prn-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #0f172a;
+  cursor: pointer;
+}
+.prn-chip:hover { background: #f0f9ff; border-color: #bae6fd; color: #0284c7; }
+.prn-chip.on { color: #0284c7; background: #f0f9ff; border-color: #bae6fd; }
+.prn-chip-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.prn-chip.on .prn-chip-dot { background: #16a34a; }
+.prn-chip.off .prn-chip-dot { background: #f59e0b; }
+.prn-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -8px;
+  z-index: 1200;
+  width: 316px;
+  max-width: calc(100vw - 24px);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 22px 48px -10px rgba(15, 23, 42, 0.25);
+}
+.prn-pop .prn-panel { border: 1px solid #dbeafe; background: #ffffff; }
+
+/* Android app: the printer panel is a window in the middle of the screen over a dimmed page */
+.prn-pop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--app-safe-top) + 16px) 16px calc(var(--app-safe-bottom) + 16px);
+  background: rgba(15, 23, 42, 0.45);
+  box-sizing: border-box;
+  animation: prnFadeIn 0.15s ease;
+}
+.prn-pop.prn-pop-center {
+  position: relative;
+  top: auto;
+  right: auto;
+  width: 100%;
+  max-width: 360px;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.prn-pop-center .prn-panel { padding-top: 14px; padding-right: 44px; }
+.prn-pop-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #475569;
+  cursor: pointer;
+}
+@keyframes prnFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* billing page header printer control */
+.prn-header-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+.prn-header-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.prn-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #bae6fd;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0c1f41;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 220px;
+  box-shadow: 0 2px 6px rgba(14, 165, 233, 0.08);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.prn-header-pill:hover { background: #ffffff; border-color: #0284c7; }
+.prn-header-pill.connected .prn-dot,
+.prn-header-pill.printing .prn-dot { background: #16a34a; box-shadow: 0 0 0 3px #dcfce7; }
+.prn-header-pill.connecting .prn-dot { background: #0284c7; animation: prnPulse 1s ease-in-out infinite; }
+.prn-header-pill.disconnected .prn-dot { background: #f59e0b; }
+.prn-header-pill.connected { color: #15803d; border-color: #bbf7d0; background: #f0fdf4; }
+.prn-header-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Which printer are you using today?" native modal dialog with smooth top-layer animation */
+dialog.prn-dialog {
+  width: min(440px, calc(100vw - 24px));
+  max-width: 100%;
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgba(186, 230, 253, 0.9);
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 32px 72px -16px rgba(12, 31, 65, 0.35);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.prn-dialog { transform: scale(0.95); }
+}
+dialog.prn-dialog[open] {
+  opacity: 1;
+}
+@starting-style {
+  dialog.prn-dialog[open] { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.prn-dialog[open] { transform: scale(1); }
+  @starting-style {
+    dialog.prn-dialog[open] { transform: scale(0.95); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.prn-dialog { transition-duration: 0.08s; }
+}
+dialog.prn-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.prn-dialog::backdrop {
+  background: rgba(12, 31, 65, 0.56);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+@starting-style {
+  dialog.prn-dialog[open]::backdrop { background: rgba(12, 31, 65, 0); }
+}
+
+.prn-modal {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 24px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.prn-modal-hero {
+  padding: 18px 22px 16px;
+  background:
+    radial-gradient(380px 150px at 50% 0%, #dbeafe 0%, transparent 72%),
+    linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+  border-bottom: 1px solid #f1f5f9;
+  text-align: center;
+}
+.prn-modal-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.prn-modal-logo {
+  height: 24px;
+  width: auto;
+  object-fit: contain;
+}
+.prn-modal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #0369a1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.prn-modal-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  color: #ffffff;
+  box-shadow: 0 0 0 7px #e0f2fe, 0 8px 18px rgba(2, 132, 199, 0.22);
+  margin-bottom: 12px;
+}
+.prn-modal-hero h1 {
+  margin: 0 0 5px;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #0c1f41;
+  letter-spacing: -0.015em;
+}
+.prn-modal-hero p {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+.prn-modal-body {
+  padding: 14px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prn-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+.prn-choice:hover {
+  border-color: #0284c7;
+  background: #f8fcff;
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.1);
+}
+.prn-choice:active { transform: scale(0.99); }
+.prn-choice.last { border-color: #7dd3fc; background: #fafdff; }
+.prn-choice-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+.prn-choice-icon.bt {
+  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+  color: #0284c7;
+}
+.prn-choice-icon.cable {
+  background: #f1f5f9;
+  color: #334155;
+}
+.prn-choice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.prn-choice-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.prn-choice-head strong { font-size: 0.94rem; font-weight: 800; color: #0c1f41; }
+.prn-badge-size {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #e0f2fe;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #0369a1;
+}
+.prn-badge-size.subtle { background: #f1f5f9; color: #475569; }
+.prn-choice-text small { font-size: 0.75rem; color: #64748b; line-height: 1.38; }
+.prn-choice-last {
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #0284c7;
+  font-size: 0.63rem;
+  font-weight: 800;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+}
+
+/* Pairing / Connected / Issue inside modal */
+.prn-modal-state {
+  padding: 26px 22px 22px;
+  text-align: center;
+  background:
+    radial-gradient(360px 140px at 50% 0%, #e0f2fe 0%, transparent 72%),
+    #ffffff;
+}
+.prn-modal-state h1 {
+  margin: 0 0 6px;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #0c1f41;
+}
+.prn-state-sub {
+  margin: 0 0 14px;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #475569;
+}
+.prn-state-hint {
+  margin: 0 0 16px;
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+.prn-radar {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+}
+.prn-radar-core {
+  position: relative;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.28);
+}
+.prn-radar-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #38bdf8;
+  opacity: 0;
+  animation: prnRadar 2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+.prn-radar-ring.delay { animation-delay: 1s; }
+@keyframes prnRadar {
+  0% { transform: scale(0.75); opacity: 0.75; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.prn-steps-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #334155;
+}
+.prn-steps-card div { display: flex; align-items: center; gap: 10px; }
+.prn-steps-card span {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: #e0f2fe;
+  color: #0284c7;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.prn-connected-badge {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #16a34a;
+  color: #ffffff;
+  box-shadow: 0 0 0 8px #dcfce7, 0 10px 24px rgba(22, 163, 74, 0.22);
+}
+.prn-device-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-weight: 800;
+  font-size: 0.84rem;
+}
+.prn-issue-badge {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: #fef3c7;
+  color: #d97706;
+  box-shadow: 0 0 0 7px #fffbeb;
+}
+.prn-state-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react"
+import { usePageScrollLock } from "../hooks/usePageScrollLock"
 import {
   LayoutDashboard,
   Receipt,
@@ -35,6 +36,8 @@ import { SUPPORTED_LANGUAGES } from "../i18n/i18n"
 import { getRemainingFreePrints, getActivePlanDetails, getCurrentUserKey, syncUserQuota, call, formatNumberByLang, isHotelRestaurant, isMenuCategory, getCachedData, isNativeApp } from "../lib/utils"
 import { HeaderSearch } from "./common/HeaderSearch"
 import { NotificationBell } from "./common/NotificationBell"
+import { PrinterChip } from "./common/PrinterPanel"
+import { PrinterModeModal } from "./common/PrinterModeModal"
 import { PRICING_ENABLED } from "../lib/features"
 
 // Sign-out confirmation in the app's own look instead of the stock dialog (styles: ConfirmDialog.css)
@@ -69,7 +72,7 @@ const confirmSignOut = (t, user) => {
   })
 }
 
-export function Shell({ user, shop: parentShop, view, setView, onLogout, children, requireAuth }) {
+export function Shell({ user, shop: parentShop, view, setView, onLogout, children, requireAuth, deferPrinterPrompt = false }) {
   const { t, i18n } = useTranslation()
   const { tDb } = useDbTranslation()
   const currentLang = i18n.language || "en"
@@ -247,39 +250,10 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
     }
   }, [user])
 
-  // Lock background page scroll when mobile menu is open
-  useEffect(() => {
-    if (typeof window === "undefined") return
-
-    if (isOpen) {
-      const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0
-      const scrollX = window.scrollX || window.pageXOffset || document.documentElement.scrollLeft || 0
-
-      const originalBodyOverflow = document.body.style.overflow
-      const originalBodyPosition = document.body.style.position
-      const originalBodyTop = document.body.style.top
-      const originalBodyLeft = document.body.style.left
-      const originalBodyWidth = document.body.style.width
-      const originalDocOverflow = document.documentElement.style.overflow
-
-      document.body.style.overflow = "hidden"
-      document.body.style.position = "fixed"
-      document.body.style.top = `-${scrollY}px`
-      document.body.style.left = `-${scrollX}px`
-      document.body.style.width = "100%"
-      document.documentElement.style.overflow = "hidden"
-
-      return () => {
-        document.body.style.overflow = originalBodyOverflow
-        document.body.style.position = originalBodyPosition
-        document.body.style.top = originalBodyTop
-        document.body.style.left = originalBodyLeft
-        document.body.style.width = originalBodyWidth
-        document.documentElement.style.overflow = originalDocOverflow
-        window.scrollTo(scrollX, scrollY)
-      }
-    }
-  }, [isOpen])
+  // Keep the page behind still while this is open. The shared, counted lock (lib/scrollLock.js): a lock of its own
+  // that saved and restored overflow could put back "hidden" when it overlapped another popup (e.g. the sign-out
+  // question), leaving the page unable to scroll until the app was restarted.
+  usePageScrollLock(isOpen)
 
   const handleNavClick = (itemId) => {
     console.log('🔗 Nav click:', itemId)
@@ -679,6 +653,9 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
         </div>
       </aside>
 
+      {/* start of a new session: "Bluetooth printer or cable printer?" */}
+      {user && <PrinterModeModal user={user} defer={deferPrinterPrompt} />}
+
       {/* Main Content */}
       <div className={`main ${!desktopSidebarOpen ? 'desktop-expanded' : ''}`} style={{ flex: 1, minWidth: 0, maxWidth: '100%', minHeight: '100vh', boxSizing: 'border-box' }}>
         {/* Static Header with Logo on Left and Menu / Prints Badge on Right */}
@@ -720,6 +697,8 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
                 onOpenChange={setSearchOpen}
               />
             )}
+            {/* printer: Bluetooth (connected or not) or cable; opens the printer settings */}
+            {user && !searchOpen && <PrinterChip />}
             {/* notifications: offers and news from Slipzen, plan reminders, low stock */}
             {user && !searchOpen && (
               <NotificationBell

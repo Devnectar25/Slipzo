@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState, useRef, lazy, Suspense } from "react"
 import { PRICING_ENABLED } from "../lib/features"
 import { printReceiptElement } from "../lib/printReceipt"
+import { usePrinter } from "../hooks/usePrinter"
+import { printerHasDevice, connectPrinter, PrinterError } from "../lib/printerService"
+import { explainPrinterError } from "../lib/printerErrors"
+import { PrinterPanel, PrinterHeaderControl } from "./common/PrinterPanel"
 import { chargeAndPrint, downloadReceiptPdf, printWidthOf } from "../lib/directPrint"
 import { BUILTIN_TEMPLATES } from "./Templates"
 import { RealisticReceiptView } from "./RealisticReceiptView"
@@ -135,6 +139,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   }, [initialShop])
 
   const { success: toastSuccess, error: toastError, info: toastInfo, warning: toastWarning } = useToast()
+  const printerState = usePrinter()
   const [activePlan, setActivePlan] = useState(() => getActivePlanDetails(userKey))
 
   useEffect(() => {
@@ -335,6 +340,19 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
   // In-Page Flow Step: "bill" (Steps 1, 2, 3) | "success" (Step 4)
   const [flowStep, setFlowStep] = useState("bill")
+  // Bill <-> print preview: the new screen opens at its top (Print is pressed at the bottom of a long bill,
+  // which otherwise left the preview scrolled down to its end)
+  const firstFlowStepRef = useRef(true)
+  useEffect(() => {
+    if (firstFlowStepRef.current) {
+      firstFlowStepRef.current = false
+      return
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" })
+    document.querySelectorAll(".main-content-scroll, .shell-main, .shell-content, .main").forEach((el) => {
+      if (el.scrollTop) el.scrollTop = 0
+    })
+  }, [flowStep])
   // what the result screen reports: "saved" (not printed yet) or "printed"
   const [doneAction, setDoneAction] = useState("saved")
 
@@ -1105,14 +1123,20 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   // Print straight from this screen (no separate preview page): one print credit, then the print dialog
   // The bill is already saved; it is marked printed (and a credit used) only once the receipt really printed.
   // Resolves the chargeAndPrint result: true, "cancelled", "failed" or false (no print credits).
-  const printNow = async (bill) => {
+  // via: "bluetooth" (the shared 58 mm Bluetooth printer) or "browser" (the print window). Throws a PrinterError
+  // when the Bluetooth printer could not print (handlePrintAgain explains it and offers the next step).
+  const printNow = async (bill, via = printerState.mode === "bluetooth" ? "bluetooth" : "browser") => {
     await new Promise((resolve) => setTimeout(resolve, 60)) // let the receipt pick up the saved bill number
+    const fallbackBrowser58 = via === "browser" && printerState.mode === "bluetooth"
     const ok = await chargeAndPrint({
       user,
       elementId: "receipt-to-print",
-      pageWidth: printWidthOf(templateForPrint?.width),
+      pageWidth: fallbackBrowser58 ? "58mm" : printWidthOf(templateForPrint?.width),
+      fallback58mm: fallbackBrowser58,
       onNeedPlan: () => setView("pricing"),
-      billNumber: bill?.number || customBillNumber
+      billNumber: bill?.number || customBillNumber,
+      via,
+      receiptData: !fallbackBrowser58 ? { ...(templateForPrint?.previewData || {}), invoiceNo: bill?.number || templateForPrint?.previewData?.invoiceNo } : null
     })
     if (ok === "cancelled") {
       toastInfo(t("bills.notPrintedSaved", "Not printed. The bill is saved, so you can print it any time."))
@@ -1125,8 +1149,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     refreshMenuStock()
     window.dispatchEvent(new CustomEvent("slipzo_bill_printed", { detail: bill }))
     toastSuccess(t("bills.printedSuccess", "Printed successfully!"))
-    setDoneAction("printed")
-    setFlowStep("success")
+    // Printed: straight on to a new, empty bill for the next customer (reprints are in History)
+    setDoneAction("saved")
+    handleCreateNewBill()
+    window.scrollTo({ top: 0, behavior: "smooth" })
 
     // Low prints reminder check
     const currentAuthKey = getCurrentUserKey(user)
@@ -1164,8 +1190,17 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   // ==========================================
   // HANDLERS: PRINT AGAIN (FOR ALREADY PRINTED BILLS)
   // ==========================================
-  const handlePrintAgain = async () => {
+  const handlePrintAgain = async (viaOverride) => {
     if (isSaving) return
+    const via = viaOverride || (printerState.mode === "bluetooth" ? "bluetooth" : "browser")
+    // Bluetooth, no printer chosen yet: the picker has to open straight from this tap (before anything else waits)
+    if (via === "bluetooth" && !printerHasDevice()) {
+      try {
+        await connectPrinter()
+      } catch (err) {
+        return handlePrinterProblem(err)
+      }
+    }
     const billToPrint = saved || {
       id: editingBillId,
       number: customBillNumber,
@@ -1178,18 +1213,41 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       payment_mode: payment
     }
     setBusyAction("print")
+    let printerProblem = null
     try {
-      const ok = await printNow(billToPrint)
+      const ok = await printNow(billToPrint, via)
       if (ok === false) {
         toastError(t("bills.savedNotPrinted", "The bill is saved but was not printed. Add print credits and press Print again."))
       }
     } catch (err) {
-      console.error("Print again failed:", err)
-      const msg = err?.detail || err?.message || t("bills.err_saveFailed", "Failed to print receipt.")
-      toastError(msg)
+      if (err instanceof PrinterError) {
+        printerProblem = err
+      } else {
+        console.error("Print again failed:", err)
+        const msg = err?.detail || err?.message || t("bills.err_saveFailed", "Failed to print receipt.")
+        toastError(msg)
+      }
     } finally {
       setBusyAction(null)
     }
+    if (printerProblem) await handlePrinterProblem(printerProblem)
+  }
+
+  // A Bluetooth printer problem: say what happened and do what the person picks
+  // (print again, connect again / show all devices, or print through the browser instead)
+  const handlePrinterProblem = async (err) => {
+    const action = await explainPrinterError(err)
+    if (action === "browser") return handlePrintAgain("browser")
+    if (action === "retry") return handlePrintAgain("bluetooth")
+    if (action === "connect" || action === "show_all") {
+      try {
+        await connectPrinter({ showAllDevices: action === "show_all" })
+      } catch (e) {
+        return handlePrinterProblem(e)
+      }
+      return handlePrintAgain("bluetooth")
+    }
+    return null
   }
 
   // ==========================================
@@ -1436,6 +1494,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
         tax: 0,
         total: Number(total || 0),
         payment: payment || "Cash",
+        upiId: shop?.upi_id || "",
         footer: activeTemplate?.footer || shop?.receipt_footer || "Thank you for shopping with us! Please come again."
       }
     }
@@ -1459,6 +1518,9 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
               {isMenu ? t("bills.newBillMenuSubtitle", "Select from your menu and create a bill") : t("bills.newBillSubtitle", "Add items and create a bill")}
             </p>
           </div>
+        </div>
+        <div className="nb-header-right">
+          <PrinterHeaderControl />
         </div>
       </header>
 
@@ -1549,7 +1611,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                   )}
 
                   <div className="nbd-actions">
-                    {/* Paper size for this printer (remembered on this device), then Print opens the print window */}
+                    {/* which printer: Bluetooth (connect, cutter) or cable */}
+                    <PrinterPanel compact />
+                    {/* Paper size for the print window (a Bluetooth printer always prints 58 mm) */}
+                    {printerState.mode !== "bluetooth" && (
                     <div className="nb-paper-size nbd-paper-size" role="radiogroup" aria-label={t("bills.paperSize", "Paper size")}>
                       <span className="nb-paper-size-label"><Printer size={14} /> {t("bills.paperSize", "Paper size")}</span>
                       <div className="nb-paper-size-options">
@@ -1569,6 +1634,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                         ))}
                       </div>
                     </div>
+                    )}
                     <button type="button" className="nbd-btn primary" onClick={() => handlePrintAgain()} disabled={isSaving} data-testid="bill-done-print">
                       <Printer size={18} /> {busyAction === "print" ? t("bills.printing", "Printing...") : printed ? t("bills.printAgain", "Print again") : t("bills.printReceipt", "Print Receipt")}
                     </button>

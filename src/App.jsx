@@ -19,6 +19,7 @@ import i18n from "./i18n/i18n"
 import PolicyGate from "./components/PolicyGate"
 import FirstWelcome from "./components/FirstWelcome"
 import { hasAcceptedPolicy } from "./lib/legalContent"
+import { resetPrinterSession } from "./lib/printerService"
 import "./styles/App.css"
 import "./styles/BootLoader.css"
 import "./styles/print.css"
@@ -641,6 +642,7 @@ function AppContent() {
     }
 
     const handleUnauthorized = () => {
+      resetPrinterSession()
       setUser(null)
       // an admin whose access was removed or turned off goes back to the admin sign-in
       if (window.location.pathname.startsWith("/admin")) setAdminUser(null)
@@ -1048,6 +1050,7 @@ function AppContent() {
       sessionStorage.clear()
       clearApiCache()
     } catch (e) {}
+    resetPrinterSession()
 
     setUser(null)
     setIsRegister(false)
@@ -1335,6 +1338,7 @@ function AppContent() {
       setView={setView}
       onLogout={handleLogout}
       requireAuth={requireAuth}
+      deferPrinterPrompt={showFirstWelcome || (PRICING_ENABLED && showPlanGate) || showShopOnboarding || showAddItemsModal}
     >
       <ErrorBoundary onGoHome={() => setView("dashboard")} onReset={() => setView("dashboard")}>
        <Suspense fallback={<PageLoader />}>

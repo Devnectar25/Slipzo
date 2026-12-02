@@ -230,7 +230,9 @@
     min-height: 0 !important;
   }
 
-  .realistic-thermal-receipt .receipt-content {
+  .realistic-thermal-receipt .receipt-content,
+  .format-55mm .realistic-thermal-receipt .receipt-content,
+  .format-58mm .realistic-thermal-receipt .receipt-content {
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
@@ -422,6 +424,10 @@
   .receipt-grand-total {
     display: flex !important;
     justify-content: space-between !important;
+    align-items: baseline !important;
+    gap: 6px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
     font-size: 16px !important;
     font-weight: 900 !important;
     padding: 4px 0 !important;
@@ -432,7 +438,14 @@
     color: #0f172a !important;
   }
 
+  .receipt-grand-total span:first-child {
+    min-width: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+  }
+
   .receipt-grand-total span:last-child {
+    flex-shrink: 0 !important;
     white-space: nowrap !important;
   }
 
@@ -506,7 +519,11 @@
   .width-58mm .receipt-grand-total,
   .format-55mm .receipt-grand-total,
   .format-58mm .receipt-grand-total {
-    font-size: 15px !important;
+    font-size: 13px !important;
+  }
+
+  :is(.width-55mm, .width-58mm, .format-55mm, .format-58mm) .realistic-thermal-receipt:is(.tpl-style-pro, .tpl-style-elite) .receipt-totals {
+    padding: 0 6px !important;
   }
 
   .width-55mm .receipt-thanks,
@@ -821,17 +838,7 @@
 
   /* Elite */
   .elite-tax-banner {
-    background: #0284c7 !important;
-    color: #ffffff !important;
-    padding: 4px 8px !important;
-    font-weight: 900 !important;
-    display: flex !important;
-    justify-content: space-between !important;
-    border-radius: 4px !important;
-    margin-bottom: 4px !important;
-    font-size: 12px !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+    display: none !important;
   }
 
   .elite-party-card {

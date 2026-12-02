@@ -6,6 +6,7 @@ import { call, clearApiCache, clearStoredMenuItems } from "../lib/utils"
 import { useDbTranslation } from "../lib/translator"
 import { useToast } from "./common/Toast"
 import { StaffShopProfile } from "./StaffShopProfile"
+import { PrinterPanel } from "./common/PrinterPanel"
 import { ButtonLoader, Skeleton, Spinner } from "./common/Skeleton"
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -814,6 +815,9 @@ export function StaffMemberView({ user }) {
 
   return (
     <StaffShopProfile user={user}>
+      <section className="ssp-card" id="staff-printer-settings">
+        <PrinterPanel />
+      </section>
       <section className="ssp-card ssp-leave">
         <p>{t("profile.staffOwnerManages", "You can create bills, print and manage tables for this shop. Its settings, menu and plans are managed by the owner.")}</p>
         <button type="button" data-testid="staff-leave-button" onClick={handleLeave} disabled={leaving}>

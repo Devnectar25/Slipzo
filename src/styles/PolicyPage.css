@@ -386,7 +386,7 @@
 .welcome-policy-row {
   display: flex;
   justify-content: center;
-  padding: 10px 16px calc(6px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px calc(6px + var(--app-safe-bottom));
   color: #64748b;
 }
 .welcome-policy-row .pp-links { justify-content: center; gap: 4px 14px; }
@@ -413,7 +413,7 @@
     grid-template-columns: 1fr;
     gap: 0;
     padding-top: 16px;
-    padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(90px + var(--app-safe-bottom));
   }
   .pp-toc {
     display: none !important;

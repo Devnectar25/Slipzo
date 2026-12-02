@@ -538,7 +538,7 @@
     border-top: 1px solid rgba(226, 232, 240, 0.8);
     box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.28);
     animation: nbellSheetUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-    padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
+    padding-bottom: max(16px, var(--app-safe-bottom));
   }
 
   @keyframes nbellSheetUp {
