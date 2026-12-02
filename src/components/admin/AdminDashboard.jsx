@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef } from "react"
 import {
+  Pencil,
   ShieldCheck,
   Users,
   Store,
@@ -37,6 +38,7 @@ import {
 } from "lucide-react"
 import { call, invalidateApiCache, escapeHtml, safeExternalUrl } from "../../lib/utils"
 import Swal from "sweetalert2"
+import { AdminEditShopModal } from "./AdminEditShopModal"
 import { ButtonLoader, MetricSkeleton, TableSkeleton } from "../common/Skeleton"
 import "../../styles/Admin.css"
 import { AdminMenuManagement } from "./AdminMenuManagement"
@@ -325,6 +327,44 @@ export function AdminDashboard({ admin, onLogout, onAdminUpdated }) {
   const getAdminHeaders = () => {
     const token = localStorage.getItem('slipzo_admin_token') || localStorage.getItem('slipzo_token')
     return token ? { 'Authorization': `Bearer ${token}` } : {}
+  }
+
+  // Super admin: the user whose shop details are being edited (AdminEditShopModal), or null
+  const [editShopUser, setEditShopUser] = useState(null)
+
+  // Super admin: delete a whole account (user, shop and all its data). The admin types the shop name to confirm.
+  const handleDeleteAccount = async (user) => {
+    const label = (user.shop_name || user.name || "").trim()
+    if (!label) return
+    const { value: typed } = await Swal.fire({
+      title: "Delete this account?",
+      html: `<p style="margin:0 0 10px;color:#475569;font-size:0.92rem;line-height:1.5">
+          This permanently deletes <b>${escapeHtml(label)}</b>: the user, the shop and all its bills, products, menu,
+          tables, staff links and plan history. They can no longer sign in. <b>This cannot be undone.</b></p>
+        <p style="margin:0;color:#0c1f41;font-size:0.88rem">Type <b>${escapeHtml(label)}</b> to confirm:</p>`,
+      input: "text",
+      inputPlaceholder: label,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Delete permanently",
+      confirmButtonColor: "#dc2626",
+      focusCancel: true,
+      inputValidator: (value) => (String(value || "").trim().toLowerCase() === label.toLowerCase() ? undefined : "The name does not match")
+    })
+    if (!typed) return
+    try {
+      Swal.fire({ title: "Deleting…", allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() })
+      const res = await call(`/admin/users/${user.user_id || user.id}`, {
+        method: "DELETE",
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ confirm: typed })
+      })
+      invalidateApiCache?.("/admin/users")
+      await loadAdminData(true)
+      Swal.fire({ title: "Account deleted", text: res?.detail || `${label} was deleted.`, icon: "success", confirmButtonColor: "#0284c7" })
+    } catch (err) {
+      Swal.fire("Could not delete", err?.detail || err?.message || "The account was not deleted.", "error")
+    }
   }
 
   const handleGrantCredits = async (user) => {
@@ -1601,14 +1641,40 @@ export function AdminDashboard({ admin, onLogout, onAdminUpdated }) {
                         <td>{u.product_count || 0}</td>
                         <td style={{ whiteSpace: "nowrap" }}>{u.created_at ? new Date(u.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A"}</td>
                         <td>
-                          {can("grant_credits") ? <button
-                            className="admin-refresh-btn"
-                            style={{ background: "#f0f9ff", color: "#0284c7", border: "1px solid #bae6fd", whiteSpace: "nowrap" }}
-                            onClick={() => handleGrantCredits(u)}
-                            title="Grant Print Credits"
-                          >
-                            <Plus size={13} /> Credits
-                          </button> : <span className="admin-sub-line">View only</span>}
+                          <div className="admin-row-actions">
+                            {isSuper && u.shop_name && (
+                              <button
+                                type="button"
+                                className="admin-icon-btn"
+                                onClick={() => setEditShopUser(u)}
+                                title="Edit shop details"
+                                aria-label={`Edit shop details of ${u.shop_name}`}
+                                data-testid={`admin-edit-shop-${u.id}`}
+                              >
+                                <Pencil size={15} />
+                              </button>
+                            )}
+                            {can("grant_credits") ? <button
+                              className="admin-refresh-btn"
+                              style={{ background: "#f0f9ff", color: "#0284c7", border: "1px solid #bae6fd", whiteSpace: "nowrap" }}
+                              onClick={() => handleGrantCredits(u)}
+                              title="Grant Print Credits"
+                            >
+                              <Plus size={13} /> Credits
+                            </button> : !isSuper && <span className="admin-sub-line">View only</span>}
+                            {isSuper && (
+                              <button
+                                type="button"
+                                className="admin-icon-btn danger"
+                                onClick={() => handleDeleteAccount(u)}
+                                title="Delete this account and all its data"
+                                aria-label={`Delete ${u.shop_name || u.name || "account"}`}
+                                data-testid={`admin-delete-account-${u.id}`}
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                       )
@@ -1624,6 +1690,19 @@ export function AdminDashboard({ admin, onLogout, onAdminUpdated }) {
                 </table>
               </div>
               {renderPagination(filteredUsers.length)}
+              {editShopUser && (
+                <AdminEditShopModal
+                  user={editShopUser}
+                  getAdminHeaders={getAdminHeaders}
+                  onClose={() => setEditShopUser(null)}
+                  onSaved={() => {
+                    setEditShopUser(null)
+                    invalidateApiCache?.("/admin/users")
+                    loadAdminData(true)
+                    Swal.fire({ title: "Shop updated", text: "The shop details were saved.", icon: "success", confirmButtonColor: "#0284c7", timer: 1800 })
+                  }}
+                />
+              )}
             </div>
           )}
 

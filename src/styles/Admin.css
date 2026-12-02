@@ -1190,6 +1190,29 @@
   .admin-users-table td:last-child .admin-refresh-btn { padding-left: 0.55rem; padding-right: 0.55rem; }
 }
 
+/* Users & Shops row actions: Edit (icon), + Credits, Delete (icon), side by side */
+.admin-row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.admin-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #0c1f41;
+  cursor: pointer;
+}
+.admin-icon-btn:hover { border-color: #0284c7; color: #0284c7; background: #f0f9ff; }
+.admin-icon-btn.danger { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
+.admin-icon-btn.danger:hover { border-color: #dc2626; background: #fee2e2; color: #b91c1c; }
+.admin-icon-btn svg { display: block !important; flex: none; }
+
 /* General table wrapper for other admin tables */
 .admin-table-wrapper {
   width: 100%;
