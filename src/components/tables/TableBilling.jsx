@@ -54,8 +54,9 @@ import { Spinner } from "../common/Skeleton"
 import "../../styles/NewBillFlow.css"
 import { EmptyMenuGuide } from "../common/EmptyMenuGuide"
 import { productGroupOf, productGroupChips, productGroupLabel } from "../../lib/productGroups"
-import { shopPaymentModes, shopDefaultPaymentMode } from "../../lib/paymentModes"
+import { shopPaymentModes, shopDefaultPaymentMode, shopSplitPayment, SPLIT_PAYMENT } from "../../lib/paymentModes"
 import { UpiPayCard } from "../common/UpiQr"
+import { SplitPaymentEditor, newSplit, splitPaymentMode, splitStatus, splitParts } from "../common/SplitPayment"
 import { flyThumb } from "../../lib/flyThumb"
 import { mergeOrders, sameOrder } from "../../lib/orderMerge"
 import { claimPrint, releasePrint, markBillPrinted, printHolder, explainDeviceConflict } from "../../lib/printClaim"
@@ -86,6 +87,7 @@ export function TableBilling({
   const [shopInfo, setShopInfo] = useState(() => ({ ...(getCachedData("/shop") || {}), ...(shop || {}) }))
   // payment modes the shop takes (Shop profile); the bill starts with the shop's default
   const paymentOptions = useMemo(() => shopPaymentModes(shopInfo), [shopInfo?.payment_modes])
+  const splitAllowed = shopSplitPayment(shopInfo)
   useEffect(() => {
     let alive = true
     setShopInfo((prev) => ({ ...prev, ...(getCachedData("/shop") || {}), ...(shop || {}) }))
@@ -161,11 +163,13 @@ export function TableBilling({
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [paymentMode, setPaymentMode] = useState(() => shopDefaultPaymentMode({ ...(getCachedData("/shop") || {}), ...(shop || {}) }))
   const paymentPickedRef = useRef(false)
+  // paymentMode === "Split": part cash, part UPI...; the amounts per mode live here
+  const [split, setSplit] = useState(null)
   useEffect(() => {
-    const allowed = paymentOptions.some((m) => m.id === paymentMode)
+    const allowed = paymentOptions.some((m) => m.id === paymentMode) || (paymentMode === SPLIT_PAYMENT && splitAllowed)
     if (!allowed || !paymentPickedRef.current) setPaymentMode(shopDefaultPaymentMode(shopInfo))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shopInfo?.payment_modes, shopInfo?.default_payment_mode])
+  }, [shopInfo?.payment_modes, shopInfo?.default_payment_mode, splitAllowed])
   // "order": pick items, the right side only lists what was added; "bill": the bill summary with payment and print
   const [step, setStep] = useState("order")
   const [isSaving, setIsSaving] = useState(false)
@@ -259,6 +263,27 @@ export function TableBilling({
   const total = useMemo(() => {
     return Math.max(0, subtotal - discountAmount)
   }, [subtotal, discountAmount])
+
+  // a bill that starts on Split (the shop's default) or switches to it: fill its boxes straight away
+  useEffect(() => {
+    if (paymentMode === SPLIT_PAYMENT && !split) setSplit(newSplit(paymentOptions, total))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentMode, split])
+
+  // what is saved as the bill's payment mode: "Cash", or for a split "Cash 2000 + UPI 3000"
+  const paymentModeValue = paymentMode === SPLIT_PAYMENT ? splitPaymentMode(split) : paymentMode
+  const upiAmount = paymentMode === "UPI" ? total
+    : paymentMode === SPLIT_PAYMENT ? (splitParts(split).find((p) => p.mode === "UPI")?.amount || 0) : 0
+  // a split has to add up to the bill before it is saved or printed
+  const splitPaymentOk = () => {
+    if (paymentMode !== SPLIT_PAYMENT) return true
+    const st = splitStatus(split, total)
+    if (st.ok) return true
+    toastError(st.diff > 0
+      ? t("bills.splitLeftErr", "Split payment: {{amount}} is not assigned to a payment mode yet.", { amount: money(st.diff) })
+      : t("bills.splitOverErr", "Split payment: the amounts are {{amount}} more than the bill.", { amount: money(-st.diff) }))
+    return false
+  }
 
   const totalItemsCount = useMemo(() => {
     return items.reduce((sum, item) => {
@@ -700,12 +725,12 @@ export function TableBilling({
         discount: Number(discountAmount || 0),
         tax: 0,
         total,
-        payment: paymentMode,
+        payment: paymentModeValue || "Cash",
         upiId: shopInfo?.upi_id || "",
         footer: matched?.footer || shopInfo?.receipt_footer || "Thank you for visiting! Please come again."
       }
     }
-  }, [linesForPrint, shopInfo, table, subtotal, discountAmount, total, paymentMode, printedNumber, t, showGst, gstData])
+  }, [linesForPrint, shopInfo, table, subtotal, discountAmount, total, paymentMode, split, printedNumber, t, showGst, gstData])
 
   const handleSaveBill = async () => {
     if (!user) {
@@ -718,6 +743,7 @@ export function TableBilling({
       toastError(t("bills.addItemsBeforePrint", "Please add at least one item to save the bill."))
       return
     }
+    if (!splitPaymentOk()) return
 
     setBusyAction("save")
     setIsSaving(true)
@@ -750,7 +776,7 @@ export function TableBilling({
         tax_mode: 0,
         tax_amount: 0,
         total: total,
-        payment_mode: paymentMode,
+        payment_mode: paymentModeValue,
         // one bill per table order, whichever of the shop's devices saves or prints it
         table_order: true,
         is_saved: true
@@ -859,6 +885,7 @@ export function TableBilling({
       toastError(t("bills.addItemsBeforePrint", "Please add items to bill before printing."))
       return
     }
+    if (!splitPaymentOk()) return
 
     const via = viaOverride || (printerState.mode === "bluetooth" ? "bluetooth" : "browser")
     if (via === "bluetooth" && !printerHasDevice()) {
@@ -907,7 +934,7 @@ export function TableBilling({
         tax_mode: 0,
         tax_amount: 0,
         total: total,
-        payment_mode: paymentMode,
+        payment_mode: paymentModeValue,
         // one bill per table order, whichever of the shop's devices saves or prints it
         table_order: true,
         // kept as a saved bill until it has really printed (it is marked printed below, after printing)
@@ -1456,6 +1483,27 @@ export function TableBilling({
                       )}
                     </div>
 
+                    {discountType === "percent" && (
+                      // quick % off: 10% / 25% (tap again to remove)
+                      <div className="nb-discount-quick" role="group" aria-label={t("bills.quickDiscount", "Quick discount")}>
+                        {[10, 25].map((pct) => {
+                          const active = parseFloat(discount) === pct
+                          return (
+                            <button
+                              key={pct}
+                              type="button"
+                              className={`nb-discount-quick-btn ${active ? "active" : ""}`}
+                              onClick={() => setDiscount(active ? "0" : String(pct))}
+                              aria-pressed={active}
+                              data-testid={`discount-quick-${pct}`}
+                            >
+                              {pct}%
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+
                     {discountAmount > 0 && (
                       <div className="nb-discount-savings-badge">
                         <Percent size={11} />
@@ -1479,22 +1527,35 @@ export function TableBilling({
                   </div>
                   <select
                     value={paymentMode}
-                    onChange={(e) => { setPaymentMode(e.target.value); paymentPickedRef.current = true }}
+                    onChange={(e) => {
+                      const mode = e.target.value
+                      if (mode === SPLIT_PAYMENT) setSplit((cur) => cur || newSplit(paymentOptions, total))
+                      setPaymentMode(mode)
+                      paymentPickedRef.current = true
+                    }}
                     className="nb-payment-select"
                   >
                     {paymentOptions.map((m) => (
                       <option key={m.id} value={m.id}>{t(m.labelKey, m.label)}</option>
                     ))}
+                    {/* part cash, part UPI, a coupon... (unless the shop turned it off) */}
+                    {(splitAllowed || paymentMode === SPLIT_PAYMENT) && (
+                      <option value={SPLIT_PAYMENT}>{t("bills.splitOption", "Split / Coupon")}</option>
+                    )}
                   </select>
                 </div>
               </div>
 
-              {/* UPI: QR code from the shop's UPI ID with the exact bill amount, for the customer to scan */}
-              {paymentMode === "UPI" && (
+              {paymentMode === SPLIT_PAYMENT && (
+                <SplitPaymentEditor modes={paymentOptions} total={total} value={split} onChange={setSplit} money={money} />
+              )}
+
+              {/* UPI: QR code from the shop's UPI ID with the exact bill amount (or the UPI part of a split), for the customer to scan */}
+              {upiAmount > 0 && (
                 <UpiPayCard
                   upiId={shopInfo?.upi_id}
                   payeeName={shopInfo?.name}
-                  amount={total}
+                  amount={upiAmount}
                   note={table?.name ? `${shopInfo?.name || "Bill"} - ${table.name}` : ""}
                   onAddUpiId={() => {
                     sessionStorage.setItem("slipzo_scroll_to", "payment-modes-section")

@@ -29,9 +29,10 @@ import {
   Banknote,
   QrCode,
   CreditCard,
-  NotebookPen
+  NotebookPen,
+  Split
 } from "lucide-react"
-import { PAYMENT_MODES, parsePaymentModes, shopDefaultPaymentMode } from "../lib/paymentModes"
+import { PAYMENT_MODES, parsePaymentModes, shopDefaultPaymentMode, shopSplitPayment } from "../lib/paymentModes"
 import { isValidUpiId, normalizeUpiId } from "../lib/upi"
 import { UpiQrImage } from "./common/UpiQr"
 
@@ -50,7 +51,8 @@ import { SelectMenu } from "./common/SelectMenu"
 import { Skeleton, ButtonLoader } from "./common/Skeleton"
 import { StaffAccessCard, StaffMemberView } from "./StaffAccessCard"
 import { PrinterPanel } from "./common/PrinterPanel"
-import { PoweredBy } from "./PolicyLinks"
+import { setLeaveGuard } from "../lib/leaveGuard"
+import Swal from "sweetalert2"
 import "../styles/ShopProfile.css"
 
 function compressImage(file, maxWidth = 512, maxHeight = 512, quality = 0.88) {
@@ -160,6 +162,7 @@ export function Shop({ user, setView } = {}) {
       business_type: data?.business_type || "small_business",
       payment_modes: parsePaymentModes(data?.payment_modes),
       default_payment_mode: data ? shopDefaultPaymentMode(data) : "Cash",
+      split_payment: shopSplitPayment(data) ? 1 : 0,
       upi_id: data?.upi_id || "",
     }
   })
@@ -358,6 +361,7 @@ export function Shop({ user, setView } = {}) {
             table_count: data.table_count !== undefined ? data.table_count : 10,
             payment_modes: parsePaymentModes(data.payment_modes),
             default_payment_mode: shopDefaultPaymentMode(data),
+            split_payment: shopSplitPayment(data) ? 1 : 0,
             upi_id: data.upi_id || "",
           }
           setShop(loadedShop)
@@ -441,7 +445,11 @@ export function Shop({ user, setView } = {}) {
   const updatePayment = (modes, def) => {
     edited.current = true
     setHasUnsaved(true)
-    setShop((prev) => ({ ...prev, payment_modes: modes, default_payment_mode: modes.includes(def) ? def : modes[0] }))
+    setShop((prev) => ({
+      ...prev,
+      payment_modes: modes,
+      default_payment_mode: modes.includes(def) || (def === "Split" && shopSplitPayment(prev)) ? def : modes[0]
+    }))
   }
   const togglePayMode = (id) => {
     const next = payModes.includes(id) ? payModes.filter((m) => m !== id) : PAYMENT_MODES.map((m) => m.id).filter((m) => m === id || payModes.includes(m))
@@ -449,6 +457,19 @@ export function Shop({ user, setView } = {}) {
     updatePayment(next, payDefault)
   }
   const setPayDefault = (id) => updatePayment(payModes, id)
+  // "Split / Coupon" on bills: part cash, part UPI, a coupon...
+  const splitOn = shopSplitPayment(shop)
+  const toggleSplit = () => {
+    edited.current = true
+    setHasUnsaved(true)
+    setShop((prev) => {
+      const on = !shopSplitPayment(prev)
+      const modes = parsePaymentModes(prev.payment_modes)
+      // turned off while it was the default: the first mode becomes the default
+      const def = !on && prev.default_payment_mode === "Split" ? modes[0] : prev.default_payment_mode
+      return { ...prev, split_payment: on ? 1 : 0, default_payment_mode: def }
+    })
+  }
 
   const handleChange = (key, value) => {
     edited.current = true
@@ -550,7 +571,7 @@ export function Shop({ user, setView } = {}) {
       } else {
         toastError(errMsg)
       }
-      return
+      return false
     }
 
     setLoading(true)
@@ -583,13 +604,63 @@ export function Shop({ user, setView } = {}) {
       window.dispatchEvent(new CustomEvent("slipzo_shop_updated", { detail: fullShop }))
       success(t("profile.settingsSaved", "Shop profile and invoice settings saved!"))
       setTimeout(() => setSaved(false), 3500)
+      return true
     } catch (err) {
       console.error("Failed to save shop:", err)
       toastError(err.message || "Failed to save shop profile")
+      return false
     } finally {
       setLoading(false)
     }
   }
+
+  // Unsaved changes: leaving the page (menu, back button) asks "Save changes?"; closing or reloading the tab gets
+  // the browser's own "Leave site?" question.
+  const saveShopRef = useRef(saveShop)
+  saveShopRef.current = saveShop
+  useEffect(() => {
+    if (!hasUnsaved) return undefined
+    let asking = false
+    const removeGuard = setLeaveGuard((proceed) => {
+      if (asking) return
+      asking = true
+      Swal.fire({
+        icon: "warning",
+        title: t("profile.leaveTitle", "Save your changes?"),
+        text: t("profile.leaveText", "You changed your shop profile but have not saved it yet."),
+        showDenyButton: true,
+        showCancelButton: true,
+        confirmButtonText: t("profile.leaveSave", "Save changes"),
+        denyButtonText: t("profile.leaveDiscard", "Don't save"),
+        cancelButtonText: t("profile.leaveStay", "Stay here"),
+        confirmButtonColor: "#0284c7",
+        denyButtonColor: "#dc2626",
+        reverseButtons: false,
+        allowOutsideClick: false
+      }).then(async (res) => {
+        asking = false
+        if (res.isConfirmed) {
+          // saved: go; not saved (a field to fix, no network): stay, the page shows what is wrong
+          if (await saveShopRef.current()) proceed()
+        } else if (res.isDenied) {
+          edited.current = false
+          setHasUnsaved(false)
+          proceed()
+        }
+      })
+    })
+    const onBeforeUnload = (e) => {
+      e.preventDefault()
+      e.returnValue = ""
+      return ""
+    }
+    window.addEventListener("beforeunload", onBeforeUnload)
+    return () => {
+      removeGuard()
+      window.removeEventListener("beforeunload", onBeforeUnload)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasUnsaved])
 
   const liveInvoicePreview = useMemo(() => {
     return previewInvoiceNumber(
@@ -1528,6 +1599,33 @@ export function Shop({ user, setView } = {}) {
                   </div>
                 )
               })}
+              {/* Split / Coupon: not a mode of its own, it lets one bill be paid several ways */}
+              <div className={`sp-pay-option sp-pay-split ${splitOn ? "on" : ""}`}>
+                <button
+                  type="button"
+                  className="sp-pay-toggle"
+                  role="checkbox"
+                  aria-checked={splitOn}
+                  data-testid="pay-mode-Split"
+                  onClick={toggleSplit}
+                >
+                  <span className="sp-pay-icon"><Split size={18} /></span>
+                  <span className="sp-pay-name">{t("profile.paymentSplit", "Split / Coupon")}</span>
+                  <span className="sp-pay-check">{splitOn && <Check size={13} strokeWidth={3} />}</span>
+                </button>
+                <span className="sp-pay-note">{t("profile.paymentSplitNote", "Part cash, part UPI, or a coupon on one bill")}</span>
+                {splitOn && (
+                  <button
+                    type="button"
+                    className={`sp-pay-default ${payDefault === "Split" ? "is-default" : ""}`}
+                    onClick={() => setPayDefault("Split")}
+                    aria-pressed={payDefault === "Split"}
+                    data-testid="pay-default-Split"
+                  >
+                    {payDefault === "Split" ? t("profile.paymentDefault", "Default") : t("profile.paymentMakeDefault", "Make default")}
+                  </button>
+                )}
+              </div>
             </div>
             <span className="sp-helper-text" style={{ display: "block", marginTop: "0.6rem" }}>
               {t("profile.paymentModesHelper", "New bills start with the default mode. Remember to save.")}
@@ -1577,40 +1675,6 @@ export function Shop({ user, setView } = {}) {
               </div>
             )}
           </div>
-
-          {/* Card 3: App Settings */}
-          <div className="sp-card" id="app-settings-section">
-            <div className="sp-card-header">
-              <div className="sp-icon-box blue">
-                <Settings size={18} />
-              </div>
-              <div className="sp-card-titles">
-                <h3 className="sp-card-title">{t("profile.appSettings", "App Settings")}</h3>
-                <p className="sp-card-subtitle">{t("profile.appPreferences", "Language & App Preferences")}</p>
-              </div>
-            </div>
-
-            <div className="sp-field-group">
-              <label className="sp-label">{t("profile.languageTitle", "App Language")}</label>
-              <SelectMenu
-                icon={Globe}
-                ariaLabel={t("profile.languageTitle", "App Language")}
-                value={currentLang}
-                onChange={handleLanguageSelect}
-                options={SUPPORTED_LANGUAGES.map((l) => ({
-                  value: l.code,
-                  label: `${l.flag ? `${l.flag} ` : ""}${l.nativeName} (${l.label})`
-                }))}
-              />
-              <span className="sp-helper-text">{t("profile.chooseLang", "Choose your preferred application language")}</span>
-            </div>
-
-            <div className="sp-field-group" id="printer-settings-section" style={{ marginTop: "0.85rem" }}>
-              <label className="sp-label">{t("printer.deviceSettings", "Printer Setup (This Device)")}</label>
-              <PrinterPanel />
-              <span className="sp-helper-text">{t("printer.deviceSettingsHelper", "Choose Bluetooth 58 mm thermal printer or Cable / USB printer, and set whether your printer has an auto-cutter.")}</span>
-            </div>
-          </div>
         </div>
 
         {/* RIGHT COLUMN: Live Receipt Preview & Receipt Settings, Staff & Sub-Users */}
@@ -1650,6 +1714,42 @@ export function Shop({ user, setView } = {}) {
 
             <div className="sp-receipt-wrapper">
               <RealisticReceiptView template={selectedTemplate} />
+            </div>
+          </div>
+
+          {/* App Settings: language and this device's printer */}
+          <div className="sp-card" id="app-settings-section">
+            <div className="sp-card-header">
+              <div className="sp-icon-box blue">
+                <Settings size={18} />
+              </div>
+              <div className="sp-card-titles">
+                <h3 className="sp-card-title">{t("profile.appSettings", "App Settings")}</h3>
+                <p className="sp-card-subtitle">{t("profile.appPreferences", "Language & App Preferences")}</p>
+              </div>
+            </div>
+
+            <div className="sp-field-group">
+              <label className="sp-label">{t("profile.languageTitle", "App Language")}</label>
+              <SelectMenu
+                icon={Globe}
+                ariaLabel={t("profile.languageTitle", "App Language")}
+                value={currentLang}
+                onChange={handleLanguageSelect}
+                options={SUPPORTED_LANGUAGES.map((l) => ({
+                  value: l.code,
+                  label: `${l.flag ? `${l.flag} ` : ""}${l.nativeName} (${l.label})`
+                }))}
+              />
+              <span className="sp-helper-text">{t("profile.chooseLang", "Choose your preferred application language")}</span>
+            </div>
+
+            <div className="sp-field-group" id="printer-settings-section" style={{ marginTop: "0.85rem" }}>
+              <label className="sp-label">{t("printer.deviceSettings", "Printer Setup (This Device)")}</label>
+              <PrinterPanel />
+              <span className="sp-helper-text">{isNativeApp
+                  ? t("printer.deviceSettingsHelperApp", "Connect your Bluetooth thermal printer for this phone.")
+                  : t("printer.deviceSettingsHelper2", "Choose a Bluetooth thermal printer or a Cable / USB printer for this device.")}</span>
             </div>
           </div>
 
@@ -2136,6 +2236,13 @@ export function Shop({ user, setView } = {}) {
           font-weight: 700;
           color: #0369a1;
           cursor: pointer;
+        }
+        .sp-pay-note {
+          margin: -0.2rem 0.75rem 0.65rem;
+          font-size: 0.72rem;
+          font-weight: 500;
+          color: #64748b;
+          line-height: 1.3;
         }
         .sp-pay-default.is-default {
           border-style: solid;
@@ -3028,14 +3135,6 @@ export function Shop({ user, setView } = {}) {
           setShop((prev) => ({ ...prev, table_count: newCount }))
         }}
       />
-
-      {/* Powered by DevNectar footer: website only, the Android app has no page footers */}
-      {!isNativeApp && (
-        <footer style={{ marginTop: '2.5rem', padding: '1.5rem 1rem 2rem', textAlign: 'center', borderTop: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-          <PoweredBy />
-          <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Slipzen POS & Billing System</span>
-        </footer>
-      )}
     </div>
   )
 }

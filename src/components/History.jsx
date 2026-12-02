@@ -33,6 +33,7 @@ import { VoiceInputButton } from "./common/VoiceInputButton"
 import { todayBillsUrl } from "../lib/todayBills"
 import { readKnownBills, keepKnownBills, refreshKnownBills, toList } from "../lib/knownBills"
 import { printHolder } from "../lib/printClaim"
+import { parseSplitPayment, paymentLabel, paymentIncludes } from "../lib/paymentModes"
 
 export function History({ setView, setSelectedBillId, user }) {
   const { t } = useTranslation()
@@ -350,7 +351,7 @@ export function History({ setView, setSelectedBillId, user }) {
         String(b.total).includes(search)
       )
     : (paymentMode !== "All"
-        ? displayedBills.filter(b => String(b.payment_mode || "Cash").toLowerCase() === paymentMode.toLowerCase())
+        ? displayedBills.filter(b => paymentIncludes(b.payment_mode || "Cash", paymentMode))
         : displayedBills)
 
   const getPaymentIcon = (mode) => {
@@ -543,9 +544,16 @@ export function History({ setView, setSelectedBillId, user }) {
                     <div className="history-card-bottom-group">
                       {/* 3. Payment Mode & Status */}
                       <div className="history-col-payment">
-                        <span className={`history-payment-badge ${getPaymentClass(bill.payment_mode)}`}>
-                          {tDb(bill.payment_mode || "Cash")}
-                        </span>
+                        {parseSplitPayment(bill.payment_mode) ? (
+                          // split: "Cash + UPI" here, the amounts on hover
+                          <span className="history-payment-badge mode-cash" title={paymentLabel(bill.payment_mode, { tr: tDb })}>
+                            {parseSplitPayment(bill.payment_mode).map((p) => tDb(p.mode)).join(" + ")}
+                          </span>
+                        ) : (
+                          <span className={`history-payment-badge ${getPaymentClass(bill.payment_mode)}`}>
+                            {tDb(bill.payment_mode || "Cash")}
+                          </span>
+                        )}
                         {activeTab === "printed" && (
                           ((bill.payment_mode || "").toLowerCase() === "credit" || (bill.status || "").toLowerCase() === "pending") ? (
                             <span className="history-status-badge-pending">
