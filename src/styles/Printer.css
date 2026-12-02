@@ -510,6 +510,8 @@ dialog.prn-dialog::backdrop {
 }
 .prn-badge-size.subtle { background: #f1f5f9; color: #475569; }
 .prn-choice-text small { font-size: 0.75rem; color: #64748b; line-height: 1.38; }
+/* every button in the app clips what sticks out (App.css); the "Last used" tag sits over the card's top edge */
+.prn-modal .prn-choice { overflow: visible; }
 .prn-choice-last {
   position: absolute;
   top: -8px;

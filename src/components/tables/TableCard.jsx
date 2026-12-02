@@ -1,4 +1,4 @@
-import { Utensils, ShoppingBag, ArrowRight } from "lucide-react"
+import { Utensils, ShoppingBag } from "lucide-react"
 import { money, saneAmount, getTableDisplayName } from "../../lib/utils"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../../lib/translator"
@@ -35,67 +35,35 @@ export function TableCard({ table, onSelectTable }) {
 
   const totalAmount = saneAmount(table.total_amount) || computedTotal
 
+  const name = getTableDisplayName(table, t, formatNum)
+
+  // A compact tile (the whole tile opens the table): free tables are plain, occupied ones are blue with the bill amount
   return (
-    <div
-      className={`table-card ${isOccupied ? "occupied" : "available"}`}
+    <button
+      type="button"
+      className={`tbl-tile ${isOccupied ? "busy" : "free"}`}
       onClick={() => onSelectTable(table)}
       data-testid={`table-card-${table.table_number}`}
-      tabIndex={0}
-      role="button"
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault()
-          onSelectTable(table)
-        }
-      }}
+      title={isOccupied ? t("tables.viewOrder", "View Bill") : t("tables.openTable", "Open Table")}
     >
-      <div className="table-card-top-bar" />
-
-      <div className="table-card-header">
-        <div className="table-number-title">
-          <Utensils size={18} style={{ color: isOccupied ? "#0284c7" : "#7dd3fc" }} />
-          <span>{getTableDisplayName(table, t, formatNum)}</span>
-        </div>
-
-        <span className={`table-status-badge ${isOccupied ? "badge-occupied" : "badge-available"}`}>
-          <span className="status-dot" />
-          {isOccupied ? t("tables.occupied", "Occupied") : t("tables.available", "Available")}
+      <span className="tbl-tile-head">
+        <Utensils size={15} aria-hidden="true" />
+        <span className="tbl-tile-name">{name}</span>
+      </span>
+      {isOccupied ? (
+        <>
+          <span className="tbl-tile-amount">{money(totalAmount)}</span>
+          <span className="tbl-tile-meta">
+            <ShoppingBag size={12} aria-hidden="true" />
+            {formatNum(itemsCount)} {itemsCount === 1 ? t("history.item", "item") : t("history.items", "items")}
+          </span>
+        </>
+      ) : (
+        <span className="tbl-tile-meta">
+          <i className="tbl-tile-dot" aria-hidden="true" />
+          {t("tables.available", "Available")}
         </span>
-      </div>
-
-      <div className="table-card-body">
-        {isOccupied ? (
-          <div className="table-occupied-info">
-            <div className="table-items-count">
-              <ShoppingBag size={14} />
-              <span>
-                {formatNum(itemsCount)} {itemsCount === 1 ? t("history.item", "item") : t("history.items", "items")}
-              </span>
-            </div>
-            <div className="table-total-amount">
-              {money(totalAmount)}
-            </div>
-          </div>
-        ) : (
-          <div className="table-available-hint">
-            <span>{t("tables.noActiveBill", "Ready for guests")}</span>
-          </div>
-        )}
-      </div>
-
-      <div className="table-card-footer">
-        <button
-          type="button"
-          className="table-action-btn"
-          onClick={(e) => {
-            e.stopPropagation()
-            onSelectTable(table)
-          }}
-        >
-          <span>{isOccupied ? t("tables.viewOrder", "View Bill") : t("tables.openTable", "Open Table")}</span>
-          <ArrowRight size={14} />
-        </button>
-      </div>
-    </div>
+      )}
+    </button>
   )
 }

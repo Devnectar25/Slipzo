@@ -2104,3 +2104,126 @@ body:has(.modal-backdrop) .tb-order-bar {
     padding-right: 0.6rem !important;
   }
 }
+
+/* ============================================================
+   TABLE TILES (TableCard.jsx): compact, the whole tile opens the table.
+   Free: plain white. Occupied: blue, with the bill amount and item count.
+   Last in the file so it wins over the older .tables-grid rules.
+   ============================================================ */
+.tables-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+  gap: 0.75rem !important;
+}
+
+.tbl-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 96px;
+  margin: 0;
+  padding: 0.8rem 0.85rem 0.75rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.tbl-tile:hover { border-color: #7dd3fc; box-shadow: 0 6px 16px -6px rgba(2, 132, 199, 0.25); }
+.tbl-tile:active { transform: scale(0.98); }
+.tbl-tile:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
+
+.tbl-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+  color: #94a3b8;
+}
+.tbl-tile-head svg { flex-shrink: 0; }
+/* the app nudges the last icon of every button on hover; not on a tile */
+.tbl-tile svg { transform: none !important; }
+
+.tbl-tile-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tbl-tile-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tbl-tile-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+/* occupied */
+.tbl-tile.busy {
+  border-color: #0284c7;
+  background: linear-gradient(160deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px rgba(2, 132, 199, 0.55);
+}
+.tbl-tile.busy:hover { border-color: #075985; }
+.tbl-tile.busy .tbl-tile-head,
+.tbl-tile.busy .tbl-tile-name,
+.tbl-tile.busy .tbl-tile-meta { color: #ffffff; }
+.tbl-tile.busy .tbl-tile-head svg,
+.tbl-tile.busy .tbl-tile-meta { opacity: 0.85; }
+
+.tbl-tile-amount {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* phones: three tables to a row */
+@media (max-width: 640px) {
+  .tables-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+  }
+  .tbl-tile {
+    min-height: 84px;
+    padding: 0.65rem 0.6rem 0.6rem;
+    border-radius: 12px;
+    gap: 0.35rem;
+  }
+  .tbl-tile-head svg { width: 13px; height: 13px; }
+  .tbl-tile-name { font-size: 0.9rem; }
+  .tbl-tile-amount { font-size: 0.98rem; }
+  .tbl-tile-meta { font-size: 0.68rem; }
+}

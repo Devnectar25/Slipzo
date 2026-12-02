@@ -33,7 +33,7 @@ export const LABEL_FORMATS = {
     printableWidthMm: 48,
     labelHeightMm: 28,
     moduleMm: 0.25,
-    maxWidthMm: 38, // narrower than the 48 mm printable width, so the code has clear white on both sides
+    maxWidthMm: 47, // inside the 48 mm printable width; the white quiet zones may run into the unprintable edges
     barHeightMm: 16,
     textPt: 8.5
   },
@@ -64,7 +64,7 @@ export const LABEL_FORMATS = {
   }
 }
 
-const DOT_MM = 0.125 // one dot of a 203 dpi thermal printer
+const DOT_MM = 25.4 / 203 // one dot of a 203 dpi thermal / label printer (0.125 mm)
 const MIN_QUIET_MODULES = 10 // Code 128 needs at least 10 narrow-bar widths of white on each side
 
 // width of one label's box: the page, or one column of the A4 grid (8 mm margins, 3 mm gaps)
@@ -73,16 +73,16 @@ const labelWidthMm = (fmt) => (fmt.kind === "sheet"
   : fmt.pageWidthMm)
 
 /**
- * Narrowest bar width. The bars are stretched to fill `maxWidthMm` (the part of the paper the printer can print)
- * instead of being held to whole dots: on a 58 mm roll a whole-dot code is either 36 mm wide (2 dots) or too wide
- * to print (3 dots), which left wide empty sides. Limits: the quiet zone (10 modules each side) must fit on the
- * label, it may run into the unprintable edge since that is white anyway, and a short code grows to at most
- * twice the format's module so it does not turn huge. Never under one dot.
+ * Narrowest bar width: always a WHOLE number of printer dots. A thermal printer can only print whole dots, so a
+ * bar of, say, 2.1 dots came out 2 or 3 dots wide at random; that changes the bar widths the scanner measures and
+ * the code could not be read. Within that: as wide as fits in `maxWidthMm` (the printable part) with the 10-module
+ * quiet zone on the label, at most twice the format's usual module, never under one dot.
  */
 const moduleWidthMm = (fmt, barModules) => {
-  const byPrintable = fmt.maxWidthMm / barModules
-  const byLabel = labelWidthMm(fmt) / (barModules + 2 * MIN_QUIET_MODULES)
-  return Math.max(DOT_MM, Math.min(byPrintable, byLabel, fmt.moduleMm * 2))
+  const fitMm = Math.min(fmt.maxWidthMm / barModules, labelWidthMm(fmt) / (barModules + 2 * MIN_QUIET_MODULES))
+  const maxDots = Math.max(1, Math.round((fmt.moduleMm * 2) / DOT_MM))
+  const dots = Math.min(maxDots, Math.max(1, Math.floor(fitMm / DOT_MM + 1e-6)))
+  return dots * DOT_MM
 }
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
@@ -130,7 +130,9 @@ export function printBarcodeLabel(item, options = {}) {
     <div class="bc-text">${escapeHtml(encoded.text)}</div>
   `
   // roll: the page is the roll width by all the labels, at least as tall as wide; labels share the height
-  const rollPageMm = fmt.kind === "roll" ? Math.max(fmt.pageWidthMm, numCopies * fmt.labelHeightMm) : 0
+  // roll: 10px (2.65 mm) more paper per label; the barcode stays centred, so neighbouring barcodes are 10px further apart
+  const ROLL_EXTRA_GAP_MM = 2.65
+  const rollPageMm = fmt.kind === "roll" ? Math.max(fmt.pageWidthMm, numCopies * (fmt.labelHeightMm + ROLL_EXTRA_GAP_MM)) : 0
   const rollLabelMm = fmt.kind === "roll" ? rollPageMm / numCopies : 0
 
   const labelClass = fmt.kind === "sheet" ? "bc-label bc-sheet-label" : "bc-label"

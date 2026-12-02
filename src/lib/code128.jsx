@@ -1,6 +1,6 @@
 /**
  * Slipzo Code 128 Barcode Generator (Pure React & SVG - Zero Dependencies)
- * Implements ISO/IEC 15417 Standard for Code 128 (Subset B)
+ * Implements ISO/IEC 15417 Standard for Code 128 (subsets B and C)
  */
 
 export const CODE128_PATTERNS = [
@@ -14,35 +14,63 @@ export const CODE128_PATTERNS = [
   "112412", "122114", "122411", "142112", "142211", "241211", "221114", "413111", "241112", "134111", // 70-79
   "111242", "121142", "121241", "114212", "124112", "124211", "411212", "421112", "421211", "212141", // 80-89
   "214121", "412121", "111143", "111341", "131141", "114113", "114311", "411113", "411311", "113141", // 90-99
-  "114131", "311141", "411131", "211412", "211214", "211232", "2331112" // 100-106 (104=Start B, 106=Stop)
+  "114131", "311141", "411131", "211412", "211214", "211232", "2331112" // 100-106 (99=Code C, 100=Code B, 104=Start B, 105=Start C, 106=Stop)
 ]
 
 /**
- * Encode raw text string into Code 128B symbols and bar/space pattern
+ * Encode text as Code 128: set B for letters and symbols, set C (two digits per symbol) for runs of digits.
+ * Set C makes "SLP-000053" about 15% shorter, so each bar can be printed wider, which scanners read far more easily.
+ * Runs of digits use set C when they are long enough to save space (4+ at the start or end, 6+ in the middle).
  */
+const START_B = 104
+const START_C = 105
+const STOP = 106
+const CODE_B = 100 // switch to set B (from set C)
+const CODE_C = 99  // switch to set C (from set B)
+
+const isDigitAt = (s, i) => i < s.length && s.charCodeAt(i) >= 48 && s.charCodeAt(i) <= 57
+const digitRunAt = (s, i) => { let j = i; while (isDigitAt(s, j)) j++; return j - i }
+const setBValue = (code) => (code < 32 || code > 127 ? 0 : code - 32) // characters set B cannot hold become a space
+
 export function encodeCode128(text) {
   const clean = String(text || "").trim()
   if (!clean) return null
 
-  const START_B = 104
-  const STOP = 106
+  const values = []
+  const firstRun = digitRunAt(clean, 0)
+  let set = firstRun >= 4 || (firstRun === clean.length && firstRun >= 2) ? "C" : "B"
+  values.push(set === "C" ? START_C : START_B)
 
-  let sum = START_B
-  const values = [START_B]
-
-  for (let i = 0; i < clean.length; i++) {
-    const code = clean.charCodeAt(i)
-    if (code < 32 || code > 127) {
-      values.push(0)
-    } else {
-      const val = code - 32
-      values.push(val)
-      sum += val * (i + 1)
+  let i = 0
+  while (i < clean.length) {
+    if (set === "C") {
+      if (isDigitAt(clean, i) && isDigitAt(clean, i + 1)) {
+        values.push(Number(clean.slice(i, i + 2)))
+        i += 2
+      } else {
+        values.push(CODE_B)
+        set = "B"
+      }
+      continue
     }
+    const run = digitRunAt(clean, i)
+    if (run >= 6 || (run >= 4 && i + run === clean.length)) {
+      if (run % 2 === 1) {
+        values.push(setBValue(clean.charCodeAt(i))) // odd run: its first digit stays in set B
+        i += 1
+      }
+      values.push(CODE_C)
+      set = "C"
+      continue
+    }
+    values.push(setBValue(clean.charCodeAt(i)))
+    i += 1
   }
 
-  const checksum = sum % 103
-  values.push(checksum)
+  // checksum: the start value plus each following value times its position
+  let sum = values[0]
+  for (let k = 1; k < values.length; k++) sum += values[k] * k
+  values.push(sum % 103)
   values.push(STOP)
 
   let patternStr = ""
