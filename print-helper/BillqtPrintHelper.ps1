@@ -1,18 +1,18 @@
-# Slipzen Print Helper
-# Prints Slipzen receipts straight to a cable / USB receipt printer (e.g. POS80) with no print window.
+# Billqt Print Helper
+# Prints Billqt receipts straight to a cable / USB receipt printer (e.g. POS80) with no print window.
 # It runs in the background on the shop PC and listens only on this computer (http://127.0.0.1:17777):
-#   GET  /status            -> {"ok":true,"app":"slipzen-print-helper","version":"1.0.0","printer":"POS80"}
+#   GET  /status            -> {"ok":true,"app":"billqt-print-helper","version":"1.0.0","printer":"POS80"}
 #   GET  /printers          -> {"printers":["POS80","Microsoft Print to PDF"],"default":"POS80"}
 #   POST /print?printer=X   body: the receipt as base64 printer commands (ESC/POS) -> {"ok":true}
 # The receipt goes to the Windows printer as RAW data, so the printer's own driver must be installed (it is when
 # Windows already prints to it). Without ?printer= it uses the Windows default printer.
-# Started by Start-SlipzenPrintHelper.vbs (hidden window); installed to run at sign-in by Install-SlipzenPrintHelper.bat.
+# Started by Start-BillqtPrintHelper.vbs (hidden window); installed to run at sign-in by Install-BillqtPrintHelper.bat.
 
 $ErrorActionPreference = 'Stop'
 $Port = 17777
 
 # Websites allowed to print through the helper. Others are refused, so no other site can print on this PC.
-# Add your own Slipzen address to allowed-origins.txt (one per line) next to this file.
+# Add your own Billqt address to allowed-origins.txt (one per line) next to this file.
 $AllowedOrigins = @(
   'http://localhost:3000', 'http://127.0.0.1:3000',
   'http://localhost:5173', 'http://127.0.0.1:5173',
@@ -28,7 +28,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 
-public static class SlipzenRawPrinter {
+public static class BillqtRawPrinter {
   [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
   public class DOCINFO {
     [MarshalAs(UnmanagedType.LPWStr)] public string pDocName;
@@ -50,7 +50,7 @@ public static class SlipzenRawPrinter {
     IntPtr h;
     if (!OpenPrinter(printer, out h, IntPtr.Zero)) return "Printer not found: " + printer + " (error " + Marshal.GetLastWin32Error() + ")";
     try {
-      var di = new DOCINFO { pDocName = "Slipzen receipt", pDataType = "RAW" };
+      var di = new DOCINFO { pDocName = "Billqt receipt", pDataType = "RAW" };
       if (StartDocPrinter(h, 1, di) == 0) return "Could not start the print job (error " + Marshal.GetLastWin32Error() + ")";
       try {
         if (!StartPagePrinter(h)) return "Could not start the page (error " + Marshal.GetLastWin32Error() + ")";
@@ -94,7 +94,7 @@ function Test-Origin([string]$origin) {
 
 $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
 try { $listener.Start() } catch { exit 0 }   # already running
-Write-Host "Slipzen Print Helper listening on http://127.0.0.1:$Port"
+Write-Host "Billqt Print Helper listening on http://127.0.0.1:$Port"
 
 while ($true) {
   $client = $listener.AcceptTcpClient()
@@ -141,7 +141,7 @@ while ($true) {
 
     if ($method -eq 'OPTIONS') { Send-Response $stream 204 'No Content' '' $allow; continue }
     if ($method -eq 'GET' -and $path -eq '/status') {
-      Send-Response $stream 200 'OK' ('{"ok":true,"app":"slipzen-print-helper","version":"1.0.0","printer":' + (ConvertTo-JsonText (Get-DefaultPrinter)) + '}') $allow; continue
+      Send-Response $stream 200 'OK' ('{"ok":true,"app":"billqt-print-helper","version":"1.0.0","printer":' + (ConvertTo-JsonText (Get-DefaultPrinter)) + '}') $allow; continue
     }
     if ($method -eq 'GET' -and $path -eq '/printers') {
       $names = (Get-Printers | ForEach-Object { ConvertTo-JsonText $_ }) -join ','
@@ -151,7 +151,7 @@ while ($true) {
       $printer = $query['printer']; if (-not $printer) { $printer = Get-DefaultPrinter }
       try { $data = [Convert]::FromBase64String([System.Text.Encoding]::ASCII.GetString($body).Trim()) }
       catch { Send-Response $stream 400 'Bad Request' '{"ok":false,"error":"The receipt could not be read"}' $allow; continue }
-      $err = [SlipzenRawPrinter]::Send($printer, $data)
+      $err = [BillqtRawPrinter]::Send($printer, $data)
       if ($err) { Send-Response $stream 500 'Error' ('{"ok":false,"error":' + (ConvertTo-JsonText $err) + ',"printer":' + (ConvertTo-JsonText $printer) + '}') $allow }
       else { Send-Response $stream 200 'OK' ('{"ok":true,"printer":' + (ConvertTo-JsonText $printer) + '}') $allow }
       continue

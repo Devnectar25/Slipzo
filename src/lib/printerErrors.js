@@ -19,7 +19,7 @@ export async function explainPrinterError(err) {
     case "location_off": {
       const copy = {
         bt_off: [t("printer.errBtOffTitle", "Bluetooth is off"), t("printer.errBtOffText", "Turn on Bluetooth on this phone, then try again.")],
-        permission: [t("printer.errPermissionTitle", "Allow Bluetooth for Slipzen"), t("printer.errPermissionText", "Slipzen needs the \"Nearby devices\" permission to find your printer. Allow it when asked, or in Settings > Apps > Slipzen > Permissions.")],
+        permission: [t("printer.errPermissionTitle", "Allow Bluetooth for Billqt"), t("printer.errPermissionText", "Billqt needs the \"Nearby devices\" permission to find your printer. Allow it when asked, or in Settings > Apps > Billqt > Permissions.")],
         location_off: [t("printer.errLocationOffTitle", "Turn on Location"), t("printer.errLocationOffText", "On this Android version, finding Bluetooth printers needs Location to be on. Turn it on and try again.")]
       }[code]
       res = await Swal.fire({
@@ -47,7 +47,7 @@ export async function explainPrinterError(err) {
         ...base,
         icon: "info",
         title: t("printer.errInsecureTitle", "Bluetooth needs the secure address"),
-        text: t("printer.errInsecureText", "Open Slipzen at its https:// address to print on a Bluetooth printer."),
+        text: t("printer.errInsecureText", "Open Billqt at its https:// address to print on a Bluetooth printer."),
         showCancelButton: true,
         confirmButtonText: t("printer.printViaBrowser", "Print via browser")
       })

@@ -1,3 +1,3 @@
-# Websites that may print through the Slipzen Print Helper, one per line.
-# localhost and *.vercel.app are always allowed. Add your own Slipzen web address here, e.g.:
+# Websites that may print through the Billqt Print Helper, one per line.
+# localhost and *.vercel.app are always allowed. Add your own Billqt web address here, e.g.:
 # https://app.slipzen.in

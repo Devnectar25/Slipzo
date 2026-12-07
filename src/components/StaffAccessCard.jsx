@@ -499,7 +499,7 @@ export function StaffAccessCard({ user }) {
             <button
               type="button"
               onClick={() => {
-                navigator.clipboard.writeText(`Slipzen Staff Login:\nMobile: ${newStaffCredentials.phone}\nPassword: ${newStaffCredentials.password}`)
+                navigator.clipboard.writeText(`Billqt Staff Login:\nMobile: ${newStaffCredentials.phone}\nPassword: ${newStaffCredentials.password}`)
                 setCopiedCreds(true)
                 setTimeout(() => setCopiedCreds(false), 2000)
               }}
@@ -521,7 +521,7 @@ export function StaffAccessCard({ user }) {
               {copiedCreds ? t("profile.staffCopied", "Copied") : t("profile.copyCredentials", "Copy Login Details")}
             </button>
             <a
-              href={`https://wa.me/91${newStaffCredentials.phone}?text=${encodeURIComponent(`Hello ${newStaffCredentials.name || 'there'}, you have been added as staff for ${user?.shop?.name || user?.name || 'our shop'} on Slipzen.\n\nLogin Mobile: ${newStaffCredentials.phone}\nPassword: ${newStaffCredentials.password}\n\nLogin here: https://slipzen.com`)}`}
+              href={`https://wa.me/91${newStaffCredentials.phone}?text=${encodeURIComponent(`Hello ${newStaffCredentials.name || 'there'}, you have been added as staff for ${user?.shop?.name || user?.name || 'our shop'} on Billqt.\n\nLogin Mobile: ${newStaffCredentials.phone}\nPassword: ${newStaffCredentials.password}\n\nLogin here: https://slipzen.com`)}`}
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -574,7 +574,7 @@ export function StaffAccessCard({ user }) {
             </button>
           </div>
           <ol style={{ listStyle: "decimal", margin: "0.3rem 0 0.2rem", paddingLeft: "1.1rem", fontSize: "0.74rem", color: "#334155", lineHeight: 1.5 }}>
-            <li>{t("profile.staffStep1", "Your worker logs in to Slipzen with this mobile number.")}</li>
+            <li>{t("profile.staffStep1", "Your worker logs in to Billqt with this mobile number.")}</li>
             <li>{t("profile.staffStep2", "They open Shop Profile and accept the invitation to join your shop.")}</li>
           </ol>
           <p style={{ fontSize: "0.72rem", color: "#92400e", margin: "0.3rem 0 0", fontWeight: 600 }}>

@@ -42,7 +42,7 @@ public class NativePrintPlugin extends Plugin {
     @PluginMethod
     public void print(PluginCall call) {
         final String html = call.getString("html");
-        final String jobName = call.getString("jobName", "Slipzen receipt");
+        final String jobName = call.getString("jobName", "Billqt receipt");
         final boolean isA4 = Boolean.TRUE.equals(call.getBoolean("isA4", false));
         final double widthMm = call.getDouble("widthMm", 80.0);
         final double heightMm = call.getDouble("heightMm", 200.0);

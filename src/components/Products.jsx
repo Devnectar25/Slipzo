@@ -477,7 +477,7 @@ export function Products({ setView, requireAuth, user }) {
         key: razorpayKey,
         amount: totalAmount * 100, // Amount in paise
         currency: "INR",
-        name: "Slipzen Receipts & POS Store",
+        name: "Billqt Receipts & POS Store",
         description: `${buyProduct.name} (Qty: ${buyQty})`,
         image: "/logo.png",
         prefill: {
@@ -749,10 +749,10 @@ export function Products({ setView, requireAuth, user }) {
                 {t("productsPage.hardware", "Hardware & POS Supplies")}
               </span>
               <h2>
-                {t("productsPage.tested", "Tested & Certified for Slipzen")}
+                {t("productsPage.tested", "Tested & Certified for Billqt")}
               </h2>
               <p>
-                {t("productsPage.testedText", "All thermal receipt printers and paper rolls sold on Slipzen are pre-tested for plug-and-play speed with our thermal engine.")}
+                {t("productsPage.testedText", "All thermal receipt printers and paper rolls sold on Billqt are pre-tested for plug-and-play speed with our thermal engine.")}
               </p>
             </div>
 

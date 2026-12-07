@@ -75,10 +75,10 @@ export default function PolicyGate({ onAccept }) {
         </div>
 
         <div className="pg-hero">
-          <img src="/logo.png" alt="Slipzen" className="pg-logo" />
+          <img src="/logo.png" alt="Billqt" className="pg-logo" />
           <h1 className="pg-title">{t("policy.title", "Before you start")}</h1>
           <p className="pg-sub">
-            {t("policy.subtitle", "Please read and accept our Terms of Service and Privacy Policy to use Slipzen.")}
+            {t("policy.subtitle", "Please read and accept our Terms of Service and Privacy Policy to use Billqt.")}
           </p>
         </div>
 

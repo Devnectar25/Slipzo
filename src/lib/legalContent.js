@@ -11,8 +11,8 @@ export const LEGAL = {
       updated: "Last updated: 9 November 2026",
       sections: [
         {
-          h: "1. Using Slipzen",
-          p: "Slipzen is a billing app for shops, restaurants and small businesses. You may use it to create, print and keep bills for your own business. You must be 18 or older, or have permission from a parent or guardian, to use it."
+          h: "1. Using Billqt",
+          p: "Billqt is a billing app for shops, restaurants and small businesses. You may use it to create, print and keep bills for your own business. You must be 18 or older, or have permission from a parent or guardian, to use it."
         },
         {
           h: "2. Your account",
@@ -24,7 +24,7 @@ export const LEGAL = {
         },
         {
           h: "4. Your bills and data",
-          p: "The items, prices, taxes and customer details on your bills are yours and you are responsible for their accuracy and for following the tax and consumer laws that apply to your business. Slipzen is a tool and does not give tax or legal advice."
+          p: "The items, prices, taxes and customer details on your bills are yours and you are responsible for their accuracy and for following the tax and consumer laws that apply to your business. Billqt is a tool and does not give tax or legal advice."
         },
         {
           h: "5. Proper use",
@@ -74,8 +74,8 @@ export const LEGAL = {
       updated: "आखिरी अपडेट: 9 नवंबर 2026",
       sections: [
         {
-          h: "1. Slipzen का उपयोग",
-          p: "Slipzen दुकानों, रेस्टोरेंट और छोटे व्यवसायों के लिए बिलिंग ऐप है। आप इसका उपयोग अपने व्यवसाय के बिल बनाने, प्रिंट करने और सहेजने के लिए कर सकते हैं। उपयोग के लिए आपकी उम्र 18 साल या अधिक होनी चाहिए, या माता-पिता/अभिभावक की अनुमति होनी चाहिए।"
+          h: "1. Billqt का उपयोग",
+          p: "Billqt दुकानों, रेस्टोरेंट और छोटे व्यवसायों के लिए बिलिंग ऐप है। आप इसका उपयोग अपने व्यवसाय के बिल बनाने, प्रिंट करने और सहेजने के लिए कर सकते हैं। उपयोग के लिए आपकी उम्र 18 साल या अधिक होनी चाहिए, या माता-पिता/अभिभावक की अनुमति होनी चाहिए।"
         },
         {
           h: "2. आपका खाता",
@@ -87,7 +87,7 @@ export const LEGAL = {
         },
         {
           h: "4. आपके बिल और डेटा",
-          p: "आपके बिलों पर मौजूद आइटम, कीमतें, टैक्स और ग्राहकों की जानकारी आपकी है। उनकी सटीकता और आपके व्यवसाय पर लागू टैक्स व उपभोक्ता कानूनों के पालन की जिम्मेदारी आपकी है। Slipzen एक टूल है और टैक्स या कानूनी सलाह नहीं देता।"
+          p: "आपके बिलों पर मौजूद आइटम, कीमतें, टैक्स और ग्राहकों की जानकारी आपकी है। उनकी सटीकता और आपके व्यवसाय पर लागू टैक्स व उपभोक्ता कानूनों के पालन की जिम्मेदारी आपकी है। Billqt एक टूल है और टैक्स या कानूनी सलाह नहीं देता।"
         },
         {
           h: "5. सही उपयोग",
@@ -137,8 +137,8 @@ export const LEGAL = {
       updated: "शेवटचे अपडेट: 9 नोव्हेंबर 2026",
       sections: [
         {
-          h: "1. Slipzen चा वापर",
-          p: "Slipzen हे दुकाने, रेस्टॉरंट आणि लहान व्यवसायांसाठी बिलिंग ॲप आहे. तुम्ही ते तुमच्या व्यवसायाची बिले तयार करणे, प्रिंट करणे आणि जतन करणे यासाठी वापरू शकता. वापरण्यासाठी तुमचे वय 18 वर्षे किंवा जास्त असावे, किंवा पालकांची परवानगी असावी."
+          h: "1. Billqt चा वापर",
+          p: "Billqt हे दुकाने, रेस्टॉरंट आणि लहान व्यवसायांसाठी बिलिंग ॲप आहे. तुम्ही ते तुमच्या व्यवसायाची बिले तयार करणे, प्रिंट करणे आणि जतन करणे यासाठी वापरू शकता. वापरण्यासाठी तुमचे वय 18 वर्षे किंवा जास्त असावे, किंवा पालकांची परवानगी असावी."
         },
         {
           h: "2. तुमचे खाते",
@@ -150,7 +150,7 @@ export const LEGAL = {
         },
         {
           h: "4. तुमची बिले आणि डेटा",
-          p: "तुमच्या बिलांवरील आयटम, किंमती, कर आणि ग्राहकांची माहिती तुमची आहे. त्यांच्या अचूकतेची आणि तुमच्या व्यवसायाला लागू असलेल्या कर व ग्राहक कायद्यांच्या पालनाची जबाबदारी तुमची आहे. Slipzen हे एक साधन आहे आणि कर किंवा कायदेशीर सल्ला देत नाही."
+          p: "तुमच्या बिलांवरील आयटम, किंमती, कर आणि ग्राहकांची माहिती तुमची आहे. त्यांच्या अचूकतेची आणि तुमच्या व्यवसायाला लागू असलेल्या कर व ग्राहक कायद्यांच्या पालनाची जबाबदारी तुमची आहे. Billqt हे एक साधन आहे आणि कर किंवा कायदेशीर सल्ला देत नाही."
         },
         {
           h: "5. योग्य वापर",

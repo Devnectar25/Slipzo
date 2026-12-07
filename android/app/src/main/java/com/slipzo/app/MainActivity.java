@@ -37,6 +37,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeFileSaverPlugin.class);
         // Android's print screen for receipts (a WebView ignores window.print())
         registerPlugin(NativePrintPlugin.class);
+        // Blocks Android screenshots & screen recordings while protected receipt screens are visible
+        registerPlugin(ScreenSecurityPlugin.class);
         super.onCreate(savedInstanceState);
         createNotificationChannel();
         enablePaymentWindows();
@@ -50,10 +52,10 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                 "slipzen_alerts",
-                "Slipzen alerts",
+                "Billqt alerts",
                 NotificationManager.IMPORTANCE_HIGH
             );
-            channel.setDescription("Plan reminders, offers and announcements from Slipzen");
+            channel.setDescription("Plan reminders, offers and announcements from Billqt");
             channel.enableLights(true);
             channel.setLightColor(Color.parseColor("#0284c7"));
             channel.enableVibration(true);

@@ -5,7 +5,7 @@ import {
   ShoppingBasket, Shirt, Coffee, Store, Receipt, Languages, LayoutTemplate, FileCheck2,
   Bluetooth, CheckCircle2, Ticket, Boxes, MonitorCheck, Crown, UserRound, PackageCheck, ChefHat, ConciergeBell, Check, UserCheck
 } from "lucide-react"
-import { PublicNavbar, PUBLIC_NAV_LINKS } from "./PublicNavbar"
+import { PublicNavbar, PUBLIC_NAV_LINKS, goHomeTop } from "./PublicNavbar"
 import { PolicyLinks, PoweredBy } from "./PolicyLinks"
 import { RealisticReceiptView } from "./RealisticReceiptView"
 import { FEATURE_PAGES } from "../lib/featurePages"
@@ -352,7 +352,7 @@ function ShopReceipt({ slide, template, table }) {
   )
 }
 
-// A phone showing the real Slipzen items screen, standing just left of the printer
+// A phone showing the real Billqt items screen, standing just left of the printer
 function AppPhone() {
   return (
     <div className="lp-phone">
@@ -691,7 +691,9 @@ export function DesktopLanding({ onLogin, onSignUp, onNavigate }) {
       <footer className="lp-footer">
         <div className="dl-container lp-footer-inner">
           <div className="lp-footer-brand">
-            <img src="/logo-white.png" alt="Slipzen" />
+            <button type="button" className="dl-footer-logo-btn" onClick={() => goHomeTop(onNavigate)} aria-label={t("landing.ariaHome", "Billqt Home")}>
+              <img src="/logo-white.png" alt="Billqt" />
+            </button>
             <span>{t("landing.tagline", "The digital receipt book")}</span>
           </div>
           <nav aria-label={t("landing.ariaFooter", "Footer")}>
@@ -706,7 +708,7 @@ export function DesktopLanding({ onLogin, onSignUp, onNavigate }) {
         </div>
         <div className="dl-container lp-footer-legal">
           <div className="pp-legal-left">
-            <span><Store size={13} /> © {new Date().getFullYear()} {t("landing.rights", "Slipzen. All rights reserved.")}</span>
+            <span><Store size={13} /> © {new Date().getFullYear()} {t("landing.rights", "Billqt. All rights reserved.")}</span>
             <PoweredBy />
           </div>
           <PolicyLinks onOpen={onNavigate} className="dl-footer-policies" />

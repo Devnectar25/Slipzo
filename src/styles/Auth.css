@@ -488,7 +488,7 @@
   cursor: not-allowed !important;
 }
 
-/* "New to Slipzen? Create an account" */
+/* "New to Billqt? Create an account" */
 .auth-overlay .auth-form .switch {
   display: flex !important;
   align-items: center !important;

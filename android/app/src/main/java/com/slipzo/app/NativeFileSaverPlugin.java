@@ -115,7 +115,7 @@ public class NativeFileSaverPlugin extends Plugin {
         ContentValues values = new ContentValues();
         values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
         values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
-        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Slipzen");
+        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Billqt");
         values.put(MediaStore.Downloads.IS_PENDING, 1);
 
         Uri collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
@@ -144,7 +144,7 @@ public class NativeFileSaverPlugin extends Plugin {
         res.put("saved", true);
         res.put("uri", itemUri.toString());
         res.put("filename", filename);
-        res.put("location", "Downloads/Slipzen/" + filename);
+        res.put("location", "Downloads/Billqt/" + filename);
         return res;
     }
 
@@ -153,7 +153,7 @@ public class NativeFileSaverPlugin extends Plugin {
         if (baseDir == null) {
             baseDir = new File(context.getCacheDir(), "downloads");
         }
-        File targetDir = new File(baseDir, "Slipzen");
+        File targetDir = new File(baseDir, "Billqt");
         if (!targetDir.exists() && !targetDir.mkdirs()) {
             throw new IllegalStateException("Unable to create download directory");
         }
@@ -174,13 +174,13 @@ public class NativeFileSaverPlugin extends Plugin {
         res.put("saved", true);
         res.put("uri", contentUri.toString());
         res.put("filename", filename);
-        res.put("location", "App Downloads/Slipzen/" + filename);
+        res.put("location", "App Downloads/Billqt/" + filename);
         return res;
     }
 
     private String sanitizePdfFilename(String raw) {
         String base = (raw == null || raw.trim().isEmpty())
-            ? ("Slipzen_Receipt_" + System.currentTimeMillis() + ".pdf")
+            ? ("Billqt_Receipt_" + System.currentTimeMillis() + ".pdf")
             : raw.trim().replaceAll("[^a-zA-Z0-9._-]", "_");
         if (!base.toLowerCase().endsWith(".pdf")) {
             base = base + ".pdf";

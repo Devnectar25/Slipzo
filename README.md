@@ -1,6 +1,6 @@
-# Slipzen - POS & Digital Receipt Management
+# Billqt - POS & Digital Receipt Management
 
-Slipzen is a modern web application for billing, table management, POS printing, and digital receipt tracking.
+Billqt is a modern web application for billing, table management, POS printing, and digital receipt tracking.
 
 
 Currently, two official plugins are available:

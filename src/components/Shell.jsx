@@ -51,7 +51,7 @@ const confirmSignOut = (t, user) => {
     : ""
   return Swal.fire({
     iconHtml: signOutIcon(34),
-    title: t("nav.signOutConfirmTitle", "Sign out of Slipzen?"),
+    title: t("nav.signOutConfirmTitle", "Sign out of Billqt?"),
     html: `<div>${escapeHtml(t("nav.signOutConfirmText", "You will need to log in again to continue."))}</div>${chip}`,
     showCancelButton: true,
     confirmButtonText: `${signOutIcon(18)}<span>${escapeHtml(t("nav.signOut", "Sign out"))}</span>`,
@@ -313,7 +313,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
         />
       )}
 
-      {/* ✅ SIDEBAR - Left side navigation bar with Slipzen logo at top left */}
+      {/* ✅ SIDEBAR - Left side navigation bar with Billqt logo at top left */}
       <aside
         className={isOpen ? "open" : ""}
         style={{
@@ -341,7 +341,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           style={{ cursor: 'pointer', paddingBottom: '0.65rem', marginBottom: '0.65rem', marginTop: 0, borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center' }}
           title={t("shell.ariaHomeDash", "Return to Home Dashboard")}
         >
-          <img src="/logo.png" alt="Slipzen" className="side-logo" style={{ height: '38px', width: 'auto', objectFit: 'contain', objectPosition: 'left center', marginLeft: '8px' }} />
+          <img src="/logo.png" alt="Billqt" className="side-logo" style={{ height: '38px', width: 'auto', objectFit: 'contain', objectPosition: 'left center', marginLeft: '8px' }} />
           <button
             className="side-close-btn"
             onClick={closeSidebar}
@@ -663,10 +663,10 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           <div
             className="shell-header-brand"
             onClick={() => setView("dashboard")}
-            title={t("shell.ariaDashboard", "Slipzen Dashboard")}
+            title={t("shell.ariaDashboard", "Billqt Dashboard")}
             style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
           >
-            <img src="/logo.png" alt="Slipzen" className="shell-header-logo" style={{ height: '36px', width: 'auto', objectFit: 'contain', objectPosition: 'left center' }} />
+            <img src="/logo.png" alt="Billqt" className="shell-header-logo" style={{ height: '36px', width: 'auto', objectFit: 'contain', objectPosition: 'left center' }} />
           </div>
 
           <nav className="shell-desktop-nav" aria-label={t("shell.mainNav", "Main pages")}>
@@ -699,7 +699,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             )}
             {/* printer: Bluetooth (connected or not) or cable; opens the printer settings */}
             {user && !searchOpen && <PrinterChip />}
-            {/* notifications: offers and news from Slipzen, plan reminders, low stock */}
+            {/* notifications: offers and news from Billqt, plan reminders, low stock */}
             {user && !searchOpen && (
               <NotificationBell
                 user={user}
@@ -837,7 +837,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           {!isNativeApp && (
             <footer className="shell-legal-footer" data-testid="app-legal-footer">
               <div className="pp-legal-left">
-                <span>© {new Date().getFullYear()} Slipzen</span>
+                <span>© {new Date().getFullYear()} Billqt</span>
                 <PoweredBy />
               </div>
               <PolicyLinks onOpen={setView} />

@@ -1,6 +1,6 @@
 /**
  * audioFeedback.js
- * Hardware-style audio & haptic feedback for Slipzo POS barcode scanning
+ * Hardware-style audio & haptic feedback for Billqt POS barcode scanning
  * Uses Web Audio API (zero audio file dependencies, 0ms latency, 100% offline).
  */
 

@@ -3583,7 +3583,7 @@ export function AddYourItemsModal({ isOpen, onClose, user, shop, onContinue }) {
         item={barcodeModalItem}
         isOpen={Boolean(barcodeModalItem)}
         onClose={() => setBarcodeModalItem(null)}
-        shopName={shop?.name || user?.shopName || "SLIPZEN POS"}
+        shopName={shop?.name || user?.shopName || "BILLQT POS"}
       />
     </div>
   )

@@ -235,7 +235,7 @@ export function PublicTemplates({ setView, setShowAuth, user, requireAuth }) {
       {/* Header */}
       <section className="templates-header">
         <div className="templates-header-content">
-          <p className="eyebrow">{t("templates.eyebrow", "SLIPZEN TEMPLATES")}</p>
+          <p className="eyebrow">{t("templates.eyebrow", "BILLQT TEMPLATES")}</p>
           <h1>{t("templates.heroTitle", "Professional Receipt Templates for Every Type of Shop")}</h1>
           <p className="header-description">
             {t("templates.heroSub", "Tailored for 58mm & 80mm thermal receipt printers, mobile Bluetooth devices, and standard bills. Pick a template, add your logo and shop details, and print in seconds.")}
@@ -335,7 +335,7 @@ export function PublicTemplates({ setView, setShowAuth, user, requireAuth }) {
         <div className="specs-container">
           <div className="specs-header">
             <p className="eyebrow">{t("templates.builtForShops", "BUILT FOR REAL SHOPS")}</p>
-            <h2>{t("templates.whyLoveTemplates", "Why shop owners love Slipzen templates")}</h2>
+            <h2>{t("templates.whyLoveTemplates", "Why shop owners love Billqt templates")}</h2>
             <p>{t("templates.whyLoveSub", "Engineered to print fast, save paper, and impress customers on every checkout.")}</p>
           </div>
 
@@ -379,7 +379,7 @@ export function PublicTemplates({ setView, setShowAuth, user, requireAuth }) {
       <section className="templates-cta-section">
         <div className="templates-cta-content">
           <h2>{t("templates.upgradeBillingTitle", "Ready to upgrade your billing experience?")}</h2>
-          <p>{t("templates.upgradeBillingSub", "Join thousands of shops printing clean, branded receipts with Slipzen today.")}</p>
+          <p>{t("templates.upgradeBillingSub", "Join thousands of shops printing clean, branded receipts with Billqt today.")}</p>
           <div className="templates-cta-buttons">
             <button className="cta-button primary large" onClick={() => (user ? setView("bills") : setShowAuth(true))}>
               {t("templates.createFirstReceipt", "Create your first receipt")} <ArrowRight size={18} />

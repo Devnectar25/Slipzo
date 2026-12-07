@@ -1,5 +1,5 @@
 /**
- * Slipzo Code 128 Barcode Generator (Pure React & SVG - Zero Dependencies)
+ * Billqt Code 128 Barcode Generator (Pure React & SVG - Zero Dependencies)
  * Implements ISO/IEC 15417 Standard for Code 128 (subsets B and C)
  */
 

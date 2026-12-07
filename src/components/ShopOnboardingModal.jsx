@@ -278,7 +278,7 @@ export function ShopOnboardingModal({ isOpen, onClose, user, onComplete }) {
         detail: fullShop
       }))
 
-      success(t("shopSetup.toastSaved", "🎉 Shop profile saved! Welcome to Slipzen."))
+      success(t("shopSetup.toastSaved", "🎉 Shop profile saved! Welcome to Billqt."))
       if (onComplete) {
         onComplete()
       } else {
@@ -361,7 +361,7 @@ export function ShopOnboardingModal({ isOpen, onClose, user, onComplete }) {
             <div className="onboarding-sparkle-pill">
               <Sparkles size={16} /> {t("shopSetup.quick", "Quick Setup")}
             </div>
-            <h2>{t("shopSetup.welcome", "Welcome to Slipzen! Let's set up your Shop")}</h2>
+            <h2>{t("shopSetup.welcome", "Welcome to Billqt! Let's set up your Shop")}</h2>
             <p>
               {t("shopSetup.intro", "Your shop name, address, and contact number will appear at the top of every receipt you print.")}
             </p>
