@@ -38,7 +38,7 @@ export function WelcomeOnboarding({ onLogin, onSignUp, onNavigate }) {
 
           <div className="receipt-header-row">
             <div>
-              <div className="receipt-brand-title">SLIPZEN POS</div>
+              <div className="receipt-brand-title">BILLQT POS</div>
               <span style={{ fontSize: "10px", color: "#64748b" }}>{t("landing.mockBill", "Bill #SZ-1082")}</span>
             </div>
             <span className="receipt-inv-badge">{t("landing.mockPaid", "PAID")}</span>
@@ -248,7 +248,7 @@ export function WelcomeOnboarding({ onLogin, onSignUp, onNavigate }) {
           {/* Center bridge */}
           <div className="devices-center-bridge">
             <Cloud size={14} />
-            <span>{t("welcome.sync", "Slipzen Cloud Auto-Sync")}</span>
+            <span>{t("welcome.sync", "Billqt Cloud Auto-Sync")}</span>
           </div>
 
           {/* Bottom row with 2 items cleanly spaced (NO OVERLAP!) */}
@@ -372,7 +372,7 @@ export function WelcomeOnboarding({ onLogin, onSignUp, onNavigate }) {
           </div>
 
           <div className="welcome-brand-row">
-            <img src="/logo.png" alt="Slipzen" className="welcome-brand-logo" />
+            <img src="/logo.png" alt="Billqt" className="welcome-brand-logo" />
           </div>
         </div>
 

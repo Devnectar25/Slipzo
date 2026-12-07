@@ -421,7 +421,7 @@ export function Pricing({ setView, setShowAuth, user }) {
       <section className="pricing-hero-banner">
         <div className="pricing-hero-grid">
           <div className="pricing-hero-left">
-            <span className="pricing-eyebrow">{t("pricing.eyebrow", "SLIPZEN PRICING")}</span>
+            <span className="pricing-eyebrow">{t("pricing.eyebrow", "BILLQT PRICING")}</span>
             <h1 className="pricing-hero-heading">
               {t("pricing.payOnlyFor", "Pay only for")}<br />
               <span className="pricing-hero-accent">{t("pricing.whatYouPrint", "what you print")}</span>
@@ -469,7 +469,7 @@ export function Pricing({ setView, setShowAuth, user }) {
             <div className="pricing-hero-art-wrapper">
               <img 
                 src="https://apzabspkfpuszlduyoqv.supabase.co/storage/v1/object/public/UI_Images/pricing_hero_printer.jpg" 
-                alt={t("pricingPage.altPrinter", "Slipzen POS Thermal Printer")} 
+                alt={t("pricingPage.altPrinter", "Billqt POS Thermal Printer")} 
                 className="pricing-hero-printer-img" 
               />
             </div>
@@ -865,13 +865,13 @@ export function Pricing({ setView, setShowAuth, user }) {
           <div className="cta-left-art">
             <img 
               src="https://apzabspkfpuszlduyoqv.supabase.co/storage/v1/object/public/UI_Images/templates_hero_illustration.jpg" 
-              alt={t("pricingPage.altBilling", "Slipzen Receipt Billing")} 
+              alt={t("pricingPage.altBilling", "Billqt Receipt Billing")} 
               className="cta-receipt-art-img" 
             />
           </div>
 
           <div className="cta-center-content">
-            <h2 className="cta-heading">{t("pricing.ctaHeading", "Start billing with Slipzen today")}</h2>
+            <h2 className="cta-heading">{t("pricing.ctaHeading", "Start billing with Billqt today")}</h2>
             <p className="cta-subtext">{t("pricing.ctaSub", "Join thousands of retail shop owners across India with a quick, 1-minute setup.")}</p>
             <button 
               className="cta-get-started-btn" 

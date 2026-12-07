@@ -90,11 +90,11 @@ export function UserGuide({ setView, user }) {
         },
         {
           title: "Barcode Generation & Scanning",
-          desc: "If an item doesn't have a manufacturer barcode, Slipzen can auto-generate a unique barcode that you can print on stickers."
+          desc: "If an item doesn't have a manufacturer barcode, Billqt can auto-generate a unique barcode that you can print on stickers."
         },
         {
           title: "Low Stock Alerts",
-          desc: "Set minimum threshold levels (e.g. 5 units). When stock runs low, Slipzen highlights the item with an amber badge so you can reorder in time."
+          desc: "Set minimum threshold levels (e.g. 5 units). When stock runs low, Billqt highlights the item with an amber badge so you can reorder in time."
         },
         {
           title: "Quick Price Updates",
@@ -129,7 +129,7 @@ export function UserGuide({ setView, user }) {
           desc: "Easily merge two tables for large parties or transfer an order from Table 2 to Table 5 in one tap. Once done, print the final bill and clear the table."
         }
       ],
-      proTip: "Waiters can use Slipzen directly from an Android mobile phone to take orders tableside, sending KOTs to the kitchen instantly!",
+      proTip: "Waiters can use Billqt directly from an Android mobile phone to take orders tableside, sending KOTs to the kitchen instantly!",
       actionText: "Go to Tables Management",
       actionView: "tables"
     },
@@ -142,11 +142,11 @@ export function UserGuide({ setView, user }) {
       instructions: [
         {
           title: "Bluetooth Mobile Printers (Android)",
-          desc: "Turn on Bluetooth on your phone, pair with your printer (common PIN: 0000 or 1234). In Slipzen, select your paired Bluetooth printer for silent direct printing."
+          desc: "Turn on Bluetooth on your phone, pair with your printer (common PIN: 0000 or 1234). In Billqt, select your paired Bluetooth printer for silent direct printing."
         },
         {
           title: "USB & LAN Printers (Desktop / Laptop)",
-          desc: "Plug your thermal printer via USB. Install the manufacturer's POS driver. Slipzen automatically utilizes standard system printing dialogs formatted to 58mm or 80mm."
+          desc: "Plug your thermal printer via USB. Install the manufacturer's POS driver. Billqt automatically utilizes standard system printing dialogs formatted to 58mm or 80mm."
         },
         {
           title: "Thermal Paper Size Setting",
@@ -170,7 +170,7 @@ export function UserGuide({ setView, user }) {
       instructions: [
         {
           title: "Choose From Multiple Layouts",
-          desc: "Slipzen includes Classic Retail, Modern Minimal, Restaurant Dine-in, and Compact Thermal formats designed for high readability."
+          desc: "Billqt includes Classic Retail, Modern Minimal, Restaurant Dine-in, and Compact Thermal formats designed for high readability."
         },
         {
           title: "Upload Your Shop Logo",
@@ -178,7 +178,7 @@ export function UserGuide({ setView, user }) {
         },
         {
           title: "UPI QR Code for Instant Payments",
-          desc: "Add your UPI ID (e.g. yourname@upi) in Shop Profile. Slipzen generates a scannable payment QR code directly on the printed receipt for customers to scan."
+          desc: "Add your UPI ID (e.g. yourname@upi) in Shop Profile. Billqt generates a scannable payment QR code directly on the printed receipt for customers to scan."
         },
         {
           title: "Custom Footer Greetings & Terms",
@@ -221,8 +221,8 @@ export function UserGuide({ setView, user }) {
 
   const faqs = [
     {
-      q: "Can I use Slipzen when there is no internet connection?",
-      a: "Yes! Slipzen has built-in offline resilience. You can create bills, lookup cached inventory, and print receipts even during internet drops. When the connection resumes, your data synchronizes automatically with the cloud."
+      q: "Can I use Billqt when there is no internet connection?",
+      a: "Yes! Billqt has built-in offline resilience. You can create bills, lookup cached inventory, and print receipts even during internet drops. When the connection resumes, your data synchronizes automatically with the cloud."
     },
     {
       q: "How do I remove browser headers and footers from printed receipts?",
@@ -230,15 +230,15 @@ export function UserGuide({ setView, user }) {
     },
     {
       q: "How do I print directly to a Bluetooth thermal printer on my phone?",
-      a: "First, pair the Bluetooth printer in your phone's Android Bluetooth settings. Open Slipzen, create a bill, and tap 'Print'. Select your paired thermal printer from the available list."
+      a: "First, pair the Bluetooth printer in your phone's Android Bluetooth settings. Open Billqt, create a bill, and tap 'Print'. Select your paired thermal printer from the available list."
     },
     {
       q: "How do I change the language of the application?",
-      a: "Click on the globe / language selector icon in the top header or sidebar. Slipzen supports English, Hindi (हिन्दी), and Marathi (मराठी) across the entire interface."
+      a: "Click on the globe / language selector icon in the top header or sidebar. Billqt supports English, Hindi (हिन्दी), and Marathi (मराठी) across the entire interface."
     },
     {
-      q: "Can I use a handheld barcode scanner with Slipzen?",
-      a: "Absolutely. Standard USB and wireless barcode scanners act as keyboard input. When you scan a product, Slipzen instantly detects the barcode number and adds the item to the bill."
+      q: "Can I use a handheld barcode scanner with Billqt?",
+      a: "Absolutely. Standard USB and wireless barcode scanners act as keyboard input. When you scan a product, Billqt instantly detects the barcode number and adds the item to the bill."
     },
     {
       q: "How do I export my sales or customer data?",
@@ -275,9 +275,9 @@ export function UserGuide({ setView, user }) {
         <div className="guide-hero-content">
           <div className="guide-hero-badge">
             <Sparkles size={13} />
-            <span>{tDb("SLIPZEN HELP CENTER & GUIDE")}</span>
+            <span>{tDb("BILLQT HELP CENTER & GUIDE")}</span>
           </div>
-          <h1>{t("guide.welcome", "Welcome to Slipzen")}, <span className="guide-hero-accent">{user?.name || "Business Owner"}</span>!</h1>
+          <h1>{t("guide.welcome", "Welcome to Billqt")}, <span className="guide-hero-accent">{user?.name || "Business Owner"}</span>!</h1>
           <p>
             {tDb("Everything you need to master fast billing, barcode inventory, dine-in tables, thermal printers, and daily sales tracking for your business.")}
           </p>

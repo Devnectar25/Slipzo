@@ -1348,7 +1348,7 @@ export function History({ setView, setSelectedBillId, user }) {
           box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
         }
 
-        /* History Row Card - Clean Responsive Slipzo Design */
+        /* History Row Card - Clean Responsive Billqt Design */
         .history-list {
           display: flex;
           flex-direction: column;

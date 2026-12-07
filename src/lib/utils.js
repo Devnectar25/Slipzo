@@ -1,7 +1,8 @@
 import { clsx } from "clsx"
 import { PRICING_ENABLED } from "./features"
 import { twMerge } from "tailwind-merge"
-import { translateApiMessage, networkErrorMessage } from "./apiMessages"
+import { translateApiMessage, networkErrorMessage, offlineMessage } from "./apiMessages"
+import { isOnline, markOnline, markOffline, setConnectionProbe } from "./connection"
 
 export function cn(...inputs) {
   return twMerge(clsx(inputs))
@@ -139,6 +140,11 @@ const getScopedCacheKey = (path) => {
 export const clearApiCache = () => {
   memoryCache.clear()
   try {
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith(OFFLINE_PREFIX)) localStorage.removeItem(k)
+    }
+  } catch (e) { }
+  try {
     const sKeys = Object.keys(sessionStorage)
     for (const k of sKeys) {
       if (k.startsWith('slipzo_cache_')) sessionStorage.removeItem(k)
@@ -230,6 +236,60 @@ export const removeCachedData = (path) => {
   } catch (e) { }
 }
 
+// ---------- Offline copies ----------
+// The last answer of every request that reads data (shop, items, templates, bills...) is kept on the device, however
+// old, so the app still shows them with no internet. Admin pages are left out.
+const OFFLINE_PREFIX = 'slipzo_offline_'
+const OFFLINE_MAX_CHARS = 400 * 1024 // one answer; bigger ones are only kept for the session
+const keepsOfflineCopy = (cleanPath) => !/^\/(admin|health|auth\/(login|register|otp|forgot|reset))/.test(cleanPath)
+
+const saveOfflineCopy = (cacheKey, cleanPath, data) => {
+  if (!keepsOfflineCopy(cleanPath)) return
+  let text
+  try { text = JSON.stringify({ data, timestamp: Date.now() }) } catch (e) { return }
+  if (text.length > OFFLINE_MAX_CHARS) return
+  const key = `${OFFLINE_PREFIX}${cacheKey}`
+  try {
+    localStorage.setItem(key, text)
+  } catch (e) {
+    // the device's storage is full: drop the older half of the offline copies and try once more
+    try {
+      const list = Object.keys(localStorage).filter((k) => k.startsWith(OFFLINE_PREFIX))
+        .map((k) => { try { return [k, JSON.parse(localStorage.getItem(k)).timestamp || 0] } catch (_) { return [k, 0] } })
+        .sort((a, b) => a[1] - b[1])
+      list.slice(0, Math.ceil(list.length / 2)).forEach(([k]) => localStorage.removeItem(k))
+      localStorage.setItem(key, text)
+    } catch (_) { /* no room: this answer is not kept */ }
+  }
+}
+
+/** the last known answer for this request, however old (null when there is none) */
+const readOfflineCopy = (cacheKey) => {
+  const mem = memoryCache.get(cacheKey)
+  if (mem) return mem
+  for (const raw of [
+    (() => { try { return sessionStorage.getItem(`slipzo_cache_${cacheKey}`) } catch (e) { return null } })(),
+    (() => { try { return localStorage.getItem(`slipzo_cache_${cacheKey}`) } catch (e) { return null } })(),
+    (() => { try { return localStorage.getItem(`${OFFLINE_PREFIX}${cacheKey}`) } catch (e) { return null } })()
+  ]) {
+    if (!raw) continue
+    try { return JSON.parse(raw) } catch (e) { }
+  }
+  return null
+}
+
+/** what a request that needs the server throws while the device is offline */
+const offlineError = () => {
+  const err = new Error(offlineMessage())
+  err.code = 'OFFLINE'
+  err.offline = true
+  err.rawMessage = 'Failed to fetch'
+  return err
+}
+
+/** true when the error means the server could not be reached (no internet, or no answer in time) */
+export const isOfflineError = (err) => Boolean(err && (err.offline || err.code === 'OFFLINE' || err.rawMessage === 'Failed to fetch' || err.rawMessage === 'AbortError'))
+
 export const call = async (path, options = {}) => {
   // Ensure path starts with slash
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
@@ -273,6 +333,16 @@ export const call = async (path, options = {}) => {
     else if (cleanPath.startsWith('/auth/logout')) clearApiCache()
   }
 
+  // Offline: data that was read before is shown from the copy kept on the device; anything that changes data
+  // needs the server (a bill has its own offline queue: offlineBills.js)
+  if (!isOnline() && !options.ignoreOffline) {
+    if (isGet) {
+      const copy = readOfflineCopy(cacheKey)
+      if (copy) return copy.data
+    }
+    throw offlineError()
+  }
+
   // SWR: Check cache for GET requests
   if (isGet && !options.noCache) {
     let cached = memoryCache.get(cacheKey)
@@ -305,6 +375,11 @@ export const call = async (path, options = {}) => {
   try {
     return await executeFetch(cleanPath, options)
   } catch (err) {
+    // the connection dropped just now: show what was read before
+    if (isGet && err?.offline) {
+      const copy = readOfflineCopy(cacheKey)
+      if (copy) return copy.data
+    }
     throw err
   }
 }
@@ -394,11 +469,13 @@ const performFetch = async (cleanPath, options = {}) => {
       headers: defaultHeaders
     })
 
+    markOnline() // the server answered
+
     // Check if server returned HTML (e.g. Vercel SPA index.html fallback) instead of JSON
     const contentType = response.headers.get("content-type") || ""
     if (contentType.includes("text/html")) {
       console.warn(`⚠️ API returned HTML instead of JSON for ${url}`)
-      const htmlError = new Error("Unable to connect to Slipzen backend API server. Please check deployment URL.")
+      const htmlError = new Error("Unable to connect to Billqt backend API server. Please check deployment URL.")
       htmlError.code = "HTML_RESPONSE"
       htmlError.status = response.status
       throw htmlError
@@ -464,6 +541,9 @@ const performFetch = async (cleanPath, options = {}) => {
       } catch (e) { }
     }
 
+    // every answer that reads data is also kept for offline use (see saveOfflineCopy)
+    if (isGet && response.ok) saveOfflineCopy(getScopedCacheKey(cleanPath), cleanPath, data)
+
     // Store successful GET responses in cache
     if (isGet && !options.noCache && response.ok) {
       const cacheKey = getScopedCacheKey(cleanPath)
@@ -490,12 +570,16 @@ const performFetch = async (cleanPath, options = {}) => {
     if (err.name === 'AbortError') {
       const timeoutError = new Error("Connection timed out. Please check your internet connection and try again.")
       timeoutError.rawMessage = "AbortError"
+      timeoutError.offline = true
       throw timeoutError
     }
-    if (err.message === 'Failed to fetch') {
+    // no answer at all (Chrome: "Failed to fetch", Safari: "Load failed", Firefox: "NetworkError ..."): offline
+    if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
       console.warn(`Failed to connect to backend server (${API}).`)
+      markOffline()
       const networkError = new Error(networkErrorMessage())
-      networkError.rawMessage = err.message
+      networkError.rawMessage = 'Failed to fetch'
+      networkError.offline = true
       throw networkError
     }
     throw err
@@ -503,6 +587,9 @@ const performFetch = async (cleanPath, options = {}) => {
     clearTimeout(timeoutId)
   }
 }
+
+// While offline, connection.js asks the server's health check now and then to find out when it is back
+setConnectionProbe(() => performFetch('/health', { timeout: 6000, keepSession: true, isRevalidation: true }))
 
 const DEVANAGARI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९']
 

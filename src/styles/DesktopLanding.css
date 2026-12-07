@@ -1424,3 +1424,19 @@
   .dl-lang-btn { padding: 0 8px !important; height: 36px !important; }
   .dl-lang-btn > span { display: none !important; }
 }
+
+/* footer logo: a button back to the top of the home page */
+.dl-footer-logo-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+}
+.dl-footer-logo-btn:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 4px;
+  border-radius: 4px;
+}

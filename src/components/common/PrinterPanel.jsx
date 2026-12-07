@@ -197,7 +197,7 @@ export function PrinterPanel({ compact = false }) {
           {!hasSecure ? (
             <p className="prn-note warn">{t("printer.needsHttps", "Bluetooth printing needs https:// or http://localhost.")}</p>
           ) : !hasBt ? (
-            <p className="prn-note warn">{t("printer.noBluetoothHere", "This browser cannot use Bluetooth printers. Open Slipzen in Chrome or Edge, or switch to Cable to print through the print window.")}</p>
+            <p className="prn-note warn">{t("printer.noBluetoothHere", "This browser cannot use Bluetooth printers. Open Billqt in Chrome or Edge, or switch to Cable to print through the print window.")}</p>
           ) : (
             <div className="prn-row">
               <PrinterStatusText state={state} />

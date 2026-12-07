@@ -14,6 +14,23 @@ export const PUBLIC_NAV_LINKS = [
   // pricing switched off (lib/features.js): no Pricing link on the website
 ].filter((link) => PRICING_ENABLED || link.id !== "pricing")
 
+// The Billqt logo (header or footer): back to the home page, at the very top
+export function goHomeTop(onNavigate) {
+  const toTop = (behavior) => {
+    document.querySelectorAll(".dl-page").forEach((el) => el.scrollTo({ top: 0, behavior }))
+    window.scrollTo({ top: 0, behavior })
+  }
+  // already on the home page: glide up to the top
+  if (document.querySelector(".lp-page")) {
+    toTop("smooth")
+    return
+  }
+  // another page (pricing, contact…): open the home page, then make sure it starts at the top
+  if (onNavigate) onNavigate("dashboard")
+  toTop("auto")
+  setTimeout(() => toTop("auto"), 60)
+}
+
 export function PublicNavbar({ onLogin, onSignUp, onNavigate, scrolled = false }) {
   const { t, i18n } = useTranslation()
   const langMenuRef = useRef(null)
@@ -60,15 +77,7 @@ export function PublicNavbar({ onLogin, onSignUp, onNavigate, scrolled = false }
     }
   }
 
-  const handleLogoClick = () => {
-    const el = document.querySelector(".dl-page")
-    if (el) {
-      el.scrollTo({ top: 0, behavior: "smooth" })
-    }
-    if (onNavigate) {
-      onNavigate("dashboard")
-    }
-  }
+  const handleLogoClick = () => goHomeTop(onNavigate)
 
   return (
     <header className={`dl-nav ${scrolled ? "dl-nav-scrolled" : ""}`}>
@@ -77,9 +86,9 @@ export function PublicNavbar({ onLogin, onSignUp, onNavigate, scrolled = false }
           type="button"
           className="dl-logo-btn"
           onClick={handleLogoClick}
-          aria-label={t("landing.ariaHome", "Slipzen Home")}
+          aria-label={t("landing.ariaHome", "Billqt Home")}
         >
-          <img src="/logo.png" alt="Slipzen" className="dl-logo" />
+          <img src="/logo.png" alt="Billqt" className="dl-logo" />
         </button>
 
         <nav className="dl-nav-links" aria-label={t("landing.ariaSections", "Page sections")}>

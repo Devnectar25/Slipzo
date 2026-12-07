@@ -69,7 +69,7 @@ export async function chargeAndPrint({ user, elementId, pageWidth = "80mm", onNe
   return true
 }
 
-// Cable printer with the Slipzen Print Helper running on this PC (print-helper/ folder): the bill goes straight to the
+// Cable printer with the Billqt Print Helper running on this PC (print-helper/ folder): the bill goes straight to the
 // printer with no print window, and the helper says it printed. null when the helper is not there or could not print
 // (then the normal print window is used).
 export async function printWithHelper(receiptData, pageWidth) {
@@ -168,7 +168,7 @@ export function downloadReceiptPdf({ elementId, pageWidth = "80mm", billNumber }
   const safe = String(billNumber || "").replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "")
   return saveReceiptAsPdf(elementId, {
     pageWidth,
-    filename: safe ? `Slipzen_Bill_${safe}.pdf` : undefined
+    filename: safe ? `Billqt_Bill_${safe}.pdf` : undefined
   })
 }
 

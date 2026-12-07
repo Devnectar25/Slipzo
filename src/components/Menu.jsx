@@ -39,6 +39,7 @@ import {
 } from "lucide-react"
 import { call, money, shortMoney, getCachedData, setCachedData, getStoredMenuItems, saveStoredMenuItems, clearStoredMenuItems, getCurrentUserKey, invalidateApiCache, updateItemStockInStorageAndCache, isMenuCategory, DEFAULT_SHOP_MENU_ITEMS, DEFAULT_KIRANA_MENU_ITEMS, getFallbackCatalogForCategory, isInventoryShop, stockInfo, formatQty } from "../lib/utils"
 import { useToast } from "./common/Toast"
+import { isOnline } from "../lib/connection"
 import { Spinner, ButtonLoader, CardSkeleton } from "./common/Skeleton"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../lib/translator"
@@ -170,6 +171,12 @@ export function Menu({ setView, requireAuth, user }) {
   const { tDb, formatNum, lang } = useDbTranslation()
   const userKey = getCurrentUserKey(user)
   const { success: toastSuccess, error: toastError } = useToast()
+  // Items live on the server: with no internet the list can be seen (the copy on this device) but not changed
+  const needsInternet = () => {
+    if (isOnline()) return false
+    toastError(t("offline.itemsNeedInternet", "You're offline. Adding or changing items needs the internet."))
+    return true
+  }
 
   // View state: 'my_menu' (Shop Menu) | 'add_items' (Catalog Grid)
   // The address bar stays on /menu for both screens, so a page reload used to drop the user from
@@ -494,6 +501,7 @@ export function Menu({ setView, requireAuth, user }) {
   }, [isCustomModalOpen, selectedCatalogItem, editingItem, barcodeModalItem, stockItem, currentView])
 
   const handleOpenCustomModal = () => {
+    if (needsInternet()) return
     setCustomName("")
     setCustomCat(shopCategoryLabel(selectedBusinessType))
     setCustomCatOwn("")
@@ -561,6 +569,7 @@ export function Menu({ setView, requireAuth, user }) {
 
   const handleSaveCustomItem = async (e) => {
     e?.preventDefault()
+    if (needsInternet()) return
     if (isCreatingCustom) return
 
     const trimmedName = customName.trim()
@@ -968,6 +977,7 @@ export function Menu({ setView, requireAuth, user }) {
   }
 
   const handleQuickAdd = async (catItem) => {
+    if (needsInternet()) return
     const isAlreadyAdded = catItem.is_added || addedMenuItemIds.has(catItem.id)
     const hasSameName = items.some(
       (it) => (it.name || "").trim().toLowerCase() === (catItem.name || "").trim().toLowerCase()
@@ -1017,6 +1027,7 @@ export function Menu({ setView, requireAuth, user }) {
   }
 
   const handleOpenAddModal = (catalogItem) => {
+    if (needsInternet()) return
     setSelectedCatalogItem(catalogItem)
     setCustomPrice(catalogItem.price !== undefined ? String(catalogItem.price) : "")
     const defaultBActive = isDefaultBarcodeActiveForBusinessType(selectedBusinessType, catalogItem)
@@ -1039,6 +1050,7 @@ export function Menu({ setView, requireAuth, user }) {
   }
 
   const handleConfirmAddToMenu = async (e) => {
+    if (needsInternet()) return
     e?.preventDefault()
     if (!selectedCatalogItem) return
 
@@ -1120,6 +1132,7 @@ export function Menu({ setView, requireAuth, user }) {
   }
 
   const handleOpenEditModal = (userItem) => {
+    if (needsInternet()) return
     setEditingItem(userItem)
     setEditName(userItem?.name || "")
     setEditPrice(userItem?.price !== undefined ? String(userItem.price) : "")
@@ -1145,6 +1158,7 @@ export function Menu({ setView, requireAuth, user }) {
   }
 
   const handleSaveEditPrice = async (e) => {
+    if (needsInternet()) return
     e?.preventDefault()
     if (!editingItem || isUpdatingPrice) return
 
@@ -1246,6 +1260,7 @@ export function Menu({ setView, requireAuth, user }) {
     })
 
     if (!confirmResult.isConfirmed) return
+    if (needsInternet()) return
 
     setDeletingId(userItem.id)
     try {

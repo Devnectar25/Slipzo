@@ -65,7 +65,7 @@ async function confirmPurchase(pending, user) {
         payment_id: paymentId,
         ...(pending.orderId ? { order_id: pending.orderId, razorpay_signature: pending.signature || "" } : {}),
         payment_status: "completed",
-        user_name: user?.name || "Slipzen Member",
+        user_name: user?.name || "Billqt Member",
         user_email: user?.email || ""
       })
     })
@@ -322,7 +322,7 @@ async function startNativePurchase({ planId, planName, amountInRupees, printCoun
     Swal.fire({
       title: tr("pay.cannotStart", "Could not start the payment"),
       text: serverTooOld
-        ? tr("pay.serverOutdated", "The Slipzen server has not been updated for in-app payments yet. Please update the server and try again.")
+        ? tr("pay.serverOutdated", "The Billqt server has not been updated for in-app payments yet. Please update the server and try again.")
         : (err?.message || tr("pay.initFailed", "Failed to initialize payment gateway.")),
       icon: "error",
       confirmButtonColor: "#ef4444"
@@ -338,7 +338,7 @@ async function startNativePurchase({ planId, planName, amountInRupees, printCoun
       amount: String(order.amount),
       currency: order.currency || "INR",
       order_id: order.order_id,
-      name: "Slipzen Print Credits",
+      name: "Billqt Print Credits",
       description: validity ? planName : `${planName} (${printCount.toLocaleString()} prints)`,
       prefill: { name: user?.name || "", email: user?.email || "", contact: user?.phone || user?.shop_phone || "" },
       theme: { color: "#0284c7" }
@@ -476,7 +476,7 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
     amount: orderAmount, // Amount in paise
     currency: orderCurrency,
     ...(orderId ? { order_id: orderId } : {}),
-    name: "Slipzen Print Credits",
+    name: "Billqt Print Credits",
     description: validity ? planName : `${planName} (${printCount.toLocaleString()} prints)`,
     image: "/logo.png",
     prefill: {

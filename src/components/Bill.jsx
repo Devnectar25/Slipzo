@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useRef, lazy, Suspense } from "react"
 import { PRICING_ENABLED } from "../lib/features"
 import { printReceiptElement } from "../lib/printReceipt"
 import { usePrinter } from "../hooks/usePrinter"
+import { useScreenshotGuard } from "../hooks/useScreenshotGuard"
 import { printerHasDevice, connectPrinter, PrinterError } from "../lib/printerService"
 import { explainPrinterError } from "../lib/printerErrors"
 import { PrinterPanel, PrinterHeaderControl } from "./common/PrinterPanel"
@@ -40,7 +41,8 @@ import {
   Zap,
   Receipt,
   Tag,
-  Percent
+  Percent,
+  ShieldAlert
 } from "lucide-react"
 import {
   call,
@@ -51,6 +53,8 @@ import {
   getRemainingFreePrints,
   incrementFreePrintCount,
   getCachedData,
+  setCachedData,
+  isOfflineError,
   syncUserQuota,
   getActivePlanDetails,
   getStoredMenuItems,
@@ -79,6 +83,7 @@ import "../styles/NewBillFlow.css"
 import { LooseQtyModal } from "./common/LooseQtyModal"
 import { shopPaymentModes, shopDefaultPaymentMode, shopSplitPayment, SPLIT_PAYMENT, parseSplitPayment, paymentLabel } from "../lib/paymentModes"
 import { UpiPayCard } from "./common/UpiQr"
+import { queueBill, updateQueuedBill, isOfflineBillId, markQueuedBillPrinted, newBillRef, sendOfflineBills } from "../lib/offlineBills"
 import { SplitPaymentEditor, newSplit, splitFromPayment, splitPaymentMode, splitStatus, splitParts } from "./common/SplitPayment"
 import { shopUsesGst, shopShowsGstOnBill, itemGstRate, menuItemRate, gstSummary } from "../lib/gst"
 import { isLooseItem, normalizeUnit, unitLabel, formatQtyUnit, roundQty } from "../lib/units"
@@ -364,6 +369,11 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   }, [flowStep])
   // what the result screen reports: "saved" (not printed yet) or "printed"
   const [doneAction, setDoneAction] = useState("saved")
+
+  const { shielded, dismissShield, guardProps } = useScreenshotGuard(flowStep === "success", {
+    allowBlur: !isSaving && printerState.status !== "connecting" && printerState.status !== "printing",
+    onAttempt: () => toastWarning(t("bills.screenshotBlocked", "Screenshots and copying are disabled on this screen."))
+  })
 
   // Keep the unsaved bill as a draft. A saved/printed bill or a saved bill being edited is not a draft (it lives on
   // the server; restoring it would make a duplicate new bill), and an empty bill clears it.
@@ -1060,6 +1070,42 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   const paymentModeValue = payment === SPLIT_PAYMENT ? splitPaymentMode(split) : payment
   const upiAmount = payment === "UPI" ? total
     : payment === SPLIT_PAYMENT ? (splitParts(split).find((p) => p.mode === "UPI")?.amount || 0) : 0
+  // No internet: the bill is kept on this device and sent when the connection is back (lib/offlineBills.js).
+  // The saved copy of the shop moves on to the next bill number, so the next bill gets its own number.
+  const saveBillOffline = (billData) => {
+    const bill = saved?.offline ? updateQueuedBill(saved.id, billData) : queueBill(billData)
+    if (!saved?.offline) {
+      const cachedShopNow = getCachedData("/shop")
+      if (cachedShopNow?.invoice_sequence) {
+        setCachedData("/shop", { ...cachedShopNow, invoice_sequence: Number(cachedShopNow.invoice_sequence) + 1 })
+      }
+    }
+    toastInfo(t("offline.billSaved", "You're offline. Bill #{{n}} is saved on this device and will be sent when you're back online.", { n: bill.number || customBillNumber }))
+    return bill
+  }
+  // a new bill goes to the server, or (no internet) into the offline list; a bill already in that list is updated there
+  const createOrQueueBill = async (billData) => {
+    if (saved?.offline) {
+      const bill = updateQueuedBill(saved.id, billData)
+      sendOfflineBills()
+      return bill
+    }
+    const withRef = { ...billData, client_ref: billData.client_ref || newBillRef() }
+    try {
+      return await call("/bills", { method: "POST", body: JSON.stringify(withRef) })
+    } catch (err) {
+      if (isOfflineError(err)) return saveBillOffline(withRef)
+      throw err
+    }
+  }
+  // a bill already on the server can only be changed with internet
+  const needsOnlineToEdit = (err) => {
+    if (!isOfflineError(err)) return err
+    const e = new Error(t("offline.editNeedsInternet", "You're offline. Changing a saved bill needs the internet. You can make a new bill."))
+    e.offline = true
+    return e
+  }
+
   // a split has to add up to the bill before it is saved or printed
   const splitPaymentOk = () => {
     if (payment !== SPLIT_PAYMENT) return true
@@ -1116,20 +1162,21 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
       // Save bill to backend (update if editing, create if new) - Deducts 0 print credits!
       let bill
-      const existingId = editingBillId || saved?.id
+      const existingId = editingBillId || (saved?.offline ? null : saved?.id)
       if (existingId) {
-        bill = await call(`/bills/${existingId}`, {
-          method: "PUT",
-          body: JSON.stringify(billData)
-        })
+        try {
+          bill = await call(`/bills/${existingId}`, {
+            method: "PUT",
+            body: JSON.stringify(billData)
+          })
+        } catch (err) {
+          throw needsOnlineToEdit(err)
+        }
         bill = { ...(saved || {}), ...(bill || {}), id: existingId }
         toastSuccess(t("bills.updatedOk", "Bill #{{n}} updated successfully!", { n: bill?.number || customBillNumber }))
       } else {
-        bill = await call("/bills", {
-          method: "POST",
-          body: JSON.stringify(billData)
-        })
-        toastSuccess(t("bills.savedOk", "Bill #{{n}} saved successfully!", { n: bill?.number || customBillNumber }))
+        bill = await createOrQueueBill(billData)
+        if (!bill?.offline) toastSuccess(t("bills.savedOk", "Bill #{{n}} saved successfully!", { n: bill?.number || customBillNumber }))
       }
 
       setSaved(bill)
@@ -1176,7 +1223,13 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       return ok
     }
     if (ok !== true) return ok
-    if (bill?.id) await call(`/bills/${bill.id}/print`, { method: "POST" }).catch(() => { })
+    if (bill?.id && isOfflineBillId(bill.id)) {
+      // not on the server yet: it is reported as printed once it is saved there
+      markQueuedBillPrinted(bill.id)
+      sendOfflineBills()
+    } else if (bill?.id) {
+      await call(`/bills/${bill.id}/print`, { method: "POST" }).catch(() => { })
+    }
     refreshMenuStock()
     window.dispatchEvent(new CustomEvent("slipzo_bill_printed", { detail: bill }))
     toastSuccess(t("bills.printedSuccess", "Printed successfully!"))
@@ -1336,8 +1389,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       // the bill already exists (being edited, saved, or a print that was cancelled): update it with what is on screen
       let bill
       const isPrinted = doneAction === "printed"
-      const existingId = editingBillId || (saved?.id && !isPrinted ? saved?.id : null)
-      if (existingId) {
+      const existingId = editingBillId || (saved?.id && !isPrinted && !saved?.offline ? saved?.id : null)
+      if (saved?.offline && !isPrinted) {
+        bill = await createOrQueueBill(billData)
+      } else if (existingId) {
         try {
           await call(`/bills/${existingId}`, {
             method: "PUT",
@@ -1349,10 +1404,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
           bill = { ...(saved || {}), ...billData, id: existingId, number: saved?.number || editingBillNumber || customBillNumber }
         }
       } else {
-        bill = await call("/bills", {
-          method: "POST",
-          body: JSON.stringify(billData)
-        })
+        bill = await createOrQueueBill(billData)
       }
 
       setSaved(bill)
@@ -1538,7 +1590,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   return (
     <div className="new-bill-flow-container fade-in">
       {/* ====================================================================
-          TOP HEADER: Slipzo branding, Live Invoice Number, and Top-Right Print
+          TOP HEADER: Billqt branding, Live Invoice Number, and Top-Right Print
           ==================================================================== */}
       <header className="nb-top-header">
         <div className="nb-header-left">
@@ -1566,8 +1618,12 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
           const doneItems = items.filter((it) => it.name && String(it.name).trim() && Number(it.quantity) > 0)
           const billNo = saved?.number || customBillNumber
           return (
-            <div className="nbd-success-wrapper fade-in" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1.25rem", width: "100%", maxWidth: "960px", margin: "12px auto 40px", padding: "0 1rem", boxSizing: "border-box" }}>
-              <div style={{ display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: "1.5rem", width: "100%", alignItems: "flex-start" }}>
+            <div
+              {...guardProps}
+              className={`nbd-success-wrapper nbd-no-screenshot fade-in ${shielded ? "is-shielded" : ""}`}
+              style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: "1.25rem", width: "100%", maxWidth: "960px", margin: "12px auto 40px", padding: "0 1rem", boxSizing: "border-box" }}
+            >
+              <div className="nbd-protected-content" style={{ display: "flex", flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: "1.5rem", width: "100%", alignItems: "flex-start" }}>
                 {/* 1. Payment Collected Confirmation Card */}
                 <div className={`nbd ${printed ? "is-printed" : "is-saved"}`} style={{ flex: "1 1 420px", maxWidth: "460px", margin: 0, position: "relative" }} data-testid="bill-done">
                   {!printed && (
@@ -1702,6 +1758,29 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                   </div>
                 </div>
               </div>
+
+              {shielded && (
+                <div className="nbd-capture-shield" role="status" aria-live="polite" data-testid="bill-capture-shield">
+                  <div className="nbd-capture-shield-card">
+                    <span className="nbd-capture-shield-icon" aria-hidden="true">
+                      <ShieldAlert size={28} />
+                    </span>
+                    <h3>
+                      {shielded === "capture"
+                        ? t("bills.screenshotBlockedTitle", "Screenshots Disabled")
+                        : t("bills.screenProtectedTitle", "Screen Capture Protected")}
+                    </h3>
+                    <p>
+                      {t("bills.screenshotBlockedDesc", "Receipt screenshots and copying are restricted on this screen. Return to this window to continue.")}
+                    </p>
+                    {shielded === "blur" && (
+                      <button type="button" className="prn-btn" onClick={dismissShield}>
+                        {t("bills.resumeView", "Resume View")}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )
         })()

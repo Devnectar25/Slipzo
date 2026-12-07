@@ -55,6 +55,9 @@ export const translateApiMessage = (message) => {
   return key ? i18n.t(key, { defaultValue: message }) : message
 }
 
+export const offlineMessage = () =>
+  i18n.t("apiErrors.offline", { defaultValue: "You're offline. Connect to the internet and try again." })
+
 export const networkErrorMessage = () =>
   i18n.t("apiErrors.network", { defaultValue: "Could not connect to the server. Please check your internet connection." })
 

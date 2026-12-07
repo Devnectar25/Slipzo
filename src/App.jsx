@@ -12,6 +12,7 @@ import { prefetchTodayAnalytics } from "./lib/todayAnalytics"
 import { PRICING_ENABLED } from "./lib/features"
 import { refreshKnownBillsSoon } from "./lib/knownBills"
 import { sendPrintReports } from "./lib/printReport"
+import { OfflineBanner } from "./components/common/OfflineBanner"
 import { TopProgressBar } from "./components/common/TopProgressBar"
 import { featurePageByView, featurePageByPath } from "./lib/featurePages"
 import { policyDocByView, policyDocByPath } from "./lib/policyPages"
@@ -122,7 +123,7 @@ function BrandLoader() {
       <div className="sz-boot-center">
         <div className="sz-boot-mark">
           <span className="sz-boot-halo" aria-hidden="true" />
-          <img src="/logo.png" alt="Slipzen" className="sz-boot-logo" />
+          <img src="/logo.png" alt="Billqt" className="sz-boot-logo" />
         </div>
         <p className="sz-boot-tag">{i18n.t("loader.tagline", "Quick & Smart Billing System")}</p>
         <div className="sz-boot-bar" aria-hidden="true"><span /></div>
@@ -156,6 +157,8 @@ export default function App() {
         <Suspense fallback={<BrandLoader />}>
           {policyAccepted ? <AppContent /> : <PolicyGate onAccept={() => setPolicyAccepted(true)} />}
         </Suspense>
+        {/* "You're offline" / offline bills being sent (lib/connection.js, lib/offlineBills.js) */}
+        <OfflineBanner />
       </ToastProvider>
     </ErrorBoundary>
   )

@@ -1159,7 +1159,7 @@ export function Shop({ user, setView } = {}) {
               )}
 
               <span className="sp-helper-text" style={{ marginTop: "0.4rem" }}>
-                {t("profile.categoryHelper", "Slipzen automatically tailors your product catalog recommendations to your selected category.")}
+                {t("profile.categoryHelper", "Billqt automatically tailors your product catalog recommendations to your selected category.")}
               </span>
             </div>
 
@@ -1791,7 +1791,7 @@ export function Shop({ user, setView } = {}) {
         </div>
       </form>      <style>{`
         /* ============================================================
-           SLIPZO SHOP PROFILE — EXACT REFERENCE UI DESIGN
+           BILLQT SHOP PROFILE — EXACT REFERENCE UI DESIGN
            ============================================================ */
         .shop-page {
           max-width: 1280px;

@@ -7,7 +7,7 @@ import "../styles/PolicyPage.css"
 
 // the phone's three tabs fit side by side with these
 const SHORT = { terms: "Terms", privacy: "Privacy", cookies: "Cookies" }
-// "1. What Slipzen is" → ["1", "What Slipzen is"]
+// "1. What Billqt is" → ["1", "What Billqt is"]
 const splitHeading = (h) => {
   const m = String(h).match(/^(\d+)\.\s*(.*)$/)
   return m ? [m[1], m[2]] : ["", String(h)]
@@ -23,8 +23,8 @@ export function PolicyPage({ doc = "terms", onOpen, onContact, onBack }) {
   const notEnglish = !String(i18n.language || "en").startsWith("en")
 
   useEffect(() => {
-    document.title = `${current.title} | Slipzen`
-    return () => { document.title = "Slipzen" }
+    document.title = `${current.title} | Billqt`
+    return () => { document.title = "Billqt" }
   }, [current.title])
 
   useEffect(() => { setListOpen(false) }, [current.id])
@@ -63,7 +63,7 @@ export function PolicyPage({ doc = "terms", onOpen, onContact, onBack }) {
             </button>
           </div>
 
-          <p className="pp-eyebrow">{t("legalPages.eyebrow", "SLIPZEN POLICIES")}</p>
+          <p className="pp-eyebrow">{t("legalPages.eyebrow", "BILLQT POLICIES")}</p>
           <h1>{current.title}</h1>
           <p className="pp-summary">{current.summary}</p>
           <p className="pp-updated">{t("legalPages.effective", "Effective from")} {POLICY_EFFECTIVE_DATE}</p>

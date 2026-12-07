@@ -160,7 +160,7 @@ export function Reprint({ billId, setView, requireAuth, user }) {
       width: printFormat === "a4" ? "a4" : (printFormat === "55mm" ? "55mm" : "80mm"),
       footer: bill.footer || matched.footer || "Thank you for shopping with us! Please come again.",
       previewData: {
-        shopName: bill.shop_name || "Slipzen Mart",
+        shopName: bill.shop_name || "Billqt Mart",
         // the shop's logo at the top of the receipt (from the shop profile)
         logo_url: bill.shop_logo || (getCachedData("/shop") || {}).logo_url || "",
         address: bill.shop_address || "",

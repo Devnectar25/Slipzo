@@ -54,9 +54,9 @@ export function AdminLogin({ onLoginSuccess, onCancel }) {
             <ShieldCheck size={14} /> Admin Gateway
           </div>
           <div>
-            <img src="/logo.png" alt="Slipzen" className="admin-login-logo" />
+            <img src="/logo.png" alt="Billqt" className="admin-login-logo" />
           </div>
-          <h1 className="admin-login-title">Slipzen Admin Panel</h1>
+          <h1 className="admin-login-title">Billqt Admin Panel</h1>
           <p className="admin-login-subtitle">Sign in to manage system & user operations</p>
         </div>
 

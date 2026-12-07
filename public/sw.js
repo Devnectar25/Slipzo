@@ -1,19 +1,27 @@
-// Slipzen PWA Service Worker
-const CACHE_NAME = 'slipzen-cache-v3';
+// Billqt PWA Service Worker
+// The build writes its id and every file of the app here (vite.config.js), so the whole app is saved on the first
+// visit and opens with no internet. A new build has a new id: the old saved copy is dropped.
+const BUILD_ID = 'dev';
+const BUILD_ASSETS = [];
+const CACHE_NAME = 'billqt-cache-v5-' + BUILD_ID;
+const IMAGE_CACHE = 'billqt-images-v1'; // item pictures (kept across builds)
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/logo.png',
-  '/favicon.svg'
+  '/logo-white.png',
+  '/favicon.svg',
+  '/favicon.png',
+  '/icon-192.png',
+  ...BUILD_ASSETS
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-        console.warn('PWA Precache warning:', err);
-      });
+      // one by one: a file that cannot be fetched does not stop the others
+      return Promise.all(PRECACHE_ASSETS.map((url) => cache.add(url).catch(() => {})));
     }).then(() => self.skipWaiting())
   );
 });
@@ -22,7 +30,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key !== CACHE_NAME && key !== IMAGE_CACHE).map((key) => caches.delete(key))
       );
     }).then(() => self.clients.claim())
   );
@@ -30,6 +38,20 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+
+  // Item pictures stored on Supabase: kept, so the item list shows them with no internet too
+  if (event.request.method === 'GET' && url.hostname.includes('supabase') && url.pathname.includes('/storage/v1/object/public/')) {
+    event.respondWith(
+      caches.open(IMAGE_CACHE).then((cache) => cache.match(event.request).then((hit) => {
+        const fresh = fetch(event.request).then((res) => {
+          if (res && (res.ok || res.type === 'opaque')) cache.put(event.request, res.clone());
+          return res;
+        }).catch(() => hit);
+        return hit || fresh;
+      }))
+    );
+    return;
+  }
 
   // Never cache API or Supabase requests - always fetch live from network
   if (url.pathname.startsWith('/api') || url.hostname.includes('supabase') || url.hostname.includes('slipzo-api')) {

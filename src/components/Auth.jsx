@@ -395,14 +395,14 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
 
   const titles = {
     1: [t("auth.step1Eyebrow", "STEP 1 OF 3 · YOUR SHOP"), t("auth.step1Title", "Tell us about your shop"), t("auth.step1Sub", "Just the basics. You can add the rest later.")],
-    2: [t("auth.step2Eyebrow", "STEP 2 OF 3 · PRINTER"), t("auth.step2Title", "Do you have a receipt printer?"), t("auth.step2Sub", "Slipzen works with 58mm and 80mm thermal printers.")],
+    2: [t("auth.step2Eyebrow", "STEP 2 OF 3 · PRINTER"), t("auth.step2Title", "Do you have a receipt printer?"), t("auth.step2Sub", "Billqt works with 58mm and 80mm thermal printers.")],
     3: [t("auth.step3EyebrowPay", "STEP 3 OF 3 · PAYMENTS & PASSWORD"), t("auth.step3TitlePay", "Payments and password"), t("auth.step3SubPay", "How customers pay you, then a password. Then you pick a plan.")]
   }
   const [eyebrowText, headingText, subText] = isRegister
     ? (step === 1 && verifyingPhone
       ? [t("auth.verifyEyebrow", "STEP 1 OF 3 · VERIFY MOBILE"), t("auth.verifyTitle", "Verify your mobile number"), t("auth.verifySub", "Enter the code to confirm this number is yours.")]
       : titles[step])
-    : [t("auth.signinEyebrow", "WELCOME BACK"), t("auth.signinTitle", "Sign in to Slipzen"), t("auth.signinSub", "Your shop, your templates, ready when you are.")]
+    : [t("auth.signinEyebrow", "WELCOME BACK"), t("auth.signinTitle", "Sign in to Billqt"), t("auth.signinSub", "Your shop, your templates, ready when you are.")]
 
 
   return (
@@ -418,7 +418,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
           <div className="auth-logo-wrapper">
             <img
               src="/logo.png"
-              alt="Slipzen"
+              alt="Billqt"
               className="auth-logo"
             />
           </div>
@@ -470,7 +470,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
             <div className="mobile-brand">
               <img
                 src="/logo.png"
-                alt="Slipzen"
+                alt="Billqt"
                 className="mobile-auth-logo"
               />
             </div>
@@ -695,7 +695,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
 
                 {hasPrinter === false && (
                   <div className="auth-printer-suggest" data-testid="auth-printer-suggest">
-                    <p className="auth-printer-suggest-title">{t("auth.printerSuggestBuy", "These printers work with Slipzen. Tap one to buy it.")}</p>
+                    <p className="auth-printer-suggest-title">{t("auth.printerSuggestBuy", "These printers work with Billqt. Tap one to buy it.")}</p>
                     <div className="auth-printer-gallery">
                       {printers.slice(0, 4).map((p) => {
                         const picture = brokenImages[p.id] ? (
@@ -988,7 +988,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
                 {loading
                   ? <ButtonLoader text={t("auth.pleaseWait", "Please wait...")} />
                   : !isRegister
-                    ? t("auth.enter", "Enter Slipzen")
+                    ? t("auth.enter", "Enter Billqt")
                     : step === 1
                       ? t("auth.continue", "Continue")
                       : step === 2
@@ -1003,7 +1003,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
           </form>
 
           <p className="switch">
-            {isRegister ? t("auth.haveAccount", "Already have an account?") : t("auth.newTo", "New to Slipzen?")}
+            {isRegister ? t("auth.haveAccount", "Already have an account?") : t("auth.newTo", "New to Billqt?")}
             <button
               data-testid="auth-toggle-button"
               onClick={switchMode}

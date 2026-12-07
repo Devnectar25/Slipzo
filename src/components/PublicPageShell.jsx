@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { Store } from "lucide-react"
-import { PublicNavbar, PUBLIC_NAV_LINKS } from "./PublicNavbar"
+import { PublicNavbar, PUBLIC_NAV_LINKS, goHomeTop } from "./PublicNavbar"
 import { PolicyLinks, PoweredBy } from "./PolicyLinks"
 import { isNativeApp } from "../lib/utils"
 import "../styles/DesktopLanding.css"
@@ -43,7 +43,9 @@ export function PublicPageShell({
       <footer className="dl-footer">
         <div className="dl-container dl-footer-inner">
           <div className="dl-footer-brand">
-            <img src="/logo-white.png" alt="Slipzen" />
+            <button type="button" className="dl-footer-logo-btn" onClick={() => goHomeTop(setView)} aria-label={t("landing.ariaHome", "Billqt Home")}>
+              <img src="/logo-white.png" alt="Billqt" />
+            </button>
             <span>{t("landing.tagline", "The digital receipt book")}</span>
           </div>
           <nav aria-label={t("shell.ariaFooterNav", "Footer navigation")}>
@@ -59,7 +61,7 @@ export function PublicPageShell({
         {!isNativeApp && (
           <div className="dl-container dl-footer-legal">
             <div className="pp-legal-left">
-              <span><Store size={13} /> © {new Date().getFullYear()} {t("landing.rights", "Slipzen. All rights reserved.")}</span>
+              <span><Store size={13} /> © {new Date().getFullYear()} {t("landing.rights", "Billqt. All rights reserved.")}</span>
               <PoweredBy />
             </div>
             <PolicyLinks onOpen={setView} className="dl-footer-policies" />

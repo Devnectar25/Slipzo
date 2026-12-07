@@ -108,7 +108,7 @@ const loadHtml2Pdf = () => {
 }
 
 const sanitizePdfFilename = (raw) => {
-  const fallback = `Slipzen_Receipt_${Date.now()}.pdf`
+  const fallback = `Billqt_Receipt_${Date.now()}.pdf`
   if (!raw || typeof raw !== "string") return fallback
   const cleaned = raw.trim().replace(/[^a-zA-Z0-9._-]/g, "_")
   if (!cleaned) return fallback
@@ -493,7 +493,7 @@ export function printReceiptDom(el, isA4, rollMm, config = {}) {
     try {
       const res = await printer.print({
         html,
-        jobName: config.jobName || "Slipzen receipt",
+        jobName: config.jobName || "Billqt receipt",
         isA4,
         widthMm: paperMm,
         heightMm: heightMm || 200
@@ -710,7 +710,7 @@ export async function saveReceiptAsPdf(elementId = "receipt-to-print", options =
 
         const swalResult = await Swal.fire({
           title: "PDF Saved!",
-          text: `${filename} (${formatLabel}) saved to ${nativeRes.location || "Downloads/Slipzen"}.`,
+          text: `${filename} (${formatLabel}) saved to ${nativeRes.location || "Downloads/Billqt"}.`,
           icon: "success",
           showCancelButton: Boolean(nativeSaver?.openPdf),
           confirmButtonText: nativeSaver?.openPdf ? "Open PDF" : "OK",
