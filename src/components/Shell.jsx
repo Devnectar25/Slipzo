@@ -24,6 +24,7 @@ import {
   Home,
   ChevronDown,
   BookOpen,
+  NotebookPen,
   ShieldCheck,
   Clock
 } from "lucide-react"
@@ -33,7 +34,7 @@ import Swal from "sweetalert2"
 import "../styles/ConfirmDialog.css"
 import { useDbTranslation } from "../lib/translator"
 import { SUPPORTED_LANGUAGES } from "../i18n/i18n"
-import { getRemainingFreePrints, getActivePlanDetails, getCurrentUserKey, syncUserQuota, call, formatNumberByLang, isHotelRestaurant, isMenuCategory, getCachedData, isNativeApp } from "../lib/utils"
+import { getRemainingFreePrints, getActivePlanDetails, getCurrentUserKey, syncUserQuota, call, formatNumberByLang, isHotelRestaurant, isMenuCategory, hasKhataBook, getCachedData, isNativeApp } from "../lib/utils"
 import { HeaderSearch } from "./common/HeaderSearch"
 import { NotificationBell } from "./common/NotificationBell"
 import { PrinterChip } from "./common/PrinterPanel"
@@ -90,6 +91,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
   const profileInitial = (displayName || "S").trim().charAt(0).toUpperCase()
   const isHotel = isHotelRestaurant(shop)
   const isMenu = isMenuCategory(shop)
+  const hasKhata = hasKhataBook(shop)
 
   useEffect(() => {
     if (parentShop && Object.keys(parentShop).length > 0) {
@@ -133,6 +135,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
     { id: "templates", label: t("nav.templates", "Templates"), icon: FileText, protected: true },
     { id: "products", label: t("nav.products", "Supplies"), icon: Package, protected: true },
     { id: "history", label: t("nav.history", "History"), icon: History, protected: true },
+    ...(hasKhata ? [{ id: "khata", label: t("nav.khata", "Khata"), icon: NotebookPen, protected: true }] : []),
     { id: "pricing", label: t("nav.pricing", "Pricing"), icon: Tag, protected: false, badge: t("nav.plans", "Plans"), badgeBg: "#e0f2fe", badgeColor: "#0284c7" },
     { id: "shop", label: t("nav.shopProfile", "Shop profile"), icon: Settings, protected: true },
     { id: "guide", label: t("nav.guide", "User Guide"), icon: BookOpen, protected: false, badge: t("sidebar.help", tDb("Help")), badgeBg: "#e0f2fe", badgeColor: "#0284c7" },
@@ -155,6 +158,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
   // desktop header: the main pages (Templates lives in the profile menu here; the phone bar keeps it)
   const headerNavItems = [
     ...mobileNavItems.filter((item) => item.id !== "templates"),
+    ...(hasKhata ? [{ id: "khata", label: t("nav.khata", "Khata"), extra: true }] : []),
     { id: "products", label: t("nav.products", "Supplies"), extra: true },
     { id: "pricing", label: t("nav.pricing", "Pricing"), extra: true },
     { id: "contact", label: t("nav.contact", "Contact us"), extra: true },
@@ -164,6 +168,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
   const profileMenuItems = [
     { id: "shop", label: t("nav.shopProfile", "Shop profile"), icon: Settings },
     { id: "templates", label: t("nav.templates", "Templates"), icon: LayoutTemplate },
+    ...(hasKhata ? [{ id: "khata", label: t("nav.khata", "Khata"), icon: NotebookPen, narrow: true }] : []),
     { id: "products", label: t("nav.products", "Supplies"), icon: Package, narrow: true },
     { id: "pricing", label: t("nav.pricing", "Pricing"), icon: Tag, badge: t("nav.plans", "Plans"), narrow: true },
     { id: "guide", label: t("nav.guide", "User Guide"), icon: BookOpen, badge: t("sidebar.help", tDb("Help")) },

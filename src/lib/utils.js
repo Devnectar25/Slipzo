@@ -3,6 +3,7 @@ import { PRICING_ENABLED } from "./features"
 import { twMerge } from "tailwind-merge"
 import { translateApiMessage, networkErrorMessage, offlineMessage } from "./apiMessages"
 import { isOnline, markOnline, markOffline, setConnectionProbe } from "./connection"
+import { featuresFor, rememberShopType } from "./shopTypeRegistry"
 
 export function cn(...inputs) {
   return twMerge(clsx(inputs))
@@ -218,6 +219,7 @@ export const setCachedData = (path, data) => {
   }
   const cacheItem = { data, timestamp: Date.now() }
   memoryCache.set(cacheKey, cacheItem)
+  if (path === "/shop" && data && data.shop_type) rememberShopType(data)
   try {
     sessionStorage.setItem(`slipzo_cache_${cacheKey}`, JSON.stringify(cacheItem))
   } catch (e) { }
@@ -545,6 +547,12 @@ const performFetch = async (cleanPath, options = {}) => {
 
     // every answer that reads data is also kept for offline use (see saveOfflineCopy)
     if (isGet && response.ok) saveOfflineCopy(getScopedCacheKey(cleanPath), cleanPath, data)
+
+    // the shop's type and features (dynamic catalog): lib/shopTypeRegistry.js
+    if (response.ok && cleanPath === '/shop' && data && data.shop_type) {
+      rememberShopType(data)
+      import('./shopTypes').then((m) => m.loadProductGroups(data.shop_type.code)).catch(() => null)
+    }
 
     // Store successful GET responses in cache
     if (isGet && !options.noCache && response.ok) {
@@ -1282,6 +1290,9 @@ export function findTemplateMatch(templatesList, targetId) {
 // ============ RESTAURANT / HOTEL HELPERS ============
 export const isHotelRestaurant = (shopOrCategory) => {
   if (!shopOrCategory) return false
+  // dynamic catalog: shop types with table billing (lib/shopTypeRegistry.js); the names below otherwise
+  const features = featuresFor(shopOrCategory)
+  if (features) return Boolean(features.tables)
   const cat = typeof shopOrCategory === "string"
     ? shopOrCategory
     : (shopOrCategory.business_type || shopOrCategory.category || "")
@@ -1290,6 +1301,20 @@ export const isHotelRestaurant = (shopOrCategory) => {
     clean === "hotel or food restaurant" ||
     clean.includes("hotel") ||
     clean.includes("restaurant")
+}
+
+// Khata book (customers who pay at the end of the month) is for cafe / tea / snack shops: the "small_business" category,
+// which is also what a shop without a category is
+export const hasKhataBook = (shopOrCategory) => {
+  const cat = typeof shopOrCategory === "string"
+    ? shopOrCategory
+    : (shopOrCategory?.business_type || shopOrCategory?.category || "")
+  const clean = String(cat).trim().toLowerCase()
+  if (!clean) return true
+  const features = featuresFor(shopOrCategory)
+  if (features) return Boolean(features.khata)
+  if (isHotelRestaurant(clean)) return false
+  return !/(kirana|grocer|cloth|garment)/.test(clean)
 }
 
 // Small-business and hotel/restaurant categories call their catalog "Menu";
@@ -1301,6 +1326,9 @@ export const isMenuCategory = (shopOrCategory) => {
     : (shopOrCategory.business_type || shopOrCategory.category || "")
   const clean = String(cat).trim().toLowerCase()
   if (!clean) return true
+  // dynamic catalog: shops that keep stock call their products "Items"
+  const features = featuresFor(shopOrCategory)
+  if (features) return !features.inventory
   if (
     clean === "clothing_garments" ||
     clean === "kirana_grocery" ||
@@ -1452,6 +1480,8 @@ export const getDateLocale = () => {
 
 // ---------------- Inventory (kirana / grocery and cloth shops keep stock) ----------------
 export const isInventoryShop = (shopOrType) => {
+  const features = featuresFor(shopOrType)
+  if (features) return Boolean(features.inventory)
   const raw = typeof shopOrType === "string"
     ? shopOrType
     : (shopOrType && (shopOrType.business_type || shopOrType.category)) || ""

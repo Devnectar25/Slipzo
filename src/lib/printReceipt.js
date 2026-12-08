@@ -689,6 +689,12 @@ export async function saveReceiptAsPdf(elementId = "receipt-to-print", options =
       }
     }
 
+    // the caller wants the file itself (to share it), not a download
+    if (config.returnBlob) {
+      Swal.close()
+      return { saved: true, blob: pdfBlob, filename }
+    }
+
     const cap = typeof window !== "undefined" ? window.Capacitor : null
     const isCapacitorNative = Boolean(cap?.isNativePlatform?.() || cap?.isNative)
     // Capacitor 3+ no longer guarantees custom plugins on Capacitor.Plugins; registerPlugin always finds them
@@ -805,4 +811,87 @@ export function promptPrintOrPdfChoice(elementId = "receipt-to-print", options =
       if (onChoiceDone) onChoiceDone("pdf")
     }
   })
+}
+
+/** true where a WhatsApp link cannot send a file and the phone's share sheet is not there (a computer) */
+export function whatsappNeedsLink() {
+  const cap = typeof window !== "undefined" ? window.Capacitor : null
+  if (cap?.isNativePlatform?.() || cap?.isNative) return false
+  const mobile = /android|iphone|ipad|mobile/i.test(navigator.userAgent || "")
+  return !(mobile && typeof navigator.share === "function")
+}
+
+/**
+ * Sends a PDF to WhatsApp.
+ * - App (Android): saved to Downloads/Billqt, then handed straight to WhatsApp (the customer's chat when a phone is
+ *   given), the PDF attached.
+ * - Phone browser: the share sheet with the PDF, where WhatsApp is one of the choices.
+ * - Computer: a WhatsApp link cannot carry a file, so the PDF is stored online (uploadPdf) and the message carries
+ *   its link. waWindow: a tab opened at the click (browsers block tabs opened later), pointed at WhatsApp here.
+ * Resolves "shared", "linked" or "cancelled".
+ */
+export async function sharePdfOnWhatsApp({ blob, filename, text = "", phone = "", uploadPdf, linkLabel = "", waWindow = null, readyTitle = "", readyText = "", openLabel = "", cancelLabel = "" }) {
+  const digits = String(phone || "").replace(/\D/g, "")
+  const waNumber = digits.length === 10 ? `91${digits}` : digits
+  const name = sanitizePdfFilename(filename)
+  const waUrl = (message) => `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`
+
+  const cap = typeof window !== "undefined" ? window.Capacitor : null
+  const isNative = Boolean(cap?.isNativePlatform?.() || cap?.isNative)
+  if (isNative) {
+    const saver = cap?.Plugins?.NativeFileSaver || (cap?.isPluginAvailable?.("NativeFileSaver") ? registerPlugin("NativeFileSaver") : null)
+    if (saver?.savePdf) {
+      const base64Data = await blobToBase64(blob)
+      const saved = await saver.savePdf({ filename: name, base64Data, mimeType: "application/pdf" })
+      if (!saved?.uri) throw new Error("Could not save the PDF on this phone.")
+      try {
+        await saver.sharePdf({ uri: saved.uri, text, phone: waNumber, mimeType: "application/pdf" })
+        return "shared"
+      } catch (_) {
+        // an app build from before sharePdf: send the link instead
+      }
+    }
+  }
+
+  if (!isNative && !whatsappNeedsLink()) {
+    const file = typeof File === "function" ? new File([blob], name, { type: "application/pdf" }) : null
+    if (file && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], text, title: name })
+        return "shared"
+      } catch (err) {
+        if (err?.name === "AbortError") return "cancelled"
+      }
+    }
+  }
+
+  // the statement online, its link in the message
+  let url = ""
+  try {
+    url = await uploadPdf(await blobToBase64(blob))
+  } catch (err) {
+    waWindow?.close()
+    throw err
+  }
+  const message = url ? `${text}\n\n${linkLabel || "Statement (PDF)"}: ${url}` : text
+  if (waWindow && !waWindow.closed) {
+    waWindow.location.href = waUrl(message)
+  } else if (isNative) {
+    window.open(waUrl(message), "_system")
+  } else {
+    // a click of its own opens WhatsApp (browsers block a tab opened after the wait)
+    const go = await Swal.fire({
+      icon: "success",
+      title: readyTitle || "Statement ready",
+      text: readyText || "WhatsApp opens with the message and the link to the statement PDF. Just press send.",
+      showCancelButton: true,
+      confirmButtonText: openLabel || "Open WhatsApp",
+      cancelButtonText: cancelLabel || "Cancel",
+      confirmButtonColor: "#16a34a",
+      reverseButtons: true
+    })
+    if (!go.isConfirmed) return "cancelled"
+    window.open(waUrl(message), "_blank", "noopener")
+  }
+  return "linked"
 }

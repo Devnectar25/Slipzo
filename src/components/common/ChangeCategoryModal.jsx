@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { Fragment, useState, useEffect } from "react"
 import { ButtonLoader } from "./Skeleton"
 import { createPortal } from "react-dom"
 import { usePageScrollLock } from "../../hooks/usePageScrollLock"
@@ -12,13 +12,21 @@ import {
   clearStoredMenuItems, 
   clearStoredTables, 
   resetStoredTables, 
-  createDefaultTables 
+  createDefaultTables,
+  getAppLanguage,
+  isHotelRestaurant
 } from "../../lib/utils"
+import { shopTypeOptions, useShopTypes } from "../../lib/shopTypes"
 import { useToast } from "./Toast"
 import { useTranslation } from "react-i18next"
 import { TableSetupModal } from "../tables/TableSetupModal"
 
-export const getBusinessCategories = (t) => [
+// The admin's shop types when the API's dynamic catalog is on (lib/shopTypes.js), the built-in four otherwise.
+// keep: the shop's current type, listed even when it is no longer offered at sign-up.
+export const getBusinessCategories = (t, keep = null) =>
+  shopTypeOptions(getAppLanguage(), { keep }) || builtInCategories(t)
+
+const builtInCategories = (t) => [
   { 
     id: "small_business", 
     label: t ? t("profile.catSmallBusiness", "Small Business / Cafe & Tea") : "Small Business / Cafe & Tea", 
@@ -49,7 +57,8 @@ export const BUSINESS_CATEGORIES = getBusinessCategories(null)
 
 export function ChangeCategoryModal({ isOpen, onClose, currentCategory = "small_business", onCategoryChanged, user, setView }) {
   const { t } = useTranslation()
-  const categories = getBusinessCategories(t)
+  useShopTypes() // re-renders with the admin's shop types once loaded
+  const categories = getBusinessCategories(t, currentCategory)
   const { success: toastSuccess, error: toastError } = useToast()
   const [selectedCat, setSelectedCat] = useState(currentCategory)
   const [isSaving, setIsSaving] = useState(false)
@@ -131,7 +140,7 @@ export function ChangeCategoryModal({ isOpen, onClose, currentCategory = "small_
       }
 
       // If switched to Hotel / Restaurant, trigger Table Setup popup
-      if (selectedCat === "hotel_food") {
+      if (isHotelRestaurant(updatedShop || selectedCat)) {
         setShowTableSetup(true)
       } else {
         onClose()
@@ -239,11 +248,19 @@ export function ChangeCategoryModal({ isOpen, onClose, currentCategory = "small_
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-            {categories.map((cat) => {
+            {categories.map((cat, i) => {
               const isSelected = selectedCat === cat.id
               const isCurrent = currentCategory === cat.id
+              // admin's shop types: a heading for each main category (Token-Based, Inventory, POS)
+              const heading = cat.groupLabel && cat.group !== categories[i - 1]?.group
 
               return (
+                <Fragment key={cat.id}>
+                {heading && (
+                  <div style={{ fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", color: "#0369a1", margin: i ? "0.35rem 0 -0.2rem" : "0 0 -0.2rem" }}>
+                    {cat.groupLabel}
+                  </div>
+                )}
                 <button
                   key={cat.id}
                   type="button"
@@ -265,7 +282,9 @@ export function ChangeCategoryModal({ isOpen, onClose, currentCategory = "small_
                     boxSizing: "border-box"
                   }}
                 >
-                  <span style={{ fontSize: "1.75rem", lineHeight: 1, flexShrink: 0 }}>{cat.icon}</span>
+                  {cat.image
+                    ? <img src={cat.image} alt="" style={{ width: "40px", height: "40px", borderRadius: "10px", objectFit: "cover", flexShrink: 0 }} />
+                    : <span style={{ fontSize: "1.75rem", lineHeight: 1, flexShrink: 0 }}>{cat.icon}</span>}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
                       <span style={{ fontSize: "0.95rem", fontWeight: "700", color: isSelected ? "#0369a1" : "#0f172a" }}>
@@ -287,6 +306,7 @@ export function ChangeCategoryModal({ isOpen, onClose, currentCategory = "small_
                     </div>
                   )}
                 </button>
+                </Fragment>
               )
             })}
           </div>

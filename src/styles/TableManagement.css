@@ -2227,3 +2227,149 @@ body:has(.modal-backdrop) .tb-order-bar {
   .tbl-tile-amount { font-size: 0.98rem; }
   .tbl-tile-meta { font-size: 0.68rem; }
 }
+
+
+/* ============================================================
+   FLOOR PLAN VIEW (TableCard): tables seen from above, with chairs
+   ============================================================ */
+.tables-grid.floor-plan {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important;
+  gap: 1.75rem 1.25rem !important;
+  padding: 2rem 1.5rem;
+  border-radius: 20px;
+  border: 1.5px solid #e2e8f0;
+  background-color: #f8fafc;
+  background-image: radial-gradient(#e2e8f0 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+.fp-table {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.fp-table:focus-visible { outline: none; }
+.fp-table:focus-visible .fp-top { outline: 2px solid #0284c7; outline-offset: 4px; }
+
+/* the table with room for the chairs around it */
+.fp-seat-area {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 150px;
+  height: 150px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.fp-chair {
+  position: absolute;
+  background: #cbd5e1;
+  border-radius: 8px;
+  transition: background-color 0.18s ease;
+}
+.fp-chair.top, .fp-chair.bottom { width: 46px; height: 12px; left: 50%; transform: translateX(-50%); }
+.fp-chair.top { top: 0; }
+.fp-chair.bottom { bottom: 0; }
+.fp-chair.left, .fp-chair.right { width: 12px; height: 46px; top: 50%; transform: translateY(-50%); }
+.fp-chair.left { left: 0; }
+.fp-chair.right { right: 0; }
+.fp-table.busy .fp-chair { background: #7dd3fc; }
+
+.fp-top {
+  position: relative;
+  z-index: 1;
+  margin-top: 19px; /* chair (12px) + gap */
+  width: 112px;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  box-sizing: border-box;
+  text-align: center;
+  background: #ffffff;
+  border: 2.5px solid #86efac;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.fp-table.round .fp-top { border-radius: 50%; }
+.fp-table.square .fp-top { border-radius: 18px; }
+.fp-table:hover .fp-top { transform: translateY(-2px); box-shadow: 0 10px 22px -8px rgba(2, 132, 199, 0.35); border-color: #38bdf8; }
+.fp-table:active .fp-top { transform: scale(0.97); }
+
+.fp-table.busy .fp-top {
+  background: linear-gradient(145deg, #0ea5e9 0%, #0369a1 100%);
+  border-color: #075985;
+  box-shadow: 0 10px 24px -8px rgba(3, 105, 161, 0.55);
+}
+
+.fp-name {
+  max-width: 100%;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fp-amount {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+}
+.fp-table.busy .fp-name { color: #ffffff; }
+.fp-free {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #15803d;
+}
+.fp-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+
+.fp-meta {
+  position: relative;
+  z-index: 1;
+  margin-top: 19px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+/* free tables keep the same height as busy ones, so the rows line up */
+.fp-table.free::after { content: ""; display: block; height: calc(19px + 1.35rem); }
+
+@media (max-width: 640px) {
+  .tables-grid.floor-plan {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)) !important;
+    gap: 1.25rem 0.5rem !important;
+    padding: 1.25rem 0.5rem;
+  }
+  .fp-seat-area { width: 118px; height: 118px; }
+  .fp-chair.top, .fp-chair.bottom { width: 36px; height: 10px; }
+  .fp-chair.left, .fp-chair.right { width: 10px; height: 36px; }
+  .fp-top { margin-top: 15px; width: 88px; height: 88px; padding: 0.35rem; }
+  .fp-meta { margin-top: 15px; }
+  .fp-table.free::after { height: calc(15px + 1.35rem); }
+  .fp-name { font-size: 0.82rem; }
+  .fp-amount { font-size: 0.85rem; }
+  .fp-free, .fp-meta { font-size: 0.66rem; }
+}

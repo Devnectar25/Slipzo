@@ -953,6 +953,7 @@
 }
 
 .auth-overlay .auth-form .auth-cat-icon { font-size: 1.25rem !important; line-height: 1 !important; flex: 0 0 auto !important; }
+.auth-overlay .auth-form .auth-cat-img { width: 1.6rem !important; height: 1.6rem !important; border-radius: 6px !important; object-fit: cover !important; display: block !important; }
 .auth-overlay .auth-form .auth-cat-label { min-width: 0 !important; }
 
 /* printer pictures (images only) */

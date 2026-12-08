@@ -106,6 +106,59 @@ public class NativeFileSaverPlugin extends Plugin {
         }
     }
 
+    /**
+     * Hands a saved PDF to WhatsApp (straight to the customer's chat when a phone number is given), or to the share
+     * sheet when WhatsApp is not installed.
+     */
+    @PluginMethod
+    public void sharePdf(PluginCall call) {
+        String uriStr = call.getString("uri");
+        String text = call.getString("text", "");
+        String phone = call.getString("phone", "");
+        String mimeType = call.getString("mimeType", "application/pdf");
+
+        if (uriStr == null || uriStr.trim().isEmpty()) {
+            call.reject("Missing PDF URI");
+            return;
+        }
+
+        try {
+            Uri uri = Uri.parse(uriStr.trim());
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType(mimeType);
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            if (text != null && !text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+
+            String digits = phone == null ? "" : phone.replaceAll("\\D", "");
+            Intent toStart = null;
+            for (String pkg : new String[] { "com.whatsapp", "com.whatsapp.w4b" }) {
+                Intent wa = new Intent(send);
+                wa.setPackage(pkg);
+                if (!digits.isEmpty()) wa.putExtra("jid", digits + "@s.whatsapp.net");
+                if (wa.resolveActivity(getContext().getPackageManager()) != null) {
+                    toStart = wa;
+                    break;
+                }
+            }
+            if (toStart == null) {
+                toStart = Intent.createChooser(send, "Send statement");
+                toStart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+
+            if (getActivity() != null) {
+                getActivity().startActivity(toStart);
+            } else {
+                getContext().startActivity(toStart);
+            }
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("No app found to share the PDF", e);
+        } catch (Exception e) {
+            call.reject("Unable to share PDF: " + e.getMessage(), e);
+        }
+    }
+
     private JSObject saveWithMediaStore(Context context, String filename, String mimeType, byte[] bytes) throws Exception {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return saveToAppDownloads(context, filename, bytes);

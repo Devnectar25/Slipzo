@@ -8,6 +8,7 @@ import { useDbTranslation } from "../lib/translator"
 import { SUPPORTED_LANGUAGES, changeAppLanguage } from "../i18n/i18n"
 import { BUILTIN_TEMPLATES } from "./Templates"
 import { getBusinessCategories } from "./common/ChangeCategoryModal"
+import { useShopTypes } from "../lib/shopTypes"
 import { Skeleton } from "./common/Skeleton"
 import "../styles/StaffShopProfile.css"
 
@@ -70,7 +71,8 @@ export function StaffShopProfile({ user, children }) {
     return () => { clearTimeout(timer); window.removeEventListener("slipzo-scroll-to-app-settings", go) }
   }, [])
 
-  const category = useMemo(() => getBusinessCategories(t).find((c) => c.id === shop?.business_type), [shop?.business_type, t])
+  const shopTypes = useShopTypes()
+  const category = useMemo(() => getBusinessCategories(t, shop?.business_type).find((c) => c.id === shop?.business_type), [shop?.business_type, t, shopTypes])
   const template = shop ? findTemplateMatch(getCachedData("/templates") || BUILTIN_TEMPLATES, shop.default_template_id) : null
   const none = t("staffShop.notAdded", "Not added")
   const yesNo = (on) => (on ? t("staffShop.on", "On") : t("staffShop.off", "Off"))

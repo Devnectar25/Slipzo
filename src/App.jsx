@@ -16,7 +16,7 @@ import { OfflineBanner } from "./components/common/OfflineBanner"
 import { TopProgressBar } from "./components/common/TopProgressBar"
 import { featurePageByView, featurePageByPath } from "./lib/featurePages"
 import { policyDocByView, policyDocByPath } from "./lib/policyPages"
-import { call, syncUserQuota, getActivePlanDetails, clearApiCache, isNativeApp, isHotelRestaurant, getCachedData, setCachedData, actingShopId } from "./lib/utils"
+import { call, syncUserQuota, getActivePlanDetails, clearApiCache, isNativeApp, isHotelRestaurant, hasKhataBook, getCachedData, setCachedData, actingShopId } from "./lib/utils"
 import i18n from "./i18n/i18n"
 import PolicyGate from "./components/PolicyGate"
 import FirstWelcome from "./components/FirstWelcome"
@@ -25,6 +25,7 @@ import { resetPrinterSession } from "./lib/printerService"
 import "./styles/App.css"
 import "./styles/BootLoader.css"
 import "./styles/print.css"
+import { useShopTypes } from "./lib/shopTypes"
 
 // Pages and modals are code-split so the first load only downloads what the current screen needs.
 // Each loader is kept so the remaining chunks can be prefetched once the app is idle.
@@ -81,6 +82,7 @@ const Bill = lazyNamed(() => import("./components/Bill"), "Bill")
 const History = lazyNamed(() => import("./components/History"), "History")
 const Shop = lazyNamed(() => import("./components/Shop"), "Shop")
 const Products = lazyNamed(() => import("./components/Products"), "Products")
+const KhataBook = lazyNamed(() => import("./components/KhataBook"), "KhataBook")
 const Reprint = lazyNamed(() => import("./components/Reprint"), "Reprint")
 const Pricing = lazyNamed(() => import("./components/Pricing"), "Pricing")
 const Contact = lazyNamed(() => import("./components/Contact"), "Contact")
@@ -173,6 +175,7 @@ const pathToView = (pathname) => {
   if (clean === "/admin/dashboard") return "admin_dashboard"
   if (clean === "/admin" || clean === "/admin/login" || clean === "/subadmin") return "admin_login"
   if (clean === "/products") return "products"
+  if (clean === "/khata" || clean === "/khata-book") return "khata"
   if (clean === "/new-bill" || clean === "/bills") return "bills"
   if (clean === "/tables" || clean === "/table-management" || clean === "/restaurant-tables") return "tables"
   if (clean === "/menu") return "menu"
@@ -214,6 +217,7 @@ const viewToPath = (viewName) => {
   switch (viewName) {
     case "dashboard": return "/overview"
     case "products": return "/products"
+    case "khata": return "/khata"
     case "bills": return "/new-bill"
     case "tables": return "/tables"
     case "menu": return "/menu"
@@ -257,6 +261,8 @@ const readKnownUser = () => {
 }
 
 function AppContent() {
+  // the admin's shop types and menu groups (dynamic catalog): loaded once, and the app re-renders when they arrive
+  useShopTypes()
   const [knownUser] = useState(readKnownUser)
   const [user, setUser] = useState(knownUser)
   const [view, setViewState] = useState(() => {
@@ -294,6 +300,7 @@ function AppContent() {
   const [showFreeRewardExpiredModal, setShowFreeRewardExpiredModal] = useState(false)
   const [cachedShop, setCachedShop] = useState(() => getCachedData("/shop") || {})
   const isHotel = isHotelRestaurant(cachedShop)
+  const hasKhata = hasKhataBook(cachedShop)
 
   const applyShopContext = (shopData) => {
     if (!shopData || typeof shopData !== "object") return
@@ -395,6 +402,14 @@ function AppContent() {
   useEffect(() => {
     currentViewRef.current = view
   }, [view])
+
+  // Khata book is for cafe / tea / snack shops: signed out it asks to sign in, another kind of shop goes to Home
+  // (once the shop is known)
+  useEffect(() => {
+    if (view !== "khata") return
+    if (!user) { handleOpenAuth(false); return }
+    if (cachedShop?.business_type !== undefined && !hasKhata) switchView("dashboard")
+  }, [view, user, hasKhata]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // a page with unsaved changes (Shop profile) asks before it is left
   const setView = (newView) => {
@@ -1402,6 +1417,7 @@ function AppContent() {
         )}
         {view === "menu" && <ShopMenu setView={setView} requireAuth={requireAuth} user={user} />}
         {view === "products" && <Products setView={setView} requireAuth={requireAuth} user={user} />}
+        {view === "khata" && user && hasKhata && <KhataBook user={user} shop={cachedShop} />}
         {view === "history" && (
           <History
             setView={setView}

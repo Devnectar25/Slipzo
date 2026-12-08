@@ -22,6 +22,24 @@ import { call, money } from "../../lib/utils"
 import { BarcodeModal } from "../common/BarcodeModal"
 import Swal from "sweetalert2"
 import { ButtonLoader } from "../common/Skeleton"
+import { AdminCatalogSetup } from "./AdminCatalogSetup"
+
+// The four shop categories a shop picks when its account is made; each has its own product catalog (the tables shops
+// add products from). "custom": the items shop owners made themselves (menu_items).
+const CATALOG_TABS = [
+  { id: "small_business", label: "Cafe, Tea & Snacks", icon: "☕" },
+  { id: "kirana_grocery", label: "Kirana / Grocery", icon: "🛒" },
+  { id: "clothing_garments", label: "Cloth & Garments", icon: "👗" },
+  { id: "hotel_food", label: "Hotel / Restaurant", icon: "🍽️" },
+  { id: "custom", label: "Shop-made items", icon: "🧾" }
+]
+
+// the categories offered for a new product in each catalog (any category already used there is offered too)
+const CATEGORY_PRESETS = {
+  small_business: ["Tea & Coffee", "Snacks", "Beverages", "South Indian", "Street Food", "Sweets & Desserts", "General"],
+  clothing_garments: ["Men", "Women", "Kids", "Ethnic Wear", "Western Wear", "Innerwear", "Accessories", "General"],
+  hotel_food: ["Starters & Appetizers", "Main Course & Thalis", "Breads & Rice", "Breakfast & Snacks", "Desserts", "Beverages", "General"]
+}
 
 const DEFAULT_CATEGORIES = [
   "Atta & Flour",
@@ -52,6 +70,11 @@ export function AdminMenuManagement({ getAdminHeaders }) {
   const [searchQuery, setSearchQuery] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all") // "all" | "active" | "inactive"
+  // which catalog is open: one of the four shop categories (what shops add products from), or "custom"
+  const [catalogType, setCatalogType] = useState("small_business")
+  const [adminView, setAdminView] = useState("catalog") // "catalog" | "setup" (AdminCatalogSetup)
+  const [typeCounts, setTypeCounts] = useState({})
+  const apiBase = catalogType === "custom" ? "/admin/menu" : `/admin/catalog/${catalogType}`
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1)
@@ -127,16 +150,31 @@ export function AdminMenuManagement({ getAdminHeaders }) {
     if (itemFileInputRef.current) itemFileInputRef.current.value = ""
   }
 
-  const loadMasterMenu = async () => {
-    setLoading(true)
+  const loadCounts = async () => {
     try {
       const headers = getAdminHeaders ? getAdminHeaders() : {}
-      const res = await call("/admin/menu?limit=200", { headers })
-      if (res && Array.isArray(res.items)) {
-        setMenuItems(res.items)
-      } else if (Array.isArray(res)) {
-        setMenuItems(res)
+      const [counts, custom] = await Promise.all([
+        call("/admin/catalog/counts", { headers, noCache: true }),
+        call("/admin/menu?limit=1", { headers, noCache: true }).catch(() => null)
+      ])
+      setTypeCounts({ ...(counts || {}), custom: Number(custom?.total || 0) })
+    } catch (_) { /* the tabs show no numbers */ }
+  }
+
+  const loadMasterMenu = async (type = catalogType) => {
+    setLoading(true)
+    const base = type === "custom" ? "/admin/menu" : `/admin/catalog/${type}`
+    try {
+      const headers = getAdminHeaders ? getAdminHeaders() : {}
+      // every page (the list is searched and filtered here)
+      let all = []
+      for (let page = 1; page <= 50; page++) {
+        const res = await call(`${base}?limit=200&page=${page}`, { headers, noCache: true })
+        if (Array.isArray(res)) { all = res; break }
+        all = all.concat(Array.isArray(res?.items) ? res.items : [])
+        if (!res || page >= (Number(res.totalPages) || 1)) break
       }
+      if (type === catalogTypeRef.current) setMenuItems(all)
     } catch (err) {
       console.error("Failed to load admin menu items:", err)
       Swal.fire("Error", err.detail || err.message || "Failed to load master menu catalog", "error")
@@ -145,18 +183,32 @@ export function AdminMenuManagement({ getAdminHeaders }) {
     }
   }
 
+  const catalogTypeRef = useRef(catalogType)
   useEffect(() => {
-    loadMasterMenu()
-  }, [])
+    catalogTypeRef.current = catalogType
+    setMenuItems([])
+    setSearchQuery("")
+    setCategoryFilter("all")
+    setStatusFilter("all")
+    setCurrentPage(1)
+    loadMasterMenu(catalogType)
+  }, [catalogType]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadCounts() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Categories list
+  const presetCategories = CATEGORY_PRESETS[catalogType] || DEFAULT_CATEGORIES
   const allCategories = useMemo(() => {
-    const set = new Set(DEFAULT_CATEGORIES)
+    const set = new Set(presetCategories)
     menuItems.forEach((m) => {
       if (m.category) set.add(m.category)
     })
     return ["all", ...Array.from(set)]
-  }, [menuItems])
+  }, [menuItems, presetCategories])
+  // the form offers the catalog's categories, and always the one the item being edited has
+  const formCategories = useMemo(() => {
+    const list = allCategories.filter((c) => c !== "all")
+    return formCategory && !list.includes(formCategory) ? [formCategory, ...list] : list
+  }, [allCategories, formCategory])
 
   // Filtered master items
   const filteredItems = useMemo(() => {
@@ -193,7 +245,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
   const handleOpenCreateModal = () => {
     setEditingItem(null)
     setFormName("")
-    setFormCategory("Beverages")
+    setFormCategory(presetCategories[0] || "General")
     setFormPrice("")
     setFormImageUrl("")
     setUploadedImageDataUrl("")
@@ -270,7 +322,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
     try {
       if (editingItem) {
         // Update
-        const res = await call(`/admin/menu/${editingItem.id}`, {
+        const res = await call(`${apiBase}/${editingItem.id}`, {
           method: "PUT",
           headers,
           body: JSON.stringify(payload)
@@ -287,7 +339,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
         })
       } else {
         // Create
-        const res = await call("/admin/menu", {
+        const res = await call(apiBase, {
           method: "POST",
           headers,
           body: JSON.stringify(payload)
@@ -295,6 +347,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
 
         const created = res.item || res
         setMenuItems((prev) => [created, ...prev])
+        loadCounts()
         Swal.fire({
           title: "Created!",
           text: `Master item "${cleanName}" added to catalog.`,
@@ -324,7 +377,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
     )
 
     try {
-      await call(`/admin/menu/${item.id}/status`, {
+      await call(`${apiBase}/${item.id}/status`, {
         method: "PUT",
         headers,
         body: JSON.stringify({ is_available: newStatus })
@@ -355,13 +408,14 @@ export function AdminMenuManagement({ getAdminHeaders }) {
 
     const headers = getAdminHeaders ? getAdminHeaders() : {}
     try {
-      const res = await call(`/admin/menu/${item.id}`, {
+      const res = await call(`${apiBase}/${item.id}`, {
         method: "DELETE",
         headers
       })
 
       // deleted either way: it leaves the catalog (shops that had already added it keep it on their past bills)
       setMenuItems((prev) => prev.filter((it) => it.id !== item.id))
+      loadCounts()
       Swal.fire({
         title: "Deleted!",
         text: res?.softDeleted
@@ -376,8 +430,34 @@ export function AdminMenuManagement({ getAdminHeaders }) {
     }
   }
 
+  // switch between the product lists below and the shop types setup (main categories, shop types, groups)
+  const viewSwitch = (
+    <div style={{ display: "inline-flex", background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: "10px", padding: "3px", marginBottom: "1rem" }}>
+      {[["catalog", "Product catalogs"], ["setup", "Shop types & groups"]].map(([id, text]) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => setAdminView(id)}
+          style={{ border: "none", borderRadius: "8px", padding: "0.45rem 0.9rem", fontWeight: 700, fontSize: "0.84rem", cursor: "pointer", background: adminView === id ? "#0284c7" : "transparent", color: adminView === id ? "#fff" : "#0369a1" }}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (adminView === "setup") {
+    return (
+      <div className="admin-section fade-in">
+        {viewSwitch}
+        <AdminCatalogSetup />
+      </div>
+    )
+  }
+
   return (
     <div className="admin-section fade-in">
+      {viewSwitch}
       {/* Top Banner / Actions Bar */}
       <div
         style={{
@@ -394,14 +474,16 @@ export function AdminMenuManagement({ getAdminHeaders }) {
             Master Menu Catalog
           </h3>
           <p style={{ fontSize: "0.85rem", color: "#74788A", margin: "0.2rem 0 0 0" }}>
-            Total {menuItems.length} master items available for shop users to add to their personal menus.
+            {catalogType === "custom"
+              ? `${menuItems.length} items that shop owners made themselves.`
+              : `${menuItems.length} products that ${CATALOG_TABS.find((c) => c.id === catalogType)?.label} shops can add to their menus.`}
           </p>
         </div>
 
         <div style={{ display: "flex", gap: "0.65rem", alignItems: "center" }}>
           <button
             className="admin-refresh-btn"
-            onClick={loadMasterMenu}
+            onClick={() => { loadMasterMenu(); loadCounts() }}
             disabled={loading}
             style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
           >
@@ -427,6 +509,24 @@ export function AdminMenuManagement({ getAdminHeaders }) {
             <Plus size={16} /> Add Menu Item
           </button>
         </div>
+      </div>
+
+      {/* The four shop categories (picked when a shop's account is made), each with its own product catalog */}
+      <div className="admin-catalog-tabs" role="tablist" aria-label="Shop category">
+        {CATALOG_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={catalogType === tab.id}
+            className={`admin-catalog-tab ${catalogType === tab.id ? "active" : ""} ${tab.id === "custom" ? "custom" : ""}`}
+            onClick={() => setCatalogType(tab.id)}
+          >
+            <span className="admin-catalog-tab-icon" aria-hidden="true">{tab.icon}</span>
+            <span className="admin-catalog-tab-label">{tab.label}</span>
+            <span className="admin-catalog-tab-count">{typeCounts[tab.id] ?? "–"}</span>
+          </button>
+        ))}
       </div>
 
       {/* Filter / Search Bar */}
@@ -834,7 +934,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
                         boxSizing: "border-box"
                       }}
                     >
-                      {DEFAULT_CATEGORIES.map((c) => (
+                      {formCategories.map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>
