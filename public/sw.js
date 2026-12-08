@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Never cache API or Supabase requests - always fetch live from network
-  if (url.pathname.startsWith('/api') || url.hostname.includes('supabase') || url.hostname.includes('slipzo-api')) {
+  if (url.pathname.startsWith('/api') || url.hostname.includes('supabase') || url.hostname.includes('slipzo-api') || url.hostname.includes('billqt-api')) {
     return;
   }
 
