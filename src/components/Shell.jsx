@@ -44,8 +44,8 @@ import { PRICING_ENABLED } from "../lib/features"
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
 const signOutIcon = (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`
 
-const confirmSignOut = (t, user) => {
-  const who = user?.name || (user?.phone ? `+91 ${user.phone}` : user?.email) || ""
+const confirmSignOut = (t, user, name) => {
+  const who = name || user?.name || (user?.phone ? `+91 ${user.phone}` : user?.email) || ""
   const chip = who
     ? `<div class="slipzen-confirm-user"><span class="slipzen-confirm-user-avatar">${escapeHtml(String(who).trim().charAt(0))}</span><span class="slipzen-confirm-user-name">${escapeHtml(who)}</span></div>`
     : ""
@@ -84,7 +84,10 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
   const [logoFailed, setLogoFailed] = useState(false)
   const shopLogo = !logoFailed && shop?.logo_url ? shop.logo_url : ""
   useEffect(() => { setLogoFailed(false) }, [shop?.logo_url])
-  const profileInitial = (user?.name || "S").trim().charAt(0).toUpperCase()
+  // The owner is shown by the shop's name (changed in Shop profile, so it updates everywhere at once); a worker by their own
+  // name, with "Staff at <shop>" under it
+  const displayName = (user?.staff_of ? "" : String(shop?.name || "").trim()) || user?.name || ""
+  const profileInitial = (displayName || "S").trim().charAt(0).toUpperCase()
   const isHotel = isHotelRestaurant(shop)
   const isMenu = isMenuCategory(shop)
 
@@ -565,11 +568,11 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
                 boxShadow: '0 2px 6px rgba(2, 132, 199, 0.22)',
                 flexShrink: 0,
               }}>
-                {(user?.name || "S")[0].toUpperCase()}
+                {profileInitial}
               </div>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <b style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {user?.name || t("shell.user", "User")}
+                  {displayName || t("shell.user", "User")}
                 </b>
                 <small style={{ fontSize: '0.68rem', color: '#64748b', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '1px' }}>
                   {user?.staff_of ? `${t("profile.staffOf", "Staff at")} ${user.staff_of.shop_name}` : (user?.email || (user?.phone ? `+91 ${user.phone}` : ""))}
@@ -621,7 +624,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             className="logout side-logout-btn"
             onClick={async (e) => {
               e.preventDefault()
-              const answer = await confirmSignOut(t, user)
+              const answer = await confirmSignOut(t, user, displayName)
               if (!answer.isConfirmed) return
               setIsOpen(false)
               if (onLogout) onLogout()
@@ -666,7 +669,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             title={t("shell.ariaDashboard", "Billqt Dashboard")}
             style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
           >
-            <img src="/logo.png" alt="Billqt" className="shell-header-logo" style={{ height: '36px', width: 'auto', objectFit: 'contain', objectPosition: 'left center' }} />
+            <img src="/logo.png" alt="Billqt" className="shell-header-logo" style={{ height: '36px', width: 'auto', objectFit: 'contain', objectPosition: 'left center', marginLeft: '-5px' }} />
           </div>
 
           <nav className="shell-desktop-nav" aria-label={t("shell.mainNav", "Main pages")}>
@@ -720,7 +723,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
                 <span className={`shell-profile-avatar ${shopLogo ? "has-logo" : ""}`}>
                   {shopLogo ? <img src={shopLogo} alt="" onError={() => setLogoFailed(true)} /> : profileInitial}
                 </span>
-                <span className="shell-profile-name">{user?.name || t("shell.account", "Account")}</span>
+                <span className="shell-profile-name">{displayName || t("shell.account", "Account")}</span>
                 <ChevronDown size={15} className="shell-profile-chevron" />
               </button>
 
@@ -731,7 +734,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
                       {shopLogo ? <img src={shopLogo} alt="" onError={() => setLogoFailed(true)} /> : profileInitial}
                     </span>
                     <div className="shell-profile-who">
-                      <b>{user?.name || t("shell.user", "User")}</b>
+                      <b>{displayName || t("shell.user", "User")}</b>
                       <small>{user?.staff_of ? `${t("profile.staffOf", "Staff at")} ${user.staff_of.shop_name}` : (user?.email || (user?.phone ? `+91 ${user.phone}` : ""))}</small>
                     </div>
                   </div>
@@ -792,7 +795,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
                     className="shell-profile-logout"
                     onClick={async () => {
                       setProfileOpen(false)
-                      const answer = await confirmSignOut(t, user)
+                      const answer = await confirmSignOut(t, user, displayName)
                       if (!answer.isConfirmed) return
                       if (onLogout) onLogout()
                     }}
