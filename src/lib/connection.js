@@ -30,26 +30,74 @@ export function markOnline() {
   announce()
 }
 
-/** a request could not reach the server (no network) */
-export function markOffline() {
+// The Android app (same test as isNativeApp in utils.js; not imported from there to avoid an import loop)
+const inNativeApp = () => typeof window !== "undefined" && (
+  Boolean(window.Capacitor?.isNativePlatform?.()) ||
+  window.location.protocol === "capacitor:" ||
+  (window.location.protocol === "http:" && window.location.hostname === "localhost" && !window.location.port)
+)
+
+// Website only: can this device reach the site it was opened from? That address is never blocked by CORS or the
+// Content-Security-Policy, so it tells "no internet" apart from "the API refused or blocked this site". The ?t=
+// query makes the service worker (sw.js) leave it to the network.
+async function siteReachable() {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null
+  const timer = setTimeout(() => controller?.abort(), 6000)
+  try {
+    await fetch(`/manifest.json?t=${Date.now()}`, { method: "HEAD", cache: "no-store", signal: controller?.signal })
+    return true
+  } catch (_) {
+    return false
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function goOffline() {
   if (!online) return
   online = false
   announce()
   startProbing()
 }
 
+let verifying = null
+/**
+ * A request got no answer. In the app that means no connection. On the website it may also be the browser blocking the
+ * API (CORS, Content-Security-Policy) or the API being down while the internet works: then the person is not told they
+ * are offline (they would stay "offline" for good, as the health check is blocked the same way); the request fails
+ * with its own error instead.
+ */
+export function markOffline() {
+  if (!online) return
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return goOffline()
+  if (inNativeApp()) return goOffline()
+  if (verifying) return
+  verifying = siteReachable()
+    .then((ok) => {
+      if (ok) console.warn("The API could not be reached but the internet works: check the API address, its CORS list (FRONTEND_URL) and the Content-Security-Policy connect-src.")
+      else goOffline()
+    })
+    .finally(() => { verifying = null })
+}
+
 export function setConnectionProbe(fn) { probeFn = fn }
 
 /** ask the server now whether it can be reached (true / false) */
 export async function checkConnection() {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) { markOffline(); return false }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) { goOffline(); return false }
+  // website: online means the internet works (a blocked or failing API shows its own errors, not "offline")
+  if (!inNativeApp()) {
+    if (await siteReachable()) { markOnline(); return true }
+    goOffline()
+    return false
+  }
   if (!probeFn) return online
   try {
     await probeFn()
     markOnline()
     return true
   } catch (_) {
-    markOffline()
+    goOffline()
     return false
   }
 }

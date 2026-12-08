@@ -457,6 +457,7 @@ const performFetch = async (cleanPath, options = {}) => {
   const controller = new AbortController()
   const timeoutMs = options.timeout || 30000
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+  let answered = false // a TypeError after the server answered is a bug in reading the answer, not a lost connection
 
   try {
     const response = await fetch(url, {
@@ -470,6 +471,7 @@ const performFetch = async (cleanPath, options = {}) => {
     })
 
     markOnline() // the server answered
+    answered = true
 
     // Check if server returned HTML (e.g. Vercel SPA index.html fallback) instead of JSON
     const contentType = response.headers.get("content-type") || ""
@@ -574,7 +576,7 @@ const performFetch = async (cleanPath, options = {}) => {
       throw timeoutError
     }
     // no answer at all (Chrome: "Failed to fetch", Safari: "Load failed", Firefox: "NetworkError ..."): offline
-    if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+    if (!answered && (err.name === 'TypeError' || err.message === 'Failed to fetch')) {
       console.warn(`Failed to connect to backend server (${API}).`)
       markOffline()
       const networkError = new Error(networkErrorMessage())
