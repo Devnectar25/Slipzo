@@ -61,7 +61,7 @@ if (isNativeApp) {
     // use configured rawApi
   } else {
     // Default to the live Vercel production backend API connected to Supabase PostgreSQL database
-    rawApi = 'https://slipzo-api.vercel.app/api'
+    rawApi = 'https://billqt-api.vercel.app/api'
   }
 } else if (isLocalhost) {
   // Running in local browser (localhost:3000) - use Vite proxy /api to communicate with backend on port 8000
