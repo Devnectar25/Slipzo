@@ -1,4 +1,4 @@
-import { Utensils, ShoppingBag } from "lucide-react"
+import { ShoppingBag } from "lucide-react"
 import { money, saneAmount, getTableDisplayName } from "../../lib/utils"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../../lib/translator"
@@ -37,31 +37,32 @@ export function TableCard({ table, onSelectTable }) {
 
   const name = getTableDisplayName(table, t, formatNum)
 
-  // A compact tile (the whole tile opens the table): free tables are plain, occupied ones are blue with the bill amount
+  // Floor-plan view: the table seen from above with its chairs. Every table is round.
+  // A free table is white with a green edge; an occupied one is blue with the bill amount on it.
   return (
     <button
       type="button"
-      className={`tbl-tile ${isOccupied ? "busy" : "free"}`}
+      className={`fp-table ${isOccupied ? "busy" : "free"} round`}
       onClick={() => onSelectTable(table)}
       data-testid={`table-card-${table.table_number}`}
       title={isOccupied ? t("tables.viewOrder", "View Bill") : t("tables.openTable", "Open Table")}
     >
-      <span className="tbl-tile-head">
-        <Utensils size={15} aria-hidden="true" />
-        <span className="tbl-tile-name">{name}</span>
+      <span className="fp-seat-area" aria-hidden="true">
+        <i className="fp-chair top" />
+        <i className="fp-chair bottom" />
+        <i className="fp-chair left" />
+        <i className="fp-chair right" />
       </span>
-      {isOccupied ? (
-        <>
-          <span className="tbl-tile-amount">{money(totalAmount)}</span>
-          <span className="tbl-tile-meta">
-            <ShoppingBag size={12} aria-hidden="true" />
-            {formatNum(itemsCount)} {itemsCount === 1 ? t("history.item", "item") : t("history.items", "items")}
-          </span>
-        </>
-      ) : (
-        <span className="tbl-tile-meta">
-          <i className="tbl-tile-dot" aria-hidden="true" />
-          {t("tables.available", "Available")}
+      <span className="fp-top">
+        <span className="fp-name">{name}</span>
+        {isOccupied
+          ? <span className="fp-amount">{money(totalAmount)}</span>
+          : <span className="fp-free"><i className="fp-dot" aria-hidden="true" />{t("tables.available", "Available")}</span>}
+      </span>
+      {isOccupied && (
+        <span className="fp-meta">
+          <ShoppingBag size={12} aria-hidden="true" />
+          {formatNum(itemsCount)} {itemsCount === 1 ? t("history.item", "item") : t("history.items", "items")}
         </span>
       )}
     </button>

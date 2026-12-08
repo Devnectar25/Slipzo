@@ -1,3 +1,5 @@
+import { groupsOf, localName } from "./shopTypeRegistry"
+
 // Product filter groups: every shop type has 4-5 groups, and every product (catalog or the shop's own) falls into
 // exactly one of them. The chips on the Menu page, New Bill, table billing and the first-time setup use these
 // instead of the many raw categories.
@@ -75,6 +77,42 @@ export function shopKindOf(businessType) {
   return "cafe"
 }
 
+// Dynamic catalog: the admin's groups for this shop type (lib/shopTypeRegistry.js), in the same shape as GROUPS.
+// Without them (catalog off, or not loaded yet) the built-in lists above are used.
+const appLang = () => {
+  try { return (localStorage.getItem("slipzo_language") || localStorage.getItem("i18nextLng") || "en").slice(0, 2).toLowerCase() } catch (_) { return "en" }
+}
+const dynamicCache = new WeakMap()
+function dynamicGroups(businessType) {
+  const list = groupsOf(businessType)
+  if (!list) return null
+  const lang = appLang()
+  let byLang = dynamicCache.get(list)
+  if (!byLang) { byLang = {}; dynamicCache.set(list, byLang) }
+  if (!byLang[lang]) {
+    const shaped = list.map((g) => ({
+      id: g.code,
+      label: localName(g, lang) || g.name,
+      icon: g.icon || "🏷️",
+      words: Array.isArray(g.keywords) ? g.keywords : [],
+      match_order: Number(g.match_order) || 0,
+      sort_order: Number(g.sort_order) || 0,
+      is_fallback: Boolean(g.is_fallback),
+      dynamic: true
+    }))
+    const matching = [...shaped].sort((a, b) => a.match_order - b.match_order)
+    // the catch-all group goes last, so "matches nothing" lands there
+    const fallback = matching.find((g) => g.is_fallback)
+    byLang[lang] = {
+      matching: fallback ? [...matching.filter((g) => g !== fallback), fallback] : matching,
+      display: [...shaped].sort((a, b) => a.sort_order - b.sort_order)
+    }
+  }
+  return byLang[lang]
+}
+// groups in matching order (the last one is the fallback)
+const matchingGroups = (businessType) => dynamicGroups(businessType)?.matching || GROUPS[shopKindOf(businessType)]
+
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 // whole word or word start, so "snack" matches "Snacks" but "men" does not match "women"
 const matcherCache = new Map()
@@ -113,9 +151,11 @@ const ownGroupId = (category) => `own:${category.toLowerCase()}`
 
 // The group a product belongs to: one of the shop type's groups, or the owner's own category ("own:...")
 export function productGroupOf(item, businessType) {
-  const groups = GROUPS[shopKindOf(businessType)]
+  const groups = matchingGroups(businessType)
   const own = ownCategoryOf(item, groups)
   if (own) return ownGroupId(own)
+  // a catalog product the admin put in a group (dynamic catalog answers carry it)
+  if (item?.group?.code && groups.some((g) => g.dynamic && g.id === item.group.code)) return item.group.code
   const category = String(item?.category || "").trim()
   const isVague = !category || VAGUE_CATEGORIES.includes(category.toLowerCase())
   const byCategory = isVague ? null : matchGroup(groups, category)
@@ -125,6 +165,8 @@ export function productGroupOf(item, businessType) {
 
 // All groups of a shop type: [{ id, label, icon }]
 export function productGroupsFor(businessType) {
+  const dyn = dynamicGroups(businessType)
+  if (dyn) return dyn.display.map((g) => ({ id: g.id, label: g.label, icon: g.icon, dynamic: true }))
   const kind = shopKindOf(businessType)
   const byId = Object.fromEntries(GROUPS[kind].map((g) => [g.id, g]))
   return DISPLAY_ORDER[kind].map((id) => ({ id, label: byId[id].label, icon: byId[id].icon }))
@@ -132,7 +174,7 @@ export function productGroupsFor(businessType) {
 
 // Filter chips for a list of products: only the groups that have products in this list, then the owner's own categories
 export function productGroupChips(items, businessType) {
-  const groups = GROUPS[shopKindOf(businessType)]
+  const groups = matchingGroups(businessType)
   const used = new Set()
   const own = new Map()
   ;(items || []).forEach((it) => {
@@ -147,8 +189,11 @@ export function productGroupChips(items, businessType) {
 }
 
 // A chip's text: groups are translated, the owner's own category is shown as it was typed
+// (the admin's groups come already in the app's language)
 export const productGroupLabel = (t, businessType, group) =>
-  group.own ? group.label : t(productGroupLabelKey(businessType, group.id), group.label)
+  group.own || group.dynamic ? group.label : t(productGroupLabelKey(businessType, group.id), group.label)
 
 // The translation key of a group's label
-export const productGroupLabelKey = (businessType, groupId) => `productGroups.${shopKindOf(businessType)}.${groupId}`
+// (an admin's group has no key: its label, already translated, is the fallback text)
+export const productGroupLabelKey = (businessType, groupId) =>
+  dynamicGroups(businessType) ? `productGroups.dynamic.${groupId}` : `productGroups.${shopKindOf(businessType)}.${groupId}`

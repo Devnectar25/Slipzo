@@ -72,7 +72,7 @@ export function UpiPayCard({ upiId, payeeName, amount, note, onAddUpiId }) {
     <>
       <div className="upi-pay-card" data-testid="upi-pay-card">
         <button type="button" className="upi-pay-qr-btn" onClick={() => setBig(true)} title={t("upi.showCustomer", "Show to customer")}>
-          <UpiQrImage upiId={upiId} payeeName={payeeName} amount={amt} note={note} size={112} />
+          <UpiQrImage upiId={upiId} payeeName={payeeName} amount={amt} note={note} size={102} />
         </button>
         <div className="upi-pay-info">
           <span className="upi-pay-label">{t("upi.scanToPay", "Scan to pay")}</span>

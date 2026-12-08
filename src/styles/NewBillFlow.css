@@ -388,7 +388,7 @@
 @media (min-width: 1024px) {
   .nb-desktop-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
     gap: 1.35rem;
     align-items: start;
   }
@@ -755,7 +755,7 @@
   background: #ffffff;
   border: 1px solid #bae6fd;
   border-radius: 16px;
-  padding: 1.35rem;
+  padding: calc(1.35rem - 10px); /* compact: 10px less than before */
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
@@ -2806,4 +2806,354 @@
   .nbd-capture-shield {
     display: none !important;
   }
+}
+
+/* ---------- Payment "Khata Book": the customer whose khata the bill goes on ---------- */
+.nb-khata {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1.5px solid #fde68a;
+  background: #fffbeb;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.nb-khata-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #92400e;
+}
+.nb-khata-new {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+.nb-khata-new .nb-discount-input { height: 38px; padding: 0 0.65rem; }
+.nb-khata-actions { display: flex; gap: 0.35rem; }
+.nb-khata-add {
+  height: 38px;
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 8px;
+  background: #d97706;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nb-khata-add:disabled { opacity: 0.6; cursor: default; }
+.nb-khata-cancel {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1.5px solid #D9DDE4;
+  background: #fff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.nb-khata-error { font-size: 0.78rem; color: #b91c1c; font-weight: 600; }
+.nb-khata-balance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: #78350f;
+}
+.nb-khata-balance b { color: #0f172a; }
+.nb-khata-balance .nb-khata-after { color: #b45309; }
+@media (max-width: 600px) {
+  .nb-khata-new { grid-template-columns: 1fr; }
+}
+
+/* searchable customer list */
+.nb-khata-search-wrap { display: flex; flex-direction: column; gap: 0.4rem; }
+.nb-khata-search {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 38px;
+  padding: 0 0.6rem;
+  border: 1.5px solid #D9DDE4;
+  border-radius: 8px;
+  background: #fff;
+  color: #64748b;
+}
+.nb-khata-search:focus-within { border-color: #d97706; }
+.nb-khata-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #0C1F41;
+}
+.nb-khata-clear {
+  border: none;
+  background: #f1f5f9;
+  color: #475569;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.nb-khata-list {
+  max-height: 196px;
+  overflow-y: auto;
+  border: 1px solid #f3e1a6;
+  border-radius: 8px;
+  background: #fff;
+}
+.nb-khata-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.6rem;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.84rem;
+  color: #0f172a;
+}
+.nb-khata-option:last-child { border-bottom: none; }
+.nb-khata-option:hover, .nb-khata-option.active { background: #fffbeb; }
+.nb-khata-option-new { color: #b45309; font-weight: 700; }
+.nb-khata-avatar {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 800;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.nb-khata-picked-name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.nb-khata-picked-name b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-khata-picked-name small { color: #64748b; font-size: 0.74rem; }
+.nb-khata-due { font-size: 0.76rem; font-weight: 700; color: #0284c7; white-space: nowrap; }
+.nb-khata-empty { padding: 0.55rem 0.65rem; font-size: 0.8rem; color: #64748b; }
+.nb-khata-picked {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border: 1.5px solid #fcd34d;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.86rem;
+}
+.nb-khata-change {
+  border: 1.5px solid #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+  font-weight: 700;
+  font-size: 0.76rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* search results float over the bill summary instead of pushing it down */
+.nb-khata-search-wrap { position: relative; }
+.nb-khata-popup {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+.nb-khata-add-link {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  padding: 0.1rem 0;
+  color: #b45309;
+  font-weight: 700;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+}
+
+/* ============ New Bill: product group filter as a column on the left of the items ============ */
+.nb-menu-main { min-width: 0; }
+@media (min-width: 900px) {
+  .nb-menu-body.has-groups {
+    display: grid;
+    grid-template-columns: 172px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .nb-group-chips.nb-group-side {
+    position: sticky;
+    top: 96px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    max-height: calc(100vh - 120px);
+    padding: 8px;
+    margin: 0;
+    border: 1px solid #e0f2fe;
+    border-radius: 12px;
+    background: #f8fbff;
+  }
+  .nb-group-chips.nb-group-side::after { display: none; }
+  .nb-group-side .nb-group-chip {
+    justify-content: flex-start;
+    width: 100%;
+    border-radius: 10px;
+    padding: 9px 12px;
+    border-color: transparent;
+    background: transparent;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.25;
+  }
+  .nb-group-side .nb-group-chip:hover { background: #e0f2fe; }
+  .nb-group-side .nb-group-chip.active {
+    background: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+  }
+}
+
+/* New Bill on a wide screen: a slimmer filter column and 4 products in a line */
+@media (min-width: 900px) {
+  .nb-menu-body.has-groups {
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .nb-group-chips.nb-group-side {
+    padding: 6px;
+    gap: 4px;
+  }
+  .nb-group-side .nb-group-chip {
+    padding: 7px 9px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+}
+@media (min-width: 1024px) {
+  .nb-menu-main .nb-menu-items-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .nb-menu-main .nb-menu-items-list .nb-item-card .nb-add-btn {
+    padding: 0 6px;
+    font-size: 0.8rem;
+  }
+  .nb-menu-main .nb-menu-items-list .nb-item-card .nb-item-name {
+    font-size: 0.84rem;
+  }
+}
+
+/* the narrower bill summary on wide screens: "₹ / %" on the discount switch so "Discount" is not cut off */
+@media (min-width: 1024px) {
+  .nb-right-col .nb-toggle-full { display: none; }
+  .nb-right-col .nb-toggle-short { display: inline; }
+}
+
+/* product photos fill the whole picture area (no white space at the sides), like the Menu page */
+.nb-menu-items-list .nb-item-card .nb-item-thumb {
+  object-fit: cover !important;
+  padding: 0 !important;
+}
+
+/* ============ Adding a product: "+1" floats up from the button, the box rings once ============ */
+.nb-plus-one {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.3;
+  box-shadow: 0 4px 10px rgba(22, 163, 74, 0.3);
+  animation: nbPlusOne 0.65s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes nbPlusOne {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.7); }
+  25% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, -28px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -36px) scale(0.95); }
+}
+.nb-menu-items-list .nb-item-card.nb-added-ring {
+  animation: nbAddedRing 0.55s ease-out;
+}
+@keyframes nbAddedRing {
+  0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.45); }
+  100% { box-shadow: 0 0 0 10px rgba(2, 132, 199, 0); }
+}
+/* a new line eases in */
+.nb-sum-row {
+  position: relative;
+  animation: nbRowIn 0.36s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.nb-sum-row > * { position: relative; z-index: 1; }
+@keyframes nbRowIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+/* the line that changed glows softly for a moment */
+.nb-sum-flash {
+  position: absolute !important;
+  inset: 1px -6px;
+  z-index: 0 !important;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e0f2fe, #f0f9ff);
+  animation: nbRowFlash 0.9s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes nbRowFlash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* the "n items" count pops as the product lands */
+.nb-count-pop {
+  display: inline-block;
+  animation: nbCountPop 0.35s ease-out;
+}
+@keyframes nbCountPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.18); background: #0284c7; color: #ffffff; }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-sum-row,
+  .nb-sum-flash,
+  .nb-count-pop,
+  .nb-plus-one,
+  .nb-menu-items-list .nb-item-card.nb-added-ring { animation: none; }
 }

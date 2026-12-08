@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react"
 import { getCachedData } from "../lib/utils"
+import { featuresFor } from "../lib/shopTypeRegistry"
 
 // Cafe / tea / small business and hotel / restaurant shops bill by name, not by scanning,
 // so every barcode option (scan button, barcode fields, labels) is hidden for them.
 // Kirana / grocery and cloth shops keep all barcode features.
 export function shopUsesBarcode(shopOrCategory) {
+  // dynamic catalog: shops that keep stock scan barcodes (lib/shopTypeRegistry.js)
+  const features = featuresFor(shopOrCategory || getCachedData("/shop"))
+  if (features) return Boolean(features.inventory)
   const raw = typeof shopOrCategory === "string"
     ? shopOrCategory
     : (shopOrCategory && (shopOrCategory.business_type || shopOrCategory.category)) || ""

@@ -3854,3 +3854,52 @@ body:has(.add-menu-modal-backdrop) .shell-main {
   object-fit: contain !important;
   background: #ffffff;
 }
+
+/* My Menu: shorter boxes (wide picture, tighter lines, slimmer Edit / Delete) */
+.menu-cards-grid.compact-boxes .user-menu-card .menu-action-btn {
+  height: 34px;
+  min-height: 34px !important;
+}
+.menu-cards-grid.compact-boxes .user-menu-card .menu-card-selling-price {
+  font-size: 1.05rem;
+}
+
+/* My Menu: the photo fills the whole picture area (no white space at the sides) */
+.menu-cards-grid .user-menu-card .menu-card-image {
+  object-fit: cover !important;
+  padding: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+/* Add Menu (the ready-made catalog): photos fill the whole picture area too */
+.menu-cards-grid .catalog-item-card .menu-card-image {
+  object-fit: cover !important;
+  padding: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+/* Dynamic catalog: "<Shop type> products" then "More for <category> shops", across the whole grid row */
+.catalog-section-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.35rem 0 -0.15rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #0369a1;
+}
+.catalog-section-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #bae6fd;
+}

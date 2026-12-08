@@ -46,6 +46,7 @@ import { BUILTIN_TEMPLATES } from "./Templates"
 import { RealisticReceiptView } from "./RealisticReceiptView"
 import { VoiceInputButton } from "./common/VoiceInputButton"
 import { BUSINESS_CATEGORIES, getBusinessCategories } from "./common/ChangeCategoryModal"
+import { useShopTypes } from "../lib/shopTypes"
 import { ManageTablesModal } from "./tables/ManageTablesModal"
 import { SelectMenu } from "./common/SelectMenu"
 import { Skeleton, ButtonLoader } from "./common/Skeleton"
@@ -207,10 +208,11 @@ export function Shop({ user, setView } = {}) {
     }
   }
 
+  const shopTypes = useShopTypes()
   const currentCategoryObj = useMemo(() => {
-    const list = getBusinessCategories(t)
+    const list = getBusinessCategories(t, shop.business_type)
     return list.find(c => c.id === (shop.business_type || "small_business")) || list[0]
-  }, [shop.business_type, t, i18n?.language])
+  }, [shop.business_type, t, i18n?.language, shopTypes])
 
   const handleLanguageSelect = async (langCode) => {
     await changeAppLanguage(langCode)

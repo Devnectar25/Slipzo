@@ -2,7 +2,8 @@ import { useState, useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { ButtonLoader } from "./common/Skeleton"
 import { ArrowRight, ArrowLeft, Receipt, X, Check, Eye, EyeOff, AlertCircle, CheckCircle2, Phone, Lock, Printer, Store, Mail, ExternalLink, QrCode } from "lucide-react"
-import { call } from "../lib/utils"
+import { call, getAppLanguage } from "../lib/utils"
+import { shopTypeOptions, useShopTypes } from "../lib/shopTypes"
 import { usePageScrollLock } from "../hooks/usePageScrollLock"
 import "../styles/Auth.css"
 import { PASSWORD_RULES, normalizeMobile, sanitizeMobileInput, mobileProblem } from "../lib/authFields"
@@ -98,6 +99,8 @@ function PasswordTrack({ password, t }) {
 
 export function Auth({ onLogin, onCancel, initialRegister = false }) {
   const { t } = useTranslation()
+  useShopTypes() // the admin's shop types (when the API's dynamic catalog is on) replace the built-in four
+  const shopCategories = shopTypeOptions(getAppLanguage()) || SHOP_CATEGORIES.map((c) => ({ ...c, label: t(`auth.cat_${c.id}`, c.label) }))
   const [isRegister, setIsRegister] = useState(initialRegister)
   const [step, setStep] = useState(1) // sign up only: 1 shop details, 2 printer, 3 password
   const EMPTY_FORM = { shopName: "", category: "", phone: "", email: "", acceptPolicies: false, upiId: "", password: "", confirmPassword: "" }
@@ -537,7 +540,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
                 <div className="auth-cats" data-testid="auth-categories">
                   <span className="auth-label-text">{t("auth.shopCategory", "Shop category")} {required}</span>
                   <div className="auth-cat-grid" role="radiogroup" aria-label={t("auth.shopCategory", "Shop category")}>
-                    {SHOP_CATEGORIES.map((cat) => (
+                    {shopCategories.map((cat) => (
                       <button
                         key={cat.id}
                         type="button"
@@ -545,11 +548,11 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
                         aria-checked={form.category === cat.id}
                         data-testid={`auth-cat-${cat.id}`}
                         className={`auth-cat ${form.category === cat.id ? "active" : ""}`}
-                        data-field={cat.id === SHOP_CATEGORIES[0].id ? "category" : undefined}
+                        data-field={cat.id === shopCategories[0].id ? "category" : undefined}
                         onClick={() => { set({ category: cat.id }); setFieldErrors((prev) => ({ ...prev, category: "" })) }}
                       >
-                        <span className="auth-cat-icon">{cat.icon}</span>
-                        <span className="auth-cat-label">{t(`auth.cat_${cat.id}`, cat.label)}</span>
+                        <span className="auth-cat-icon">{cat.image ? <img src={cat.image} alt="" className="auth-cat-img" /> : cat.icon}</span>
+                        <span className="auth-cat-label">{cat.label}</span>
                       </button>
                     ))}
                   </div>

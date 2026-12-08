@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef, lazy, Suspense } from "react"
+import { Fragment, useEffect, useMemo, useState, useRef, lazy, Suspense } from "react"
 import { PRICING_ENABLED } from "../lib/features"
 import { printReceiptElement } from "../lib/printReceipt"
 import { usePrinter } from "../hooks/usePrinter"
@@ -65,7 +65,8 @@ import {
   stockInfo,
   formatQty,
   invalidateApiCache,
-  updateItemStockInStorageAndCache
+  updateItemStockInStorageAndCache,
+  hasKhataBook
 } from "../lib/utils"
 import { StockBadge, StockModal } from "./common/StockModal"
 import { Spinner } from "./common/Skeleton"
@@ -83,6 +84,8 @@ import "../styles/NewBillFlow.css"
 import { LooseQtyModal } from "./common/LooseQtyModal"
 import { shopPaymentModes, shopDefaultPaymentMode, shopSplitPayment, SPLIT_PAYMENT, parseSplitPayment, paymentLabel } from "../lib/paymentModes"
 import { UpiPayCard } from "./common/UpiQr"
+import { KhataPicker } from "./common/KhataPicker"
+import { addedFeedback } from "../lib/addedFeedback"
 import { queueBill, updateQueuedBill, isOfflineBillId, markQueuedBillPrinted, newBillRef, sendOfflineBills } from "../lib/offlineBills"
 import { SplitPaymentEditor, newSplit, splitFromPayment, splitPaymentMode, splitStatus, splitParts } from "./common/SplitPayment"
 import { shopUsesGst, shopShowsGstOnBill, itemGstRate, menuItemRate, gstSummary } from "../lib/gst"
@@ -122,6 +125,9 @@ const readPendingTemplate = () => {
 const clearPendingTemplate = () => {
   try { sessionStorage.removeItem(PENDING_TEMPLATE_KEY) } catch (_) { }
 }
+
+// payment "Khata Book" on the New Bill screen (cafe / tea shops); the bill is saved with payment mode "Credit"
+const KHATA_PAYMENT = "Khata"
 
 export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: initialShop, setShop: parentSetShop }) {
   const { t } = useTranslation()
@@ -274,9 +280,14 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   // payment modes the shop takes (Shop profile); a new bill starts with the shop's default
   const paymentOptions = useMemo(() => shopPaymentModes(shop), [shop?.payment_modes])
   const splitAllowed = shopSplitPayment(shop)
+  // cafe / tea shops: "Khata Book" puts the bill on a regular customer's monthly account (saved as payment "Credit")
+  const khataAllowed = hasKhataBook(shop)
+  const [khataCustomer, setKhataCustomer] = useState(null) // { id, name }
+  const [khataPrevAmount, setKhataPrevAmount] = useState(0) // a bill being edited that is already on the khata
+  const khataLinkedRef = useRef(false) // that bill: changing its payment away from Khata takes it off the khata
   useEffect(() => {
     if (editingBillId) return
-    const allowed = paymentOptions.some((m) => m.id === payment) || (payment === SPLIT_PAYMENT && splitAllowed)
+    const allowed = paymentOptions.some((m) => m.id === payment) || (payment === SPLIT_PAYMENT && splitAllowed) || (payment === KHATA_PAYMENT && khataAllowed)
     if (!allowed || !paymentPickedRef.current) setPayment(shopDefaultPaymentMode(shop))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop?.payment_modes, shop?.default_payment_mode, splitAllowed, editingBillId])
@@ -311,6 +322,18 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
             setSplit(editSplit)
             setPayment(editSplit ? SPLIT_PAYMENT : editBill.payment_mode)
             paymentPickedRef.current = true
+            // a bill that was put on a customer's khata opens with that customer picked
+            if (/^credit$/i.test(String(editBill.payment_mode).trim()) && !isOfflineBillId(editBill.id)) {
+              call(`/khata/bills/${editBill.id}`)
+                .then((res) => {
+                  if (!res?.customer) return
+                  setKhataCustomer({ id: res.customer.id, name: res.customer.name })
+                  setKhataPrevAmount(Number(res.entry?.amount) || 0)
+                  khataLinkedRef.current = true
+                  setPayment(KHATA_PAYMENT)
+                })
+                .catch(() => { })
+            }
           }
           if (editBill.discount_type) setDiscountType(editBill.discount_type)
           if (editBill.discount_value !== undefined) {
@@ -746,6 +769,23 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     setLooseEntry(null)
   }
 
+  // the Bill Summary row that just changed lights up (n restarts the light when the same item is added again)
+  const [flash, setFlash] = useState(null) // { name, n }
+  const summaryCardRef = useRef(null)
+  const [countPop, setCountPop] = useState(0) // the "n items" badge pops each time this goes up
+  const flashRow = (name) => {
+    setFlash((f) => ({ name: String(name || "").trim().toLowerCase(), n: (f?.n || 0) + 1 }))
+    setCountPop((n) => n + 1)
+  }
+  // ADD on a product box: "+1" floats up from the button, the box rings once, the summary row lights up
+  const addFromMenuBox = (menuItem, e) => {
+    const button = e?.currentTarget
+    const added = handleAddItemFromMenu(menuItem)
+    if (!added || isLooseItem(menuItem) || isLooseItem(findMenuItemFor(menuItem))) return
+    addedFeedback(button)
+    flashRow(menuItem.name)
+  }
+
   const handleAddItemFromMenu = (menuItem) => {
     if (!menuItem) return false
 
@@ -829,26 +869,8 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     )
   }
 
-  // Trash button on a bill line: ask first, then take the item off the bill
-  const handleDeleteItem = async (itemIdOrName, displayName) => {
-    if (Swal.isVisible()) return
-    const name = displayName || (typeof itemIdOrName === "string" ? itemIdOrName : "")
-    const confirmResult = await Swal.fire({
-      title: t("bills.removeItemTitle", "Remove this item?"),
-      text: name
-        ? t("bills.removeItemText", "\"{{name}}\" will be removed from this bill.", { name: tDb(name) })
-        : t("bills.removeItemTextGeneric", "This item will be removed from this bill."),
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#64748b",
-      confirmButtonText: t("bills.removeItemYes", "Yes, remove"),
-      cancelButtonText: t("common.cancel", "Cancel"),
-      reverseButtons: true,
-      focusCancel: true
-    })
-    if (!confirmResult.isConfirmed) return
-
+  // Trash button on a bill line: takes the item off the bill straight away (no "are you sure" box)
+  const handleDeleteItem = (itemIdOrName) => {
     const targetName = typeof itemIdOrName === "string" ? itemIdOrName.trim().toLowerCase() : null
     setItems((prev) =>
       prev.filter((it) =>
@@ -1067,7 +1089,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   }, [payment, split])
 
   // what is saved as the bill's payment mode: "Cash", or for a split "Cash 2000 + UPI 3000"
-  const paymentModeValue = payment === SPLIT_PAYMENT ? splitPaymentMode(split) : payment
+  const paymentModeValue = payment === SPLIT_PAYMENT ? splitPaymentMode(split) : payment === KHATA_PAYMENT ? "Credit" : payment
+  // left out (undefined) unless it matters, so editing any other bill never touches a khata
+  const onKhata = payment === KHATA_PAYMENT
+  const khataCustomerId = payment === KHATA_PAYMENT ? (khataCustomer?.id || null) : (khataLinkedRef.current ? null : undefined)
   const upiAmount = payment === "UPI" ? total
     : payment === SPLIT_PAYMENT ? (splitParts(split).find((p) => p.mode === "UPI")?.amount || 0) : 0
   // No internet: the bill is kept on this device and sent when the connection is back (lib/offlineBills.js).
@@ -1108,6 +1133,11 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
   // a split has to add up to the bill before it is saved or printed
   const splitPaymentOk = () => {
+    if (payment === KHATA_PAYMENT) {
+      if (khataCustomer?.id) return true
+      toastError(t("bills.khataPickErr", "Choose the customer whose khata this bill goes on."))
+      return false
+    }
     if (payment !== SPLIT_PAYMENT) return true
     const st = splitStatus(split, total)
     if (st.ok) return true
@@ -1156,6 +1186,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
         tax_amount: 0,
         total: total,
         payment_mode: paymentModeValue,
+        khata_customer_id: khataCustomerId,
         number: customBillNumber || "",
         is_saved: true
       }
@@ -1173,10 +1204,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
           throw needsOnlineToEdit(err)
         }
         bill = { ...(saved || {}), ...(bill || {}), id: existingId }
-        toastSuccess(t("bills.updatedOk", "Bill #{{n}} updated successfully!", { n: bill?.number || customBillNumber }))
+        if (payment !== KHATA_PAYMENT) toastSuccess(t("bills.updatedOk", "Bill #{{n}} updated successfully!", { n: bill?.number || customBillNumber }))
       } else {
         bill = await createOrQueueBill(billData)
-        if (!bill?.offline) toastSuccess(t("bills.savedOk", "Bill #{{n}} saved successfully!", { n: bill?.number || customBillNumber }))
+        if (!bill?.offline && payment !== KHATA_PAYMENT) toastSuccess(t("bills.savedOk", "Bill #{{n}} saved successfully!", { n: bill?.number || customBillNumber }))
       }
 
       setSaved(bill)
@@ -1184,6 +1215,23 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       window.dispatchEvent(new CustomEvent("slipzo_bill_saved", { detail: bill }))
       if (bill?.number) {
         setCustomBillNumber(bill.number)
+      }
+
+      // a bill put on a customer's khata: a short "saved" message, then straight on to a new bill (no done screen)
+      if (payment === KHATA_PAYMENT) {
+        const who = khataCustomer?.name || ""
+        Swal.fire({
+          icon: "success",
+          title: t("bills.khataSavedTitle", "Saved to khata"),
+          text: t("bills.khataSavedText", "{{amount}} added to {{name}}'s khata.", { amount: money(Number(bill?.total) || total), name: who }),
+          timer: 1800,
+          timerProgressBar: true,
+          showConfirmButton: false
+        })
+        setEditingBillId(null)
+        setEditingBillNumber(null)
+        handleCreateNewBill()
+        return
       }
 
       setDoneAction("saved")
@@ -1275,6 +1323,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   // HANDLERS: PRINT AGAIN (FOR ALREADY PRINTED BILLS)
   // ==========================================
   const handlePrintAgain = async (viaOverride) => {
+    if (payment === KHATA_PAYMENT) return // a khata bill is not printed
     if (isSaving) return
     const via = viaOverride || (printerState.mode === "bluetooth" ? "bluetooth" : "browser")
     // Bluetooth, no printer chosen yet: the picker has to open straight from this tap (before anything else waits)
@@ -1339,6 +1388,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   // ==========================================
   const handlePrintBill = async () => {
     if (isSaving) return
+    if (payment === KHATA_PAYMENT) return handleSaveBill() // a khata bill is only saved, not printed
 
     if (!user) {
       requireAuth?.("bills")
@@ -1381,6 +1431,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
         tax_amount: 0,
         total: total,
         payment_mode: paymentModeValue,
+        khata_customer_id: khataCustomerId,
         number: customBillNumber || "",
         // kept as a saved bill until it has really printed (a cancelled print then waits under "Waiting to print")
         is_saved: true
@@ -1491,6 +1542,9 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     setSelectedCategory("all")
     setPayment(shopDefaultPaymentMode(shop))
     setSplit(null)
+    setKhataCustomer(null)
+    setKhataPrevAmount(0)
+    khataLinkedRef.current = false
     paymentPickedRef.current = false
 
     const nextSeq = (shop?.invoice_sequence || 1001) + 1
@@ -1651,7 +1705,9 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     <div className="nbd-meta">
                       {billNo && <span className="nbd-chip">#{billNo}</span>}
                       <span className="nbd-chip" style={{ background: "#f0fdf4", color: "#166534", borderColor: "#bbf7d0" }}>
-                        {t("bills.paidVia", "Paid via {{mode}}", { mode: paymentLabel(paymentModeValue, { tr: tDb }) })}
+                        {payment === KHATA_PAYMENT && khataCustomer
+                          ? t("bills.onKhataOf", "Added to {{name}}'s khata", { name: khataCustomer.name })
+                          : t("bills.paidVia", "Paid via {{mode}}", { mode: paymentLabel(paymentModeValue, { tr: tDb }) })}
                       </span>
                       <span>{t("bills.itemsCount", "{{n}} items", { n: doneItems.length })}</span>
                       <span className="nbd-dot" aria-hidden="true" />
@@ -1700,10 +1756,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                   )}
 
                   <div className="nbd-actions">
-                    {/* which printer: Bluetooth (connect, cutter) or cable */}
-                    <PrinterPanel compact />
+                    {/* which printer: Bluetooth (connect, cutter) or cable (not for a bill put on a khata: it is not printed) */}
+                    {!onKhata && <PrinterPanel compact />}
                     {/* Paper size for the print window (a Bluetooth printer always prints 58 mm) */}
-                    {printerState.mode !== "bluetooth" && (
+                    {!onKhata && printerState.mode !== "bluetooth" && (
                     <div className="nb-paper-size nbd-paper-size" role="radiogroup" aria-label={t("bills.paperSize", "Paper size")}>
                       <span className="nb-paper-size-label"><Printer size={14} /> {t("bills.paperSize", "Paper size")}</span>
                       <div className="nb-paper-size-options">
@@ -1724,9 +1780,11 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                       </div>
                     </div>
                     )}
+                    {!onKhata && (
                     <button type="button" className="nbd-btn primary" onClick={() => handlePrintAgain()} disabled={isSaving} data-testid="bill-done-print">
                       <Printer size={18} /> {busyAction === "print" ? t("bills.printing", "Printing...") : printed ? t("bills.printAgain", "Print again") : t("bills.printReceipt", "Print Receipt")}
                     </button>
+                    )}
                     <div className="nbd-row">
                       <button type="button" className="nbd-btn" onClick={handleCreateNewBill} data-testid="bill-done-new">
                         <Plus size={16} /> {t("bills.createNewBill", "Create New Bill")}
@@ -1738,7 +1796,8 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                   </div>
                 </div>
 
-                {/* 2. Bill Preview Card on Success Page */}
+                {/* 2. Bill Preview Card on Success Page (not for a bill put on a khata: there is no receipt to give) */}
+                {!onKhata && (
                 <div className="nbd-preview-card" style={{ flex: "1 1 380px", maxWidth: "460px", background: "#ffffff", borderRadius: "24px", border: "1px solid #bae6fd", padding: "1.25rem", boxShadow: "0 1px 2px rgba(12, 31, 65, 0.04), 0 16px 40px rgba(12, 31, 65, 0.08)", boxSizing: "border-box" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem", paddingBottom: "0.55rem", borderBottom: "1px solid #f0f9ff" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
@@ -1757,6 +1816,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     <RealisticReceiptView template={templateForPrint} />
                   </div>
                 </div>
+                )}
               </div>
 
               {shielded && (
@@ -1963,10 +2023,11 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                   </span>
                 </div>
 
-                {/* Product group filter chips */}
+                {/* Product group filter: a column on the left of the items (wide screens), chips above them (phones) */}
+                <div className={`nb-menu-body${!loadingMenu && groupChips.length > 1 ? " has-groups" : ""}`}>
                 {!loadingMenu && groupChips.length > 1 && (
                   <div
-                    className="nb-group-chips"
+                    className="nb-group-chips nb-group-side"
                     role="tablist"
                     aria-label={t("productGroups.filter", "Filter products")}
                     onWheel={(e) => {
@@ -1982,7 +2043,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                       className={`nb-group-chip ${selectedCategory === "all" ? "active" : ""}`}
                       onClick={(e) => {
                         setSelectedCategory("all")
-                        e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" })
+                        e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" })
                       }}
                     >
                       {t("productGroups.all", "All")}
@@ -1996,7 +2057,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                         className={`nb-group-chip ${selectedCategory === g.id ? "active" : ""}`}
                         onClick={(e) => {
                           setSelectedCategory(g.id)
-                          e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" })
+                          e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" })
                         }}
                       >
                         <span aria-hidden="true">{g.icon}</span> {t(productGroupLabelKey(shop?.business_type, g.id), g.label)}
@@ -2005,6 +2066,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                   </div>
                 )}
 
+                <div className="nb-menu-main">
                 {loadingMenu ? (
                   <div style={{ textAlign: "center", padding: "3rem 1rem" }}>
                     <Spinner />
@@ -2122,7 +2184,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                                   <button
                                     type="button"
                                     className={`nb-qty-btn ${Number(addedItem.quantity) >= maxQtyFor(menuItem) ? "at-max" : ""}`}
-                                    onClick={() => handleUpdateQuantity(addedItem.id, 1)}
+                                    onClick={(e) => { handleUpdateQuantity(addedItem.id, 1); addedFeedback(e.currentTarget); flashRow(addedItem.name) }}
                                     title={Number(addedItem.quantity) >= maxQtyFor(menuItem) ? t("stock.noMore", "No more in stock") : t("bills.increase", "Increase quantity")}
                                     aria-label={t("bills.increase", "Increase quantity")}
                                   >
@@ -2163,7 +2225,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                                 <button
                                   type="button"
                                   className="nb-add-btn"
-                                  onClick={() => handleAddItemFromMenu(menuItem)}
+                                  onClick={(e) => addFromMenuBox(menuItem, e)}
                                   title={t("bills.addItemToBill", "Add item to current bill")}
                                 >
                                   <Plus size={14} /> {t("bills.add", "Add")}
@@ -2187,12 +2249,14 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     </button>
                   </>
                 )}
+                </div>
+                </div>
               </div>
             </div>
 
             {/* RIGHT COLUMN: Bill Summary */}
             <div className="nb-right-col">
-              <div className="nb-summary-card">
+              <div className="nb-summary-card" ref={summaryCardRef}>
                 {/* Bill Summary Header */}
                 <div className="nb-summary-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: "0.65rem", borderBottom: "1px solid #e2e8f0", marginBottom: "0.65rem" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -2208,7 +2272,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                       </span>
                     </div>
                   </div>
-                  <span style={{ background: "#e0f2fe", color: "#0369a1", fontSize: "0.72rem", fontWeight: 700, padding: "0.2rem 0.55rem", borderRadius: "20px" }}>
+                  <span key={countPop} className={`nb-count-badge${countPop > 0 ? " nb-count-pop" : ""}`} style={{ background: "#e0f2fe", color: "#0369a1", fontSize: "0.72rem", fontWeight: 700, padding: "0.2rem 0.55rem", borderRadius: "20px" }}>
                     {t("bills.itemsCount", "{{n}} items", { n: totalItemsInBill })}
                   </span>
                 </div>
@@ -2223,7 +2287,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                 ) : (
                   <div className="nb-summary-items-list" style={{ maxHeight: "180px", overflowY: "auto", margin: "0.4rem 0 0.8rem", paddingRight: "4px" }}>
                     {items.map((it, idx) => (
-                      <div key={it.id || idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.32rem 0", fontSize: "0.8rem", borderBottom: "1px dashed #f1f5f9" }}>
+                      <div key={it.id || idx} className="nb-sum-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.32rem 0", fontSize: "0.8rem", borderBottom: "1px dashed #f1f5f9" }}>
+                        {flash && flash.name === String(it.name || "").trim().toLowerCase() && (
+                          <span key={flash.n} className="nb-sum-flash" aria-hidden="true" />
+                        )}
                         <div style={{ flex: 1, minWidth: 0, paddingRight: "0.5rem" }}>
                           <span style={{ fontWeight: 600, color: "#1e293b", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {tDb(it.name)}
@@ -2379,13 +2446,20 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                       {(splitAllowed || payment === SPLIT_PAYMENT) && (
                         <option value={SPLIT_PAYMENT}>{t("bills.splitOption", "Split / Coupon")}</option>
                       )}
+                      {(khataAllowed || payment === KHATA_PAYMENT) && (
+                        <option value={KHATA_PAYMENT}>{t("bills.khataOption", "Khata (pay later)")}</option>
+                      )}
                       {/* an older bill being edited keeps its mode even if the shop no longer offers it */}
-                      {payment && payment !== SPLIT_PAYMENT && !paymentOptions.some((m) => m.id === payment) && (
+                      {payment && payment !== SPLIT_PAYMENT && payment !== KHATA_PAYMENT && !paymentOptions.some((m) => m.id === payment) && (
                         <option value={payment}>{tDb(payment)}</option>
                       )}
                     </select>
                   </div>
                 </div>
+
+                {payment === KHATA_PAYMENT && (
+                  <KhataPicker value={khataCustomer} onChange={setKhataCustomer} total={total} previousAmount={khataPrevAmount} />
+                )}
 
                 {payment === SPLIT_PAYMENT && (
                   <SplitPaymentEditor modes={paymentOptions} total={total} value={split} onChange={setSplit} money={money} />
@@ -2428,7 +2502,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                         <span>{money(gstData.taxable)}</span>
                       </div>
                       {gstData.groups?.map((g) => (
-                        <React.Fragment key={g.rate}>
+                        <Fragment key={g.rate}>
                           <div style={{ display: "flex", justifyContent: "space-between", color: "#475569", marginBottom: "0.15rem" }}>
                             <span>CGST ({g.cgstRate}%)</span>
                             <span>{money(g.cgst)}</span>
@@ -2437,7 +2511,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                             <span>SGST ({g.sgstRate}%)</span>
                             <span>{money(g.sgst)}</span>
                           </div>
-                        </React.Fragment>
+                        </Fragment>
                       ))}
                       <div style={{ display: "flex", justifyContent: "space-between", color: "#0369a1", fontWeight: 700, borderTop: "1px dashed #e2e8f0", paddingTop: "0.25rem", marginTop: "0.2rem" }}>
                         <span>{t("bills.totalGstIncluded", "Total GST ({{rate}}% Included)", { rate: gstData.totalRate || 18 })}</span>
@@ -2459,7 +2533,9 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                 )}
 
                 {/* Direct Print Bill button + Save Bill Button */}
+                {/* a bill going on a customer's khata is not paid yet: it is only saved, never printed */}
                 <div className="nb-action-row" style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem", flexWrap: "wrap" }}>
+                  {!onKhata && (
                   <button
                     type="button"
                     className="nb-save-bill-btn"
@@ -2487,12 +2563,22 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     {busyAction === "print" ? <Spinner size={18} /> : <Printer size={18} />}
                     <span>{busyAction === "print" ? t("bills.printing", "Printing...") : t("bills.print", "Print Bill")}</span>
                   </button>
+                  )}
                   <button
                     type="button"
                     className="nb-save-bill-btn"
                     onClick={handleSaveBill}
                     disabled={isSaving || items.length === 0}
-                    style={{
+                    data-testid="bill-save-button"
+                    style={onKhata ? {
+                      flex: "1 1 100%",
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "0.75rem 0.75rem",
+                      fontSize: "0.88rem",
+                      boxShadow: "0 1px 3px rgba(2, 132, 199, 0.25)"
+                    } : {
                       flex: "1 1 120px",
                       background: "#f1f5f9",
                       color: "#334155",
@@ -2502,9 +2588,11 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     }}
                   >
                     {busyAction === "save" ? <Spinner size={18} /> : <Save size={18} />}
-                    <span>{busyAction === "save" ? t("bills.saving", "Saving...") : t("bills.saveBill", "Save Bill")}</span>
+                    <span>{busyAction === "save" ? t("bills.saving", "Saving...")
+                      : onKhata ? t("bills.saveToKhata", "Save to khata") : t("bills.saveBill", "Save Bill")}</span>
                   </button>
                 </div>
+                {!onKhata && (
                 <button
                   type="button"
                   className="tb-pdf-btn"
@@ -2514,6 +2602,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                 >
                   <Download size={15} /> {t("bills.downloadPdf", "Download PDF")}
                 </button>
+                )}
               </div>
             </div>
           </div>

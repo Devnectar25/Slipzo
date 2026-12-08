@@ -37,7 +37,8 @@ import {
   Barcode as BarcodeIcon,
   Percent
 } from "lucide-react"
-import { call, money, shortMoney, getCachedData, setCachedData, getStoredMenuItems, saveStoredMenuItems, clearStoredMenuItems, getCurrentUserKey, invalidateApiCache, updateItemStockInStorageAndCache, isMenuCategory, DEFAULT_SHOP_MENU_ITEMS, DEFAULT_KIRANA_MENU_ITEMS, getFallbackCatalogForCategory, isInventoryShop, stockInfo, formatQty } from "../lib/utils"
+import { call, money, shortMoney, getCachedData, setCachedData, getStoredMenuItems, saveStoredMenuItems, clearStoredMenuItems, getCurrentUserKey, invalidateApiCache, updateItemStockInStorageAndCache, isMenuCategory, DEFAULT_SHOP_MENU_ITEMS, DEFAULT_KIRANA_MENU_ITEMS, getFallbackCatalogForCategory, isInventoryShop, stockInfo, formatQty, getAppLanguage } from "../lib/utils"
+import { shopTypeFor, localName } from "../lib/shopTypeRegistry"
 import { useToast } from "./common/Toast"
 import { isOnline } from "../lib/connection"
 import { Spinner, ButtonLoader, CardSkeleton } from "./common/Skeleton"
@@ -963,6 +964,28 @@ export function Menu({ setView, requireAuth, user }) {
     return filteredCatalogItems.slice(start, start + catalogPageSize)
   }, [filteredCatalogItems, catalogPage, catalogPageSize])
 
+  // Dynamic catalog: the shop type's own products come first, then the ones every shop of its main category gets.
+  // A heading starts each part (only when both are in the list and it is in the catalog's own order).
+  const catalogHasSections = useMemo(() =>
+    catalogSort !== "Price: Low to High" && catalogSort !== "Price: High to Low" && catalogSort !== "Popular" &&
+    filteredCatalogItems.some((it) => it.section === "dedicated") && filteredCatalogItems.some((it) => it.section === "common"),
+  [filteredCatalogItems, catalogSort])
+  const catalogSectionHeading = (catItem, idx) => {
+    if (!catalogHasSections || (catItem.section !== "dedicated" && catItem.section !== "common")) return null
+    const prev = idx > 0 ? paginatedCatalogItems[idx - 1] : null
+    if (prev && prev.section === catItem.section) return null
+    const st = shopTypeFor(cachedShop || selectedBusinessType)
+    const lang = getAppLanguage()
+    const label = catItem.section === "dedicated"
+      ? t("menu.sectionDedicated", { name: localName(st, lang) || t("menu.yourShop", "your shop"), defaultValue: "{{name}} products" })
+      : t("menu.sectionCommon", { name: localName({ name: st?.category_name, name_i18n: st?.category_name_i18n }, lang) || t("menu.allShops", "all"), defaultValue: "More for {{name}} shops" })
+    return (
+      <div key={`section-${catItem.section}-${idx}`} className="catalog-section-heading" role="heading" aria-level={3}>
+        {label}
+      </div>
+    )
+  }
+
   useEffect(() => {
     setCatalogPage(1)
   }, [catalogSearch, catalogCategory, catalogSort])
@@ -1714,10 +1737,10 @@ export function Menu({ setView, requireAuth, user }) {
                 </div>
 
                 <div className={`menu-cards-grid ${isInventory ? "compact-boxes" : ""}`}>
-                  {paginatedCatalogItems.map((catItem) => {
+                  {paginatedCatalogItems.map((catItem, catIdx) => {
                     const isAlreadyAdded = catItem.is_added || addedMenuItemIds.has(catItem.id)
                     const isFav = favorites?.has?.(catItem.id)
-                    return (
+                    return [catalogSectionHeading(catItem, catIdx), (
                       <div
                         key={catItem.id}
                         className={`catalog-item-card ${isAlreadyAdded ? "already-added" : ""}`}
@@ -1770,7 +1793,7 @@ export function Menu({ setView, requireAuth, user }) {
                           )}
                         </div>
                       </div>
-                    )
+                    )]
                   })}
                 </div>
 
@@ -1990,7 +2013,7 @@ export function Menu({ setView, requireAuth, user }) {
                 ) : (
 
               <>
-                <div className={`menu-cards-grid ${isInventory ? "compact-boxes" : ""}`}>
+                <div className="menu-cards-grid compact-boxes">
                   {paginatedUserItems.map((item) => {
                     const isItemActive = item.is_active !== undefined ? Boolean(item.is_active) : true
                     return (
@@ -2204,9 +2227,9 @@ export function Menu({ setView, requireAuth, user }) {
           ) : (
             <>
               <div className={`menu-cards-grid ${isInventory ? "compact-boxes" : ""}`}>
-                {paginatedCatalogItems.map((catItem) => {
+                {paginatedCatalogItems.map((catItem, catIdx) => {
                   const isAlreadyAdded = catItem.is_added || addedMenuItemIds.has(catItem.id)
-                  return (
+                  return [catalogSectionHeading(catItem, catIdx), (
                     <div
                       key={catItem.id}
                       className={`catalog-item-card ${isAlreadyAdded ? "already-added" : ""}`}
@@ -2258,7 +2281,7 @@ export function Menu({ setView, requireAuth, user }) {
                         )}
                       </div>
                     </div>
-                  )
+                  )]
                 })}
               </div>
 

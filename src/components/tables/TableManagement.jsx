@@ -563,7 +563,7 @@ export function TableManagement({
           </button>
         </div>
       ) : (
-        <div className="tables-grid">
+        <div className="tables-grid floor-plan">
           {filteredTables.map((tbl) => (
             <TableCard
               key={tbl.id || tbl.table_number}

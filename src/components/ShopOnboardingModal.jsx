@@ -9,6 +9,7 @@ import { VoiceInputButton } from "./common/VoiceInputButton"
 import { RealisticReceiptView } from "./RealisticReceiptView"
 import { useTranslation } from "react-i18next"
 import { getBusinessCategories } from "./common/ChangeCategoryModal"
+import { useShopTypes } from "../lib/shopTypes"
 
 function previewInvoiceNumber(prefix = "SLP", sequence = 1001, format = "PREFIX-DATE-SEQ") {
   const cleanPrefix = (prefix || "SLP").trim().toUpperCase()
@@ -29,6 +30,7 @@ function previewInvoiceNumber(prefix = "SLP", sequence = 1001, format = "PREFIX-
 
 export function ShopOnboardingModal({ isOpen, onClose, user, onComplete }) {
   const { t } = useTranslation()
+  useShopTypes() // the admin's shop types, once loaded
   const categories = getBusinessCategories(t)
   const [name, setName] = useState("")
   const [businessType, setBusinessType] = useState("small_business")
