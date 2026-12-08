@@ -9,6 +9,8 @@ import "../../styles/OfflineBanner.css"
  * The connection notice: "You're offline" (bills are kept on this device), "Sending N bills" once the connection is
  * back, "N bills saved" when they are on the server, and bills the server refused with a Try again button.
  */
+const OFFLINE_NOTICE_MS = 6000
+
 const hasLogin = () => { try { return Boolean(localStorage.getItem("slipzo_token")) } catch (_) { return false } }
 
 export function OfflineBanner() {
@@ -19,6 +21,17 @@ export function OfflineBanner() {
   const [justSent, setJustSent] = useState(0)
   const [retrying, setRetrying] = useState(false)
   const sentTimer = useRef(null)
+  // "You're offline" shows for a few seconds, then hides; it shows again when the connection drops again or a bill is
+  // kept on this device
+  const [offlineVisible, setOfflineVisible] = useState(true)
+  const offlineTimer = useRef(null)
+  useEffect(() => {
+    clearTimeout(offlineTimer.current)
+    if (online) return
+    setOfflineVisible(true)
+    offlineTimer.current = setTimeout(() => setOfflineVisible(false), OFFLINE_NOTICE_MS)
+    return () => clearTimeout(offlineTimer.current)
+  }, [online, counts.waiting])
 
   useEffect(() => {
     const offConn = onConnectionChange((on) => {
@@ -56,7 +69,7 @@ export function OfflineBanner() {
   }
 
   let kind = null
-  if (!online) kind = "offline"
+  if (!online) kind = offlineVisible || retrying ? "offline" : null
   else if (signedIn && counts.failed > 0) kind = "failed"
   else if (signedIn && counts.waiting > 0) kind = "sending"
   else if (signedIn && justSent > 0) kind = "sent"
