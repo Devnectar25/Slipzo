@@ -4,7 +4,7 @@
  * thermal printer over Bluetooth Low Energy, no app or driver install needed.
  *
  * Works in: Chrome / Edge on Android, Windows, macOS, ChromeOS (HTTPS or localhost),
- * and in the Billqt Android app (through @capacitor-community/bluetooth-le).
+ * and in the BillQT Android app (through @capacitor-community/bluetooth-le).
  * Does NOT work in: Safari / iPhone / iPad, Firefox (no Web Bluetooth).
  *
  * BLE UUIDs and command bytes were taken from the vendor SDK

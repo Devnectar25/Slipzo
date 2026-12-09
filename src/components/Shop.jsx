@@ -33,7 +33,7 @@ import {
   Split
 } from "lucide-react"
 import { PAYMENT_MODES, parsePaymentModes, shopDefaultPaymentMode, shopSplitPayment } from "../lib/paymentModes"
-import { isValidUpiId, normalizeUpiId } from "../lib/upi"
+import { isValidUpiId, normalizeUpiId, upiIdProblem } from "../lib/upi"
 import { UpiQrImage } from "./common/UpiQr"
 
 const PAYMENT_MODE_ICONS = { Cash: Banknote, UPI: QrCode, Card: CreditCard, Credit: NotebookPen }
@@ -55,6 +55,7 @@ import { PrinterPanel } from "./common/PrinterPanel"
 import { setLeaveGuard } from "../lib/leaveGuard"
 import Swal from "sweetalert2"
 import "../styles/ShopProfile.css"
+import { PlanStatusCard } from "./plans/PlanStatusCard"
 
 function compressImage(file, maxWidth = 512, maxHeight = 512, quality = 0.88) {
   return new Promise((resolve, reject) => {
@@ -230,9 +231,8 @@ export function Shop({ user, setView } = {}) {
     const val = String(value || "").trim()
 
     if (key === "upi_id") {
-      if (val && !isValidUpiId(val)) {
-        errorMsg = t("upi.errInvalid", "Please enter a valid UPI ID, for example yourname@okaxis")
-      }
+      const problem = upiIdProblem(val, { typing: typingUpi.current })
+      if (problem) errorMsg = t(problem[0], problem[1])
     }
 
     if (key === "name") {
@@ -473,8 +473,20 @@ export function Shop({ user, setView } = {}) {
     })
   }
 
+  // UPI ID: while typing, a wrong character is shown at once and an unfinished ID only on leaving the field
+  const typingUpi = useRef(false)
   const handleChange = (key, value) => {
     edited.current = true
+    if (key === "upi_id") {
+      setHasUnsaved(true)
+      setShop((prev) => ({ ...prev, upi_id: value }))
+      typingUpi.current = true
+      const upiError = validateField("upi_id", value)
+      typingUpi.current = false
+      setTouched((prev) => (prev.upi_id ? prev : { ...prev, upi_id: true }))
+      setErrors((prev) => ({ ...prev, upi_id: upiError }))
+      return
+    }
     setHasUnsaved(true)
     // built on the latest values, so two changes in one click (GST off also turns off "show on bills") both count
     setShop((prev) => ({ ...prev, [key]: value }))
@@ -787,6 +799,9 @@ export function Shop({ user, setView } = {}) {
           )}
         </div>
       </div>
+
+      {/* the shop's yearly plan (Plan A / B / C) and the day it ends */}
+      {!user?.staff_of && <PlanStatusCard onRenew={() => setView?.("pricing")} />}
 
       {/* Top Card: Store Details */}
       <div className="sp-store-details-card">
@@ -1161,7 +1176,7 @@ export function Shop({ user, setView } = {}) {
               )}
 
               <span className="sp-helper-text" style={{ marginTop: "0.4rem" }}>
-                {t("profile.categoryHelper", "Billqt automatically tailors your product catalog recommendations to your selected category.")}
+                {t("profile.categoryHelper", "BillQT automatically tailors your product catalog recommendations to your selected category.")}
               </span>
             </div>
 

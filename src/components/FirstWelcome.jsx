@@ -24,7 +24,7 @@ export default function FirstWelcome({ name = "", onContinue }) {
       <span className="fw-glow fw-glow-b" aria-hidden="true" />
 
       <div className="fw-body">
-        <img src="/logo.png" alt="Billqt" className="fw-logo" />
+        <img src="/logo.png" alt="BillQT" className="fw-logo" />
 
         {/* a little printer that prints the welcome slip */}
         <div className="fw-printer" aria-hidden="true">
@@ -44,7 +44,7 @@ export default function FirstWelcome({ name = "", onContinue }) {
         </div>
 
         <div className="fw-copy">
-          <h1 id="fw-title">{t("firstWelcome.title", "Welcome to Billqt!")}</h1>
+          <h1 id="fw-title">{t("firstWelcome.title", "Welcome to BillQT!")}</h1>
           <p>{t("firstWelcome.text", "Your account is ready. Let's set up your shop and print your first bill.")}</p>
         </div>
       </div>

@@ -315,3 +315,7 @@
   100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); background: transparent; }
 }
 @media (prefers-reduced-motion: reduce) { .shop-page .sp-field-flash { animation: none; } }
+
+/* Staff & Sub-Users (Plan C): the employee picker sits inside the field's own box */
+.shop-page .sp-employee-pick,
+.shop-page .sp-employee-pick:focus { border: none !important; box-shadow: none !important; background: transparent !important; outline: none !important; }

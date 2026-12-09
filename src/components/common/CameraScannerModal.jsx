@@ -286,7 +286,7 @@ export function CameraScannerModal({
     if (!clean) return;
 
     // Phase 10 Validation: Prevent false / partial scans
-    // Billqt barcodes follow the format SLP-XXXXXX (or unpadded SLP\d+ / SLP-\d+)
+    // BillQT barcodes follow the format SLP-XXXXXX (or unpadded SLP\d+ / SLP-\d+)
     // If a camera frame produces a noisy or partial match like "S887" / "S88", ignore and continue scanning
     if (/^s/i.test(clean) && !/^SLP-\d+$/i.test(clean) && !/^SLP\d+$/i.test(clean)) {
       return;

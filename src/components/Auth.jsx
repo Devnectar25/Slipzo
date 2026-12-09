@@ -9,9 +9,10 @@ import "../styles/Auth.css"
 import { PASSWORD_RULES, normalizeMobile, sanitizeMobileInput, mobileProblem } from "../lib/authFields"
 import { OtpVerify, otpErrorText } from "./auth/OtpVerify"
 import { ForgotPassword } from "./auth/ForgotPassword"
+import { CategoryDropdown } from "./auth/CategoryDropdown"
 import { POLICY_DOCS } from "../lib/policyPages"
 import { PAYMENT_MODES } from "../lib/paymentModes"
-import { isValidUpiId, normalizeUpiId } from "../lib/upi"
+import { isValidUpiId, normalizeUpiId, upiIdProblem } from "../lib/upi"
 import { UpiQrImage } from "./common/UpiQr"
 
 const PAY_ICONS = { Cash: "💵", UPI: "📱", Card: "💳", Credit: "📒" }
@@ -101,6 +102,13 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
   const { t } = useTranslation()
   useShopTypes() // the admin's shop types (when the API's dynamic catalog is on) replace the built-in four
   const shopCategories = shopTypeOptions(getAppLanguage()) || SHOP_CATEGORIES.map((c) => ({ ...c, label: t(`auth.cat_${c.id}`, c.label) }))
+  // grouped by main category (Token-Based, Inventory, POS, ...) for the dropdown's sections
+  const shopCategoryGroups = shopCategories.reduce((groups, cat) => {
+    const last = groups[groups.length - 1]
+    if (last && last.key === (cat.group || "")) last.items.push(cat)
+    else groups.push({ key: cat.group || "", label: cat.groupLabel || "", items: [cat] })
+    return groups
+  }, [])
   const [isRegister, setIsRegister] = useState(initialRegister)
   const [step, setStep] = useState(1) // sign up only: 1 shop details, 2 printer, 3 password
   const EMPTY_FORM = { shopName: "", category: "", phone: "", email: "", acceptPolicies: false, upiId: "", password: "", confirmPassword: "" }
@@ -140,7 +148,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
       case "upiId":
         if (!isRegister || !payModes.includes("UPI")) return null
         if (!String(f.upiId || "").trim()) return null // optional: it can be added later in the shop profile
-        return isValidUpiId(f.upiId) ? null : ["upi.errInvalid", "Please enter a valid UPI ID, for example yourname@okaxis"]
+        return upiIdProblem(f.upiId)
       case "confirmPassword":
         if (!f.confirmPassword) return ["auth.err_confirm_required", "Please re-enter your password"]
         return f.password === f.confirmPassword ? null : ["auth.err_mismatch", "Passwords do not match"]
@@ -398,14 +406,14 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
 
   const titles = {
     1: [t("auth.step1Eyebrow", "STEP 1 OF 3 · YOUR SHOP"), t("auth.step1Title", "Tell us about your shop"), t("auth.step1Sub", "Just the basics. You can add the rest later.")],
-    2: [t("auth.step2Eyebrow", "STEP 2 OF 3 · PRINTER"), t("auth.step2Title", "Do you have a receipt printer?"), t("auth.step2Sub", "Billqt works with 58mm and 80mm thermal printers.")],
+    2: [t("auth.step2Eyebrow", "STEP 2 OF 3 · PRINTER"), t("auth.step2Title", "Do you have a receipt printer?"), t("auth.step2Sub", "BillQT works with 58mm and 80mm thermal printers.")],
     3: [t("auth.step3EyebrowPay", "STEP 3 OF 3 · PAYMENTS & PASSWORD"), t("auth.step3TitlePay", "Payments and password"), t("auth.step3SubPay", "How customers pay you, then a password. Then you pick a plan.")]
   }
   const [eyebrowText, headingText, subText] = isRegister
     ? (step === 1 && verifyingPhone
       ? [t("auth.verifyEyebrow", "STEP 1 OF 3 · VERIFY MOBILE"), t("auth.verifyTitle", "Verify your mobile number"), t("auth.verifySub", "Enter the code to confirm this number is yours.")]
       : titles[step])
-    : [t("auth.signinEyebrow", "WELCOME BACK"), t("auth.signinTitle", "Sign in to Billqt"), t("auth.signinSub", "Your shop, your templates, ready when you are.")]
+    : [t("auth.signinEyebrow", "WELCOME BACK"), t("auth.signinTitle", "Sign in to BillQT"), t("auth.signinSub", "Your shop, your templates, ready when you are.")]
 
 
   return (
@@ -421,7 +429,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
           <div className="auth-logo-wrapper">
             <img
               src="/logo.png"
-              alt="Billqt"
+              alt="BillQT"
               className="auth-logo"
             />
           </div>
@@ -473,7 +481,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
             <div className="mobile-brand">
               <img
                 src="/logo.png"
-                alt="Billqt"
+                alt="BillQT"
                 className="mobile-auth-logo"
               />
             </div>
@@ -539,23 +547,15 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
 
                 <div className="auth-cats" data-testid="auth-categories">
                   <span className="auth-label-text">{t("auth.shopCategory", "Shop category")} {required}</span>
-                  <div className="auth-cat-grid" role="radiogroup" aria-label={t("auth.shopCategory", "Shop category")}>
-                    {shopCategories.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={form.category === cat.id}
-                        data-testid={`auth-cat-${cat.id}`}
-                        className={`auth-cat ${form.category === cat.id ? "active" : ""}`}
-                        data-field={cat.id === shopCategories[0].id ? "category" : undefined}
-                        onClick={() => { set({ category: cat.id }); setFieldErrors((prev) => ({ ...prev, category: "" })) }}
-                      >
-                        <span className="auth-cat-icon">{cat.image ? <img src={cat.image} alt="" className="auth-cat-img" /> : cat.icon}</span>
-                        <span className="auth-cat-label">{cat.label}</span>
-                      </button>
-                    ))}
-                  </div>
+                  {/* a dropdown: the admin can add any number of shop types, grouped by main category */}
+                  <CategoryDropdown
+                    groups={shopCategoryGroups}
+                    value={form.category}
+                    placeholder={t("auth.chooseCategory", "Choose your shop category")}
+                    ariaLabel={t("auth.shopCategory", "Shop category")}
+                    hasError={Boolean(fieldErrors.category)}
+                    onChange={(id) => { set({ category: id }); setFieldErrors((prev) => ({ ...prev, category: "" })) }}
+                  />
                   {fieldError("category")}
                 </div>
 
@@ -698,7 +698,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
 
                 {hasPrinter === false && (
                   <div className="auth-printer-suggest" data-testid="auth-printer-suggest">
-                    <p className="auth-printer-suggest-title">{t("auth.printerSuggestBuy", "These printers work with Billqt. Tap one to buy it.")}</p>
+                    <p className="auth-printer-suggest-title">{t("auth.printerSuggestBuy", "These printers work with BillQT. Tap one to buy it.")}</p>
                     <div className="auth-printer-gallery">
                       {printers.slice(0, 4).map((p) => {
                         const picture = brokenImages[p.id] ? (
@@ -809,10 +809,20 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
                         placeholder="yourname@okaxis"
                         value={form.upiId}
                         onBlur={() => checkField("upiId")}
-                        onChange={(e) => set({ upiId: e.target.value.replace(/\s/g, "") })}
-                        className={fieldErrors.upiId ? "input-error" : ""}
+                        onChange={(e) => {
+                          const upiId = e.target.value.replace(/\s/g, "")
+                          set({ upiId })
+                          // checked while typing: a wrong character shows at once, an unfinished ID only on leaving the field
+                          const problem = payModes.includes("UPI") ? upiIdProblem(upiId, { typing: true }) : null
+                          setFieldErrors((prev) => ({ ...prev, upiId: messageFor(problem) }))
+                        }}
+                        className={fieldErrors.upiId ? "input-error" : isValidUpiId(form.upiId) ? "input-valid" : ""}
                       />
+                      {isValidUpiId(form.upiId) && <CheckCircle2 size={18} className="auth-field-ok" aria-hidden="true" />}
                     </div>
+                    {!fieldErrors.upiId && !form.upiId && (
+                      <span className="auth-field-hint">{t("upi.idHint", "Find it in your UPI app (GPay, PhonePe, Paytm…), e.g. 9876543210@ybl")}</span>
+                    )}
                     {fieldError("upiId")}
                     {isValidUpiId(form.upiId) && (
                       <div className="upi-id-preview" data-testid="auth-upi-preview">
@@ -991,7 +1001,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
                 {loading
                   ? <ButtonLoader text={t("auth.pleaseWait", "Please wait...")} />
                   : !isRegister
-                    ? t("auth.enter", "Enter Billqt")
+                    ? t("auth.enter", "Enter BillQT")
                     : step === 1
                       ? t("auth.continue", "Continue")
                       : step === 2
@@ -1006,7 +1016,7 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
           </form>
 
           <p className="switch">
-            {isRegister ? t("auth.haveAccount", "Already have an account?") : t("auth.newTo", "New to Billqt?")}
+            {isRegister ? t("auth.haveAccount", "Already have an account?") : t("auth.newTo", "New to BillQT?")}
             <button
               data-testid="auth-toggle-button"
               onClick={switchMode}

@@ -26,20 +26,26 @@ import {
   BookOpen,
   NotebookPen,
   ShieldCheck,
-  Clock
+  Clock,
+  Crown,
+  Landmark,
+  Building2,
+  Wallet,
+  CalendarCheck
 } from "lucide-react"
 import { PolicyLinks, PoweredBy } from "./PolicyLinks"
+import "../styles/Branches.css"
 import { useTranslation } from "react-i18next"
 import Swal from "sweetalert2"
 import "../styles/ConfirmDialog.css"
 import { useDbTranslation } from "../lib/translator"
 import { SUPPORTED_LANGUAGES } from "../i18n/i18n"
-import { getRemainingFreePrints, getActivePlanDetails, getCurrentUserKey, syncUserQuota, call, formatNumberByLang, isHotelRestaurant, isMenuCategory, hasKhataBook, getCachedData, isNativeApp } from "../lib/utils"
+import { getRemainingFreePrints, getActivePlanDetails, getCurrentUserKey, syncUserQuota, call, formatNumberByLang, isHotelRestaurant, isMenuCategory, hasKhataBook, getCachedData, isNativeApp, planAllows, planEntitlements, activeBranch, switchBranch } from "../lib/utils"
 import { HeaderSearch } from "./common/HeaderSearch"
 import { NotificationBell } from "./common/NotificationBell"
 import { PrinterChip } from "./common/PrinterPanel"
 import { PrinterModeModal } from "./common/PrinterModeModal"
-import { PRICING_ENABLED } from "../lib/features"
+import { PLANS_UI as PRICING_ENABLED, PLANS_ENABLED } from "../lib/features"
 
 // Sign-out confirmation in the app's own look instead of the stock dialog (styles: ConfirmDialog.css)
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
@@ -52,7 +58,7 @@ const confirmSignOut = (t, user, name) => {
     : ""
   return Swal.fire({
     iconHtml: signOutIcon(34),
-    title: t("nav.signOutConfirmTitle", "Sign out of Billqt?"),
+    title: t("nav.signOutConfirmTitle", "Sign out of BillQT?"),
     html: `<div>${escapeHtml(t("nav.signOutConfirmText", "You will need to log in again to continue."))}</div>${chip}`,
     showCancelButton: true,
     confirmButtonText: `${signOutIcon(18)}<span>${escapeHtml(t("nav.signOut", "Sign out"))}</span>`,
@@ -92,6 +98,13 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
   const isHotel = isHotelRestaurant(shop)
   const isMenu = isMenuCategory(shop)
   const hasKhata = hasKhataBook(shop)
+  // yearly plans: the GST report is part of Plan B and Plan C
+  const hasGst = PLANS_ENABLED && planAllows("gst_report") && Boolean(planEntitlements()?.gst_report)
+  // Plan C: branches (the main owner only; workers never see them)
+  const workingBranch = activeBranch()
+  const hasBranches = PLANS_ENABLED && !user?.staff_of && Boolean(planEntitlements()?.multi_branch) && !planEntitlements()?.needs_plan
+  // Plan C: staff salaries of all branches (the main owner, from the main shop or a branch)
+  const hasSalary = PLANS_ENABLED && !user?.staff_of && Boolean(planEntitlements()?.salary) && !planEntitlements()?.needs_plan
 
   useEffect(() => {
     if (parentShop && Object.keys(parentShop).length > 0) {
@@ -136,6 +149,12 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
     { id: "products", label: t("nav.products", "Supplies"), icon: Package, protected: true },
     { id: "history", label: t("nav.history", "History"), icon: History, protected: true },
     ...(hasKhata ? [{ id: "khata", label: t("nav.khata", "Khata"), icon: NotebookPen, protected: true }] : []),
+    ...(hasGst ? [{ id: "gst", label: t("nav.gst", "GST report"), icon: Landmark, protected: true }] : []),
+    ...(hasBranches ? [{ id: "branches", label: t("nav.branches", "Branches"), icon: Building2, protected: true }] : []),
+    // every shop's owner: the shop's other expenses
+    ...(!user?.staff_of ? [{ id: "expenses", label: t("nav.expenses", "Expenses"), icon: Receipt, protected: true }] : []),
+    ...(hasSalary ? [{ id: "salary", label: t("nav.salary", "Staff salary"), icon: Wallet, protected: true }] : []),
+    ...(hasSalary ? [{ id: "attendance", label: t("nav.attendance", "Staff attendance"), icon: CalendarCheck, protected: true }] : []),
     { id: "pricing", label: t("nav.pricing", "Pricing"), icon: Tag, protected: false, badge: t("nav.plans", "Plans"), badgeBg: "#e0f2fe", badgeColor: "#0284c7" },
     { id: "shop", label: t("nav.shopProfile", "Shop profile"), icon: Settings, protected: true },
     { id: "guide", label: t("nav.guide", "User Guide"), icon: BookOpen, protected: false, badge: t("sidebar.help", tDb("Help")), badgeBg: "#e0f2fe", badgeColor: "#0284c7" },
@@ -159,9 +178,9 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
   const headerNavItems = [
     ...mobileNavItems.filter((item) => item.id !== "templates"),
     ...(hasKhata ? [{ id: "khata", label: t("nav.khata", "Khata"), extra: true }] : []),
+    ...(hasGst ? [{ id: "gst", label: t("nav.gst", "GST report"), extra: true }] : []),
     { id: "products", label: t("nav.products", "Supplies"), extra: true },
     { id: "pricing", label: t("nav.pricing", "Pricing"), extra: true },
-    { id: "contact", label: t("nav.contact", "Contact us"), extra: true },
   ].filter((item) => !(item.id === "pricing" && (user?.staff_of || !PRICING_ENABLED)))
 
   // profile menu: "narrow" items are the header's extra links, shown here only when the header has no room for them
@@ -169,12 +188,22 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
     { id: "shop", label: t("nav.shopProfile", "Shop profile"), icon: Settings },
     { id: "templates", label: t("nav.templates", "Templates"), icon: LayoutTemplate },
     ...(hasKhata ? [{ id: "khata", label: t("nav.khata", "Khata"), icon: NotebookPen, narrow: true }] : []),
+    ...(hasGst ? [{ id: "gst", label: t("nav.gst", "GST report"), icon: Landmark, narrow: true }] : []),
+    // Branches live here only (the header has no room for one more link). Switching shops is done on the Branches page.
+    ...(hasBranches ? [{ id: "branches", label: t("nav.branches", "Branches"), icon: Building2 }] : []),
+    ...(user && !user?.staff_of ? [{ id: "expenses", label: t("nav.expenses", "Expenses"), icon: Receipt }] : []),
     { id: "products", label: t("nav.products", "Supplies"), icon: Package, narrow: true },
     { id: "pricing", label: t("nav.pricing", "Pricing"), icon: Tag, badge: t("nav.plans", "Plans"), narrow: true },
     { id: "guide", label: t("nav.guide", "User Guide"), icon: BookOpen, badge: t("sidebar.help", tDb("Help")) },
-    { id: "contact", label: t("nav.contact", "Contact us"), icon: Mail, narrow: true },
+    // Contact us lives here only, so the header keeps room for the logo
+    { id: "contact", label: t("nav.contact", "Contact us"), icon: Mail },
     { id: "policy_terms", label: t("legalPages.policies", "Policies"), icon: ShieldCheck },
   ].filter((item) => !(item.id === "pricing" && (user?.staff_of || !PRICING_ENABLED)))
+  // the "Staff" section of the profile menu (Plan C owners): salaries and attendance of all branches
+  const staffMenuItems = hasSalary ? [
+    { id: "salary", label: t("nav.salaryShort", "Salary"), icon: Wallet },
+    { id: "attendance", label: t("nav.attendanceShort", "Attendance"), icon: CalendarCheck }
+  ] : []
   const [isOpen, setIsOpen] = useState(false)
   // Desktop has no sidebar any more: the main pages sit in the header, the rest in the profile menu.
   // (The phone keeps its drawer, opened with the menu button, and the bottom bar.)
@@ -321,7 +350,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
         />
       )}
 
-      {/* ✅ SIDEBAR - Left side navigation bar with Billqt logo at top left */}
+      {/* ✅ SIDEBAR - Left side navigation bar with BillQT logo at top left */}
       <aside
         className={isOpen ? "open" : ""}
         style={{
@@ -349,7 +378,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           style={{ cursor: 'pointer', paddingBottom: '0.65rem', marginBottom: '0.65rem', marginTop: 0, borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center' }}
           title={t("shell.ariaHomeDash", "Return to Home Dashboard")}
         >
-          <img src="/logo.png" alt="Billqt" className="side-logo" style={{ height: '38px', width: 'auto', objectFit: 'contain', objectPosition: 'left center', marginLeft: '8px' }} />
+          <img src="/logo.png" alt="BillQT" className="side-logo" style={{ height: '38px', width: 'auto', objectFit: 'contain', objectPosition: 'left center', marginLeft: '8px' }} />
           <button
             className="side-close-btn"
             onClick={closeSidebar}
@@ -671,10 +700,10 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           <div
             className="shell-header-brand"
             onClick={() => setView("dashboard")}
-            title={t("shell.ariaDashboard", "Billqt Dashboard")}
+            title={t("shell.ariaDashboard", "BillQT Dashboard")}
             style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
           >
-            <img src="/logo.png" alt="Billqt" className="shell-header-logo" style={{ height: '36px', width: 'auto', objectFit: 'contain', objectPosition: 'left center', marginLeft: '-5px' }} />
+            <img src="/logo.png" alt="BillQT" className="shell-header-logo" style={{ height: '36px', width: 'auto', objectFit: 'contain', objectPosition: 'left center', marginLeft: '-5px' }} />
           </div>
 
           <nav className="shell-desktop-nav" aria-label={t("shell.mainNav", "Main pages")}>
@@ -707,7 +736,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             )}
             {/* printer: Bluetooth (connected or not) or cable; opens the printer settings */}
             {user && !searchOpen && <PrinterChip />}
-            {/* notifications: offers and news from Billqt, plan reminders, low stock */}
+            {/* notifications: offers and news from BillQT, plan reminders, low stock */}
             {user && !searchOpen && (
               <NotificationBell
                 user={user}
@@ -769,13 +798,31 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
                         role="menuitem"
                         data-testid={`profile-nav-${item.id}`}
                         className={`shell-profile-item ${view === item.id ? "active" : ""} ${item.narrow ? "narrow-only" : ""}`}
-                        onClick={() => { setProfileOpen(false); handleNavClick(item.id) }}
+                        onClick={() => { setProfileOpen(false); if (item.action) item.action(); else handleNavClick(item.id) }}
                       >
                         <item.icon size={16} />
                         <span>{item.label}</span>
                         {item.badge && <em>{item.badge}</em>}
                       </button>
                     ))}
+                    {staffMenuItems.length > 0 && (
+                      <div className="shell-profile-section" role="group" aria-label={t("nav.staff", "Staff")}>
+                        <span className="shell-profile-section-title">{t("nav.staff", "Staff")}</span>
+                        {staffMenuItems.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="menuitem"
+                            data-testid={`profile-nav-${item.id}`}
+                            className={`shell-profile-item ${view === item.id ? "active" : ""}`}
+                            onClick={() => { setProfileOpen(false); handleNavClick(item.id) }}
+                          >
+                            <item.icon size={16} />
+                            <span>{item.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <button
                       type="button"
                       role="menuitem"
@@ -845,7 +892,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           {!isNativeApp && (
             <footer className="shell-legal-footer" data-testid="app-legal-footer">
               <div className="pp-legal-left">
-                <span>© {new Date().getFullYear()} Billqt</span>
+                <span>© {new Date().getFullYear()} BillQT</span>
                 <PoweredBy />
               </div>
               <PolicyLinks onOpen={setView} />
@@ -908,7 +955,10 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           margin-right: auto !important;
         }
 
+        .shell-header-brand { flex-shrink: 0 !important; }
         .shell-header-logo {
+          flex-shrink: 0 !important;
+          min-width: 96px !important;
           height: 36px !important;
           width: auto !important;
           object-fit: contain !important;
@@ -1108,6 +1158,21 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           .shell-profile-who b { font-size: 0.92rem; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
           .shell-profile-who small { font-size: 0.75rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+          .shell-plan-card {
+            display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border: 1px solid #bbf7d0; border-radius: 12px;
+            padding: 0.55rem 0.75rem; margin-bottom: 0.55rem; cursor: pointer; font: inherit; box-sizing: border-box;
+          }
+          .shell-plan-card.warn { background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); border-color: #fecaca; }
+          .shell-plan-card-name { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 800; color: #14532d; }
+          .shell-plan-card.warn .shell-plan-card-name { color: #991b1b; }
+          .shell-plan-card-date { font-size: 0.74rem; font-weight: 600; color: #166534; }
+          .shell-plan-card.warn .shell-plan-card-date { color: #b91c1c; }
+          .shell-plan-card-days { font-size: 0.7rem; color: #15803d; }
+          .shell-plan-card.warn .shell-plan-card-days { color: #dc2626; }
+          .shell-plan-card.in-profile { margin: 0 0 0.5rem; }
+          .shell-profile-section { margin: 6px 0 2px; padding-top: 8px; border-top: 1px solid #eef2f7; display: flex; flex-direction: column; }
+          .shell-profile-section-title { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; padding: 2px 12px 4px; }
           .shell-profile-quota {
             display: flex;
             flex-direction: column;

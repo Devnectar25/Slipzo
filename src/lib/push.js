@@ -1,5 +1,5 @@
 // Push notifications for the Android app (Firebase Cloud Messaging through @capacitor/push-notifications).
-// Android shows them even when the app is closed: plan reminders, low stock, offers and announcements from Billqt.
+// Android shows them even when the app is closed: plan reminders, low stock, offers and announcements from BillQT.
 import { Capacitor } from "@capacitor/core"
 import { call } from "./utils"
 
@@ -72,8 +72,8 @@ export async function syncPushToken() {
 async function ensureChannel(PushNotifications) {
   await PushNotifications.createChannel({
     id: CHANNEL_ID,
-    name: "Billqt alerts",
-    description: "Plan reminders, low stock, offers and announcements from Billqt",
+    name: "BillQT alerts",
+    description: "Plan reminders, low stock, offers and announcements from BillQT",
     importance: 5, // pops up on screen
     visibility: 1, // shown on the lock screen
     // no "sound": the phone's own notification sound is used

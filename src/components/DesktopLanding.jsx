@@ -352,7 +352,7 @@ function ShopReceipt({ slide, template, table }) {
   )
 }
 
-// A phone showing the real Billqt items screen, standing just left of the printer
+// A phone showing the real BillQT items screen, standing just left of the printer
 function AppPhone() {
   return (
     <div className="lp-phone">
@@ -691,8 +691,8 @@ export function DesktopLanding({ onLogin, onSignUp, onNavigate }) {
       <footer className="lp-footer">
         <div className="dl-container lp-footer-inner">
           <div className="lp-footer-brand">
-            <button type="button" className="dl-footer-logo-btn" onClick={() => goHomeTop(onNavigate)} aria-label={t("landing.ariaHome", "Billqt Home")}>
-              <img src="/logo-white.png" alt="Billqt" />
+            <button type="button" className="dl-footer-logo-btn" onClick={() => goHomeTop(onNavigate)} aria-label={t("landing.ariaHome", "BillQT Home")}>
+              <img src="/logo-white.png" alt="BillQT" />
             </button>
             <span>{t("landing.tagline", "The digital receipt book")}</span>
           </div>
@@ -708,7 +708,7 @@ export function DesktopLanding({ onLogin, onSignUp, onNavigate }) {
         </div>
         <div className="dl-container lp-footer-legal">
           <div className="pp-legal-left">
-            <span><Store size={13} /> © {new Date().getFullYear()} {t("landing.rights", "Billqt. All rights reserved.")}</span>
+            <span><Store size={13} /> © {new Date().getFullYear()} {t("landing.rights", "BillQT. All rights reserved.")}</span>
             <PoweredBy />
           </div>
           <PolicyLinks onOpen={onNavigate} className="dl-footer-policies" />

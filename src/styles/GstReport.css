@@ -1,0 +1,71 @@
+/* GST report (components/GstReport.jsx) */
+.gst-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.gst-periods { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; max-width: 100%; }
+.gst-periods button {
+  flex: none;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid #bae6fd;
+  background: #ffffff;
+  color: #0369a1;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gst-periods button.on { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+.gst-period-fixed {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #0284c7;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+.gst-actions { display: flex; gap: 8px; margin-left: auto; }
+.gst-btn {
+  height: 36px;
+  min-width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #bae6fd;
+  background: #ffffff;
+  color: #0369a1;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.gst-btn.primary { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+.gst-btn:disabled { opacity: 0.55; cursor: default; }
+.gst-sheet-wrap { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem 1.1rem; }
+.gst-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gst-kpi.hero { background: #f0f9ff; border-color: #bae6fd !important; }
+@media (max-width: 640px) {
+  .gst-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gst-actions { margin-left: 0; }
+}
+.gst-click { cursor: pointer; }
+.gst-click:hover td { background: #f0f9ff; }
+.gst-error, .gst-loading { padding: 1rem; color: #64748b; font-size: 0.9rem; }
+.gst-error { color: #b91c1c; }
+.gst-locked {
+  max-width: 520px;
+  margin: 3rem auto;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 2rem 1.5rem;
+  color: #475569;
+}
+.gst-locked svg { color: #0284c7; }
+.gst-locked h2 { font-size: 1.1rem; color: #0c1f41; margin: 0.6rem 0 0.3rem; }
+.gst-locked p { margin: 0; font-size: 0.9rem; }

@@ -11,6 +11,11 @@ import { POLICY_DOCS } from "../lib/policyPages"
 import "../styles/ContactPolicies.css"
 import { useToast } from "./common/Toast"
 
+// BillQT support: WhatsApp chat and calls both open WhatsApp on this number
+const SUPPORT_NUMBER = "917387186843"
+const SUPPORT_PHONE_TEXT = "+91 73871 86843"
+const SUPPORT_WHATSAPP = `https://wa.me/${SUPPORT_NUMBER}`
+
 const POLICY_ICONS = { terms: FileText, privacy: ShieldCheck, cookies: Cookie }
 
 export function Contact({ setView, setShowAuth, user }) {
@@ -112,7 +117,7 @@ export function Contact({ setView, setShowAuth, user }) {
         body: JSON.stringify(form)
       })
       setSubmitted(true)
-      const successMsg = t("contact.submitSuccessToast", "🎉 Your message has been saved! Billqt support will contact you shortly.")
+      const successMsg = t("contact.submitSuccessToast", "🎉 Your message has been saved! BillQT support will contact you shortly.")
       if (toast?.success) {
         toast.success(successMsg)
       } else {
@@ -143,7 +148,7 @@ export function Contact({ setView, setShowAuth, user }) {
       title: t("contact.chatTitle", "Chat on WhatsApp"),
       description: t("contact.chatDesc", "Chat directly with our product specialist for instant answers."),
       actionText: t("contact.chatAction", "Open WhatsApp"),
-      actionLink: "https://wa.me/919876543210",
+      actionLink: SUPPORT_WHATSAPP,
       btnClass: "channel-btn-whatsapp",
       chevronColor: "#10b981"
     },
@@ -168,8 +173,9 @@ export function Contact({ setView, setShowAuth, user }) {
       badgeClass: "badge-phone",
       title: t("contact.phoneTitle", "Phone Assistance"),
       description: t("contact.phoneDesc", "Speak to our hardware and setup specialists over phone call."),
-      actionText: "+91 98765 43210",
-      actionLink: "tel:+919876543210",
+      actionText: SUPPORT_PHONE_TEXT,
+      // calls go to WhatsApp too (the same number)
+      actionLink: SUPPORT_WHATSAPP,
       btnClass: "channel-btn-phone",
       chevronColor: "#8b5cf6"
     },
@@ -180,7 +186,7 @@ export function Contact({ setView, setShowAuth, user }) {
       badge: t("contact.headquarters", "Headquarters"),
       badgeClass: "badge-office",
       title: t("contact.officeTitle", "Our Office Location"),
-      description: t("contact.officeDesc", "Billqt Technologies, Indiranagar, Bengaluru, Karnataka, India."),
+      description: t("contact.officeDesc", "BillQT Technologies, Indiranagar, Bengaluru, Karnataka, India."),
       actionText: t("contact.mapsAction", "Open in Maps"),
       actionLink: "https://maps.google.com/?q=Indiranagar+Bengaluru",
       btnClass: "channel-btn-office",
@@ -201,7 +207,7 @@ export function Contact({ setView, setShowAuth, user }) {
       icon: <Printer size={18} color="#0284c7" />,
       iconBg: "#e0f2fe",
       q: t("contact.faq2Q", "Do you help with thermal printer setup and drivers?"),
-      a: t("contact.faq2A", "Yes! If you have a thermal printer (USB, Bluetooth, or Network ESC/POS) and need assistance configuring it with Billqt, our technical team can guide you step-by-step or connect via screen share.")
+      a: t("contact.faq2A", "Yes! If you have a thermal printer (USB, Bluetooth, or Network ESC/POS) and need assistance configuring it with BillQT, our technical team can guide you step-by-step or connect via screen share.")
     },
     {
       id: 2,
@@ -214,8 +220,8 @@ export function Contact({ setView, setShowAuth, user }) {
       id: 3,
       icon: <Smartphone size={18} color="#0284c7" />,
       iconBg: "#e0f2fe",
-      q: t("contact.faq4Q", "Does Billqt work on mobile phones and tablets?"),
-      a: t("contact.faq4A", "Yes. Billqt is 100% web-based and responsive. You can open it on your Android or iPhone and connect to Bluetooth thermal printers directly.")
+      q: t("contact.faq4Q", "Does BillQT work on mobile phones and tablets?"),
+      a: t("contact.faq4A", "Yes. BillQT is 100% web-based and responsive. You can open it on your Android or iPhone and connect to Bluetooth thermal printers directly.")
     }
   ]
 
@@ -272,7 +278,7 @@ export function Contact({ setView, setShowAuth, user }) {
             <div className="contact-hero-art-wrapper">
               <img 
                 src="https://apzabspkfpuszlduyoqv.supabase.co/storage/v1/object/public/UI_Images/contact_support_agent.jpg" 
-                alt={t("contact.agentImgAlt", "Billqt Support Specialist")} 
+                alt={t("contact.agentImgAlt", "BillQT Support Specialist")} 
                 className="contact-hero-agent-img"
               />
             </div>
@@ -287,8 +293,8 @@ export function Contact({ setView, setShowAuth, user }) {
             <a 
               key={channel.id} 
               href={channel.actionLink}
-              target={channel.id === "whatsapp" || channel.id === "office" ? "_blank" : undefined}
-              rel={channel.id === "whatsapp" || channel.id === "office" ? "noopener noreferrer" : undefined}
+              target={channel.id === "whatsapp" || channel.id === "phone" || channel.id === "office" ? "_blank" : undefined}
+              rel={channel.id === "whatsapp" || channel.id === "phone" || channel.id === "office" ? "noopener noreferrer" : undefined}
               className="contact-method-card"
             >
               <div className="method-card-top">
@@ -545,7 +551,7 @@ export function Contact({ setView, setShowAuth, user }) {
           <span className="faq-eyebrow-text">{t("contact.faqEyebrow", "COMMON QUESTIONS")}</span>
           <h2 className="faq-main-title">{t("contact.faqTitle", "Frequently Asked Questions")}</h2>
           <p className="faq-main-subtext">
-            {t("contact.faqSubtitle", "Quick answers to common questions about getting in touch and using Billqt.")}
+            {t("contact.faqSubtitle", "Quick answers to common questions about getting in touch and using BillQT.")}
           </p>
         </div>
 

@@ -108,7 +108,7 @@ const loadHtml2Pdf = () => {
 }
 
 const sanitizePdfFilename = (raw) => {
-  const fallback = `Billqt_Receipt_${Date.now()}.pdf`
+  const fallback = `BillQT_Receipt_${Date.now()}.pdf`
   if (!raw || typeof raw !== "string") return fallback
   const cleaned = raw.trim().replace(/[^a-zA-Z0-9._-]/g, "_")
   if (!cleaned) return fallback
@@ -493,7 +493,7 @@ export function printReceiptDom(el, isA4, rollMm, config = {}) {
     try {
       const res = await printer.print({
         html,
-        jobName: config.jobName || "Billqt receipt",
+        jobName: config.jobName || "BillQT receipt",
         isA4,
         widthMm: paperMm,
         heightMm: heightMm || 200
@@ -716,7 +716,7 @@ export async function saveReceiptAsPdf(elementId = "receipt-to-print", options =
 
         const swalResult = await Swal.fire({
           title: "PDF Saved!",
-          text: `${filename} (${formatLabel}) saved to ${nativeRes.location || "Downloads/Billqt"}.`,
+          text: `${filename} (${formatLabel}) saved to ${nativeRes.location || "Downloads/BillQT"}.`,
           icon: "success",
           showCancelButton: Boolean(nativeSaver?.openPdf),
           confirmButtonText: nativeSaver?.openPdf ? "Open PDF" : "OK",
@@ -823,7 +823,7 @@ export function whatsappNeedsLink() {
 
 /**
  * Sends a PDF to WhatsApp.
- * - App (Android): saved to Downloads/Billqt, then handed straight to WhatsApp (the customer's chat when a phone is
+ * - App (Android): saved to Downloads/BillQT, then handed straight to WhatsApp (the customer's chat when a phone is
  *   given), the PDF attached.
  * - Phone browser: the share sheet with the PDF, where WhatsApp is one of the choices.
  * - Computer: a WhatsApp link cannot carry a file, so the PDF is stored online (uploadPdf) and the message carries

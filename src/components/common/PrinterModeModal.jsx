@@ -122,7 +122,7 @@ export function PrinterModeModal({ user, defer = false }) {
   const issueCopy = {
     insecure: {
       title: t("printer.errInsecureTitle", "HTTPS address required"),
-      text: t("printer.errInsecureText", "Open Billqt on https:// or http://localhost in Chrome/Edge to pair a Bluetooth printer.")
+      text: t("printer.errInsecureText", "Open BillQT on https:// or http://localhost in Chrome/Edge to pair a Bluetooth printer.")
     },
     unsupported: {
       title: t("printer.errUnsupportedTitle", "Use Chrome or Edge for Bluetooth"),
@@ -137,8 +137,8 @@ export function PrinterModeModal({ user, defer = false }) {
       text: t("printer.errBtOffText", "Turn on Bluetooth on this phone, then try again.")
     },
     permission: {
-      title: t("printer.errPermissionTitle", "Allow Bluetooth for Billqt"),
-      text: t("printer.errPermissionText", "Billqt needs the \"Nearby devices\" permission to find your printer. Allow it when asked, or in Settings > Apps > Billqt > Permissions.")
+      title: t("printer.errPermissionTitle", "Allow Bluetooth for BillQT"),
+      text: t("printer.errPermissionText", "BillQT needs the \"Nearby devices\" permission to find your printer. Allow it when asked, or in Settings > Apps > BillQT > Permissions.")
     },
     location_off: {
       title: t("printer.errLocationOffTitle", "Turn on Location"),
@@ -171,7 +171,7 @@ export function PrinterModeModal({ user, defer = false }) {
           <>
             <div className="prn-modal-hero">
               <div className="prn-modal-brand">
-                <img src="/logo.png" alt="Billqt" className="prn-modal-logo" />
+                <img src="/logo.png" alt="BillQT" className="prn-modal-logo" />
                 <span className="prn-modal-pill">
                   <Sparkles size={11} /> {t("printer.sessionSetup", "Session Setup")}
                 </span>
@@ -184,7 +184,7 @@ export function PrinterModeModal({ user, defer = false }) {
               </h1>
               <p>
                 {app
-                  ? t("printer.appAskText", "Turn on the printer and this phone's Bluetooth. Billqt remembers the printer and connects to it next time.")
+                  ? t("printer.appAskText", "Turn on the printer and this phone's Bluetooth. BillQT remembers the printer and connects to it next time.")
                   : t("printer.askText", "Bills will automatically route to your chosen printer. You can switch any time from the header.")}
               </p>
             </div>
@@ -279,7 +279,7 @@ export function PrinterModeModal({ user, defer = false }) {
             </p>
             <div className="prn-state-actions">
               <button type="button" className="prn-btn full" onClick={() => setOpen(false)} data-testid="printer-done-btn">
-                {t("printer.startBilling", "Continue to Billqt")}
+                {t("printer.startBilling", "Continue to BillQT")}
               </button>
             </div>
           </div>
@@ -313,7 +313,7 @@ export function PrinterModeModal({ user, defer = false }) {
             </p>
             <div className="prn-state-actions">
               <button type="button" className="prn-btn full" onClick={useCable} data-testid="usb-continue">
-                {t("printer.startBilling", "Continue to Billqt")}
+                {t("printer.startBilling", "Continue to BillQT")}
               </button>
             </div>
           </div>

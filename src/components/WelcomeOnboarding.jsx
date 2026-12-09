@@ -248,7 +248,7 @@ export function WelcomeOnboarding({ onLogin, onSignUp, onNavigate }) {
           {/* Center bridge */}
           <div className="devices-center-bridge">
             <Cloud size={14} />
-            <span>{t("welcome.sync", "Billqt Cloud Auto-Sync")}</span>
+            <span>{t("welcome.sync", "BillQT Cloud Auto-Sync")}</span>
           </div>
 
           {/* Bottom row with 2 items cleanly spaced (NO OVERLAP!) */}
@@ -372,7 +372,7 @@ export function WelcomeOnboarding({ onLogin, onSignUp, onNavigate }) {
           </div>
 
           <div className="welcome-brand-row">
-            <img src="/logo.png" alt="Billqt" className="welcome-brand-logo" />
+            <img src="/logo.png" alt="BillQT" className="welcome-brand-logo" />
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Billqt New Bill Flow — Modern Precision Layout Matching Reference Design
+   BillQT New Bill Flow — Modern Precision Layout Matching Reference Design
    ========================================================================== */
 
 .new-bill-flow-container {
@@ -3061,6 +3061,25 @@
     gap: 5px;
   }
 }
+/* Keep "My Menu" heading tight and aligned directly above the category filters */
+.nb-menu-card-header:has(+ .nb-menu-body.has-groups) {
+  margin-bottom: 0.35rem;
+}
+.nb-menu-card-header:has(+ .nb-menu-body.has-groups) .nb-menu-card-title {
+  line-height: 1.15;
+}
+@media (min-width: 900px) {
+  .nb-menu-card-container:has(.nb-menu-body.has-groups) {
+    padding-top: 0.95rem;
+  }
+  .nb-menu-card-header:has(+ .nb-menu-body.has-groups) {
+    margin-bottom: 0.3rem;
+  }
+  .nb-menu-card-header:has(+ .nb-menu-body.has-groups) .nb-menu-card-title {
+    line-height: 1.1;
+    padding-left: 2px;
+  }
+}
 @media (min-width: 1024px) {
   .nb-menu-main .nb-menu-items-list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3156,4 +3175,116 @@
   .nb-count-pop,
   .nb-plus-one,
   .nb-menu-items-list .nb-item-card.nb-added-ring { animation: none; }
+}
+
+/* ============ Product box, compact layout (New Bill and table billing) ============
+   A shorter picture; under it the name (always two lines high, so every box in a row is the same height), the
+   category, then the price on the left and ADD on the right of one line. */
+.nb-menu-items-list .nb-item-card {
+  justify-content: space-between;
+  align-content: flex-start;
+  gap: 0 8px;
+  padding: 0 10px 10px;
+  text-align: left;
+  --btn: 58px;
+}
+.nb-menu-items-list .nb-item-card .nb-item-thumb,
+.nb-menu-items-list .nb-item-card .nb-item-thumb-placeholder {
+  flex-basis: calc(100% + 20px);
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  aspect-ratio: 4 / 3;
+}
+.nb-menu-items-list .nb-item-card .nb-item-name {
+  order: 2;
+  margin: 8px 0 0;
+  padding: 0;
+  min-height: 2.6em; /* two lines, also for a short name */
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+}
+.nb-menu-items-list .nb-item-card .nb-item-category {
+  order: 3;
+  margin: 2px 0 0;
+  font-size: 0.72rem;
+  text-align: left;
+}
+.nb-menu-items-list .nb-item-card .nb-item-price-desktop {
+  order: 4;
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  margin: 8px 0 0;
+  min-width: 0;
+}
+.nb-menu-items-list .nb-item-card .nb-item-actions-wrapper {
+  order: 5;
+  margin: 8px 0 0;
+}
+.nb-menu-items-list .nb-item-card .nb-add-btn {
+  height: 30px;
+  min-height: 30px !important;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+}
+.nb-menu-items-list .nb-item-card .nb-qty-controls-group {
+  height: 30px;
+  border-radius: 8px;
+}
+.nb-menu-items-list .nb-item-card .nb-item-stock {
+  order: 6;
+  justify-content: flex-start;
+  margin: 6px 0 0;
+}
+@media (min-width: 1024px) {
+  .nb-menu-main .nb-menu-items-list .nb-item-card .nb-add-btn {
+    padding: 0 6px;
+    font-size: 0.74rem;
+  }
+  .nb-menu-main .nb-menu-items-list .nb-item-card .nb-item-name {
+    font-size: 0.84rem;
+  }
+}
+
+/* price and ADD always share one line: the price takes only the room left beside the button and gets smaller to fit */
+.nb-menu-items-list .nb-item-card .nb-item-price-desktop {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: clamp(10.5px, calc((100cqw - var(--btn) - 10px) / (var(--len, 6) * 0.62)), 1.05rem);
+}
+.nb-menu-items-list .nb-item-card .nb-item-actions-wrapper {
+  flex: 0 0 auto;
+}
+
+/* New Bill: the "My Menu" / "My Items" heading sits 20px in from the left */
+.nb-menu-card-title {
+  margin-left: 20px;
+}
+
+/* New Bill filter column: each group's text centred in its button */
+@media (min-width: 900px) {
+  .nb-group-side .nb-group-chip {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* Shops that sell packed goods (kirana, cloth): the whole pack shows, centred on white, instead of being cropped to
+   fill the picture area (food photos of other shops still fill it) */
+.nb-menu-items-list.nb-pack-photos .nb-item-card .nb-item-thumb {
+  object-fit: contain !important;
+  padding: 8px !important;
+  background: #ffffff;
+}
+
+/* product box: the name, the category and the stock badge centred */
+.nb-menu-items-list .nb-item-card .nb-item-name,
+.nb-menu-items-list .nb-item-card .nb-item-category {
+  text-align: center;
+}
+.nb-menu-items-list .nb-item-card .nb-item-stock {
+  justify-content: center;
 }

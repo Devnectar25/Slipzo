@@ -5,10 +5,11 @@ import {
   BookOpen, ChevronLeft, ChevronRight, Plus, Search, ArrowLeft, Phone, MessageCircle,
   ArrowUpRight, ArrowDownLeft, Trash2, Pencil, Users, Wallet, X, FileText, ChevronDown
 } from "lucide-react"
-import { call, money } from "../lib/utils"
+import { call, money, planEntitlements } from "../lib/utils"
 import { useToast } from "./common/Toast"
 import { KhataStatement, useLockPageScroll } from "./KhataStatement"
 import "../styles/KhataBook.css"
+import { KhataYear } from "./KhataYear"
 
 // Khata book for cafe / tea / snack shops: regular customers who take things on credit through the month and pay at
 // the end of it. A month shows what each customer owed from before (opening), what they took (credit), what they paid,
@@ -46,6 +47,13 @@ export function KhataBook({ user, shop }) {
   const [saving, setSaving] = useState(false)
   const [openEntryId, setOpenEntryId] = useState(null) // an entry made from a bill, opened to show the bill's items
   const [showStatement, setShowStatement] = useState(false)
+  // Yearly plans: Plan B opens last month and this month, Plan C every month of its plan year and the whole-year view.
+  // null: any month (plans off, or an account from before the plans). The server checks the same.
+  const ent = planEntitlements()
+  const [allowedMonths, setAllowedMonths] = useState(() => (Array.isArray(ent?.khata_months) ? ent.khata_months : null))
+  const hasYear = Boolean(ent?.khata_year)
+  const [yearView, setYearView] = useState(false)
+  const monthOpen = (m) => !allowedMonths || allowedMonths.includes(m)
 
   const monthLabel = useMemo(() => {
     const [y, m] = month.split("-").map(Number)
@@ -60,8 +68,16 @@ export function KhataBook({ user, shop }) {
   const loadSummary = useCallback(async () => {
     setLoading(true)
     try {
-      setSummary(await call(`/khata?month=${month}`, { noCache: true }))
+      const data = await call(`/khata?month=${month}`, { noCache: true })
+      setSummary(data)
+      if (data && "allowed_months" in data) setAllowedMonths(Array.isArray(data.allowed_months) ? data.allowed_months : null)
     } catch (err) {
+      // a month outside the plan (e.g. opened from an old link): back to this month
+      if (err?.code === "PLAN_KHATA_MONTH") {
+        const months = err.data?.months
+        if (Array.isArray(months)) setAllowedMonths(months)
+        if (month !== thisMonth()) { setMonth(thisMonth()); return }
+      }
       toast.error(err.message || t("khata.loadFailed", "Could not load the khata."))
     } finally {
       setLoading(false)
@@ -221,21 +237,31 @@ export function KhataBook({ user, shop }) {
     return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]))
   }, [detail])
 
+  const prevMonth = shiftMonth(month, -1)
   const monthBar = (
-    <div className="khata-month-bar">
-      <button type="button" className="khata-month-btn" onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label={t("khata.prevMonth", "Previous month")}>
-        <ChevronLeft size={18} />
-      </button>
-      <div className="khata-month-label">
-        <strong>{monthLabel}</strong>
-        {!isCurrentMonth && (
-          <button type="button" className="khata-month-today" onClick={() => setMonth(thisMonth())}>{t("khata.thisMonth", "This month")}</button>
-        )}
+    <>
+      <div className="khata-month-bar">
+        <button type="button" className="khata-month-btn" onClick={() => { setYearView(false); setMonth(prevMonth) }}
+          disabled={!yearView && !monthOpen(prevMonth)} aria-label={t("khata.prevMonth", "Previous month")}>
+          <ChevronLeft size={18} />
+        </button>
+        <div className="khata-month-label">
+          <strong>{yearView ? t("khata.wholeYear", "Whole year") : monthLabel}</strong>
+          {(yearView || !isCurrentMonth) && (
+            <button type="button" className="khata-month-today" onClick={() => { setYearView(false); setMonth(thisMonth()) }}>{t("khata.thisMonth", "This month")}</button>
+          )}
+          {hasYear && !yearView && (
+            <button type="button" className="khata-month-today" onClick={() => setYearView(true)}>{t("khata.wholeYear", "Whole year")}</button>
+          )}
+        </div>
+        <button type="button" className="khata-month-btn" onClick={() => setMonth((m) => shiftMonth(m, 1))} disabled={yearView || isCurrentMonth} aria-label={t("khata.nextMonth", "Next month")}>
+          <ChevronRight size={18} />
+        </button>
       </div>
-      <button type="button" className="khata-month-btn" onClick={() => setMonth((m) => shiftMonth(m, 1))} disabled={isCurrentMonth} aria-label={t("khata.nextMonth", "Next month")}>
-        <ChevronRight size={18} />
-      </button>
-    </div>
+      {allowedMonths && !hasYear && (
+        <p className="khata-plan-note">{t("khata.planTwoMonths", "Your plan keeps this month and last month's full khata (as a backup of the month that closed).")}</p>
+      )}
+    </>
   )
 
   return (
@@ -257,6 +283,9 @@ export function KhataBook({ user, shop }) {
 
           {monthBar}
 
+          {yearView ? (
+            <KhataYear locale={locale} onOpenMonth={(m) => { setYearView(false); setMonth(m) }} />
+          ) : <>
           <section className="khata-stats">
             <div className="khata-stat due">
               <span className="khata-stat-label"><Wallet size={15} /> {t("khata.toCollect", "To collect")}</span>
@@ -323,6 +352,7 @@ export function KhataBook({ user, shop }) {
               ))}
             </ul>
           )}
+          </>}
         </>
       ) : (
         <>
@@ -505,7 +535,7 @@ export function KhataBook({ user, shop }) {
             </label>
             <label>
               <span>{t("khata.date", "Date")}</span>
-              <input type="date" value={entryForm.date} max={todayStr()} onChange={(e) => setEntryForm((f) => ({ ...f, date: e.target.value || f.date }))} />
+              <input type="date" value={entryForm.date} max={todayStr()} min={allowedMonths ? `${allowedMonths[0]}-01` : undefined} onChange={(e) => setEntryForm((f) => ({ ...f, date: e.target.value || f.date }))} />
             </label>
             <button type="submit" className={`khata-primary-btn full ${entryForm.kind}`} disabled={saving}>
               {saving ? t("common.saving", "Saving…") : t("common.save", "Save")}

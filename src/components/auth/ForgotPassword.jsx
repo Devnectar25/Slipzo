@@ -102,7 +102,7 @@ export function ForgotPassword({ initialPhone = "", onDone, onCancel }) {
     <>
       <div className="auth-header-block">
         <div className="mobile-brand">
-          <img src="/logo.png" alt="Billqt" className="mobile-auth-logo" />
+          <img src="/logo.png" alt="BillQT" className="mobile-auth-logo" />
         </div>
         <div className="auth-steps" aria-hidden="true">
           {["phone", "code", "password"].map((s, i) => {

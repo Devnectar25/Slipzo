@@ -1235,7 +1235,7 @@ export function AdminDashboard({ admin, onLogout, onAdminUpdated }) {
       <aside className="admin-sidebar">
         <div className="admin-sidebar-header">
           <div className="admin-sidebar-brand-row">
-            <img src="/logo.png" alt="Billqt Admin" className="admin-sidebar-logo" />
+            <img src="/logo.png" alt="BillQT Admin" className="admin-sidebar-logo" />
             <div className="admin-sidebar-badges">
               <div className="admin-role-badge">
                 <span className={`admin-role-pill ${isSuper ? "super" : "sub"}`}>

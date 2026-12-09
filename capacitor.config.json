@@ -1,6 +1,6 @@
 {
   "appId": "com.slipzo.app",
-  "appName": "Billqt",
+  "appName": "BillQT",
   "webDir": "dist",
   "plugins": {
     "PushNotifications": {

@@ -133,7 +133,12 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   const { t } = useTranslation()
   const { tDb, formatNum, lang } = useDbTranslation()
   const userKey = getCurrentUserKey(user)
-  const [shop, setShopState] = useState(initialShop || {})
+  // the shop kept on the device until /shop answers: the first screen already has its type (box size, filter chips)
+  const [shop, setShopState] = useState(() => {
+    if (initialShop && initialShop.business_type) return initialShop
+    const kept = user ? getCachedData("/shop") : null
+    return (kept && kept.business_type ? kept : initialShop) || {}
+  })
   // Cafe / tea / small business and hotel / restaurant shops do not use barcodes at all
   const showBarcode = useShowBarcode(shop?.business_type ? shop : null)
   const isMenu = isMenuCategory(shop)
@@ -147,7 +152,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   }
 
   useEffect(() => {
-    if (initialShop) setShopState(initialShop)
+    // an empty shop from the parent (still loading) does not replace the kept copy
+    if (initialShop && (initialShop.business_type || Object.keys(initialShop).length > 0)) {
+      setShopState((prev) => (initialShop.business_type || !prev?.business_type ? initialShop : { ...prev, ...initialShop }))
+    }
   }, [initialShop])
 
   const { success: toastSuccess, error: toastError, info: toastInfo, warning: toastWarning } = useToast()
@@ -1644,7 +1652,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   return (
     <div className="new-bill-flow-container fade-in">
       {/* ====================================================================
-          TOP HEADER: Billqt branding, Live Invoice Number, and Top-Right Print
+          TOP HEADER: BillQT branding, Live Invoice Number, and Top-Right Print
           ==================================================================== */}
       <header className="nb-top-header">
         <div className="nb-header-left">
@@ -2099,7 +2107,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                 ) : (
                   <>
                     {/* Menu Item Cards List */}
-                    <div className="nb-menu-items-list">
+                    <div className={`nb-menu-items-list${isInventory ? " nb-pack-photos" : ""}`}>
                       {paginatedMenuItems.map((menuItem) => {
                         const nameKey = (menuItem.name || "").trim().toLowerCase()
                         const addedItem = addedItemMap.get(nameKey)
@@ -2130,7 +2138,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
                               <div className="nb-item-info">
                                 <h4 className="nb-item-name" title={menuItem.name}>{tDb(menuItem.name)}</h4>
-                                <div className="nb-item-price nb-item-price-desktop">
+                                <div className="nb-item-price nb-item-price-desktop" style={{ "--len": String(money(menuItemRate(menuItem, shop))).length }}>
                                   {money(menuItemRate(menuItem, shop))}
                                   {isLooseItem(menuItem) && <span className="loose-per-unit">/ {unitLabel(menuItem.unit)}</span>}
                                 </div>

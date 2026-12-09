@@ -1,0 +1,125 @@
+/* Plan C staff salary (components/Salary.jsx) */
+.sal-intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.sal-primary, .sal-secondary, .sal-danger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 11px;
+  font-weight: 800; font-size: 0.86rem; cursor: pointer; border: 1px solid #0284c7;
+}
+.sal-primary { background: #0284c7; color: #fff; }
+.sal-primary:disabled { opacity: 0.6; cursor: default; }
+.sal-secondary { background: #fff; color: #0369a1; border-color: #bae6fd; }
+.sal-danger { background: #fff; color: #dc2626; border-color: #fecaca; margin-right: auto; }
+.sal-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; }
+.sal-select { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #bae6fd; background: #fff; color: #0369a1; font-weight: 700; font-size: 0.85rem; }
+.sal-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #475569; cursor: pointer; }
+.sal-icon-btn { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid #e2e8f0; background: #fff; color: #0369a1; cursor: pointer; flex: none; }
+.sal-icon-btn.danger { color: #dc2626; border-color: #fee2e2; }
+.sal-toolbar .sal-icon-btn { margin-left: auto; }
+.sal-error { padding: 0.65rem 0.9rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; margin: 8px 0; font-size: 0.85rem; }
+.sal-loading { padding: 1rem; color: #64748b; }
+.sal-locked { max-width: 540px; margin: 3rem auto; text-align: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 2rem 1.5rem; color: #475569; }
+.sal-locked svg { color: #0284c7; }
+.sal-locked h2 { font-size: 1.1rem; color: #0c1f41; margin: 0.6rem 0 0.3rem; }
+.sal-locked p { margin: 0; font-size: 0.9rem; }
+
+.sal-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.sal-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 2px; }
+.sal-kpi span { font-size: 0.76rem; font-weight: 700; color: #64748b; }
+.sal-kpi b { font-size: 1.3rem; font-weight: 900; color: #0c1f41; }
+.sal-kpi small { font-size: 0.74rem; color: #94a3b8; }
+.sal-kpi.good b { color: #15803d; }
+.sal-kpi.due { background: #fff7ed; border-color: #fed7aa; }
+.sal-kpi.due b { color: #c2410c; }
+@media (max-width: 760px) { .sal-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.sal-branches { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 2px; }
+.sal-branch { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0.55rem 0.8rem; border-radius: 12px; border: 1px solid #e0f2fe; background: #f8fcff; cursor: pointer; text-align: left; }
+.sal-branch:hover { border-color: #7dd3fc; }
+.sal-branch strong { color: #0c1f41; font-size: 0.86rem; }
+.sal-branch span { color: #64748b; font-size: 0.74rem; }
+
+.sal-empty { text-align: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 2rem 1rem; color: #64748b; }
+.sal-empty svg { color: #94a3b8; }
+.sal-empty h3 { margin: 0.5rem 0 0.2rem; color: #0c1f41; }
+.sal-empty p { margin: 0 0 1rem; font-size: 0.88rem; }
+
+.sal-table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; }
+.sal-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 900px; }
+.sal-table th { text-align: right; font-size: 0.72rem; font-weight: 800; color: #64748b; padding: 10px 8px; border-bottom: 2px solid #eef2f7; white-space: nowrap; background: #fafcff; }
+.sal-table td { text-align: right; padding: 10px 8px; border-bottom: 1px solid #f1f5f9; color: #0c1f41; vertical-align: middle; white-space: nowrap; }
+.sal-table .l { text-align: left; }
+.sal-table tr.left td { opacity: 0.7; }
+.sal-table tr.total td { background: #fafcff; border-top: 2px solid #eef2f7; }
+.sal-name { display: inline-flex; align-items: flex-start; gap: 6px; border: none; background: none; padding: 0; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+.sal-name svg { margin-top: 2px; color: #94a3b8; flex: none; }
+.sal-name span { display: flex; flex-direction: column; }
+.sal-name b { font-weight: 800; }
+.sal-name small, .sal-sub { color: #64748b; font-size: 0.72rem; white-space: normal; }
+.sal-sub { display: block; }
+.sal-pay { font-weight: 700; }
+.sal-days { display: inline-flex; align-items: center; gap: 4px; }
+.sal-days input { width: 52px; height: 30px; text-align: center; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.84rem; }
+.sal-days input:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
+.sal-days input.invalid { border-color: #ef4444; background: #fff7f7; }
+.sal-days small { color: #94a3b8; font-size: 0.7rem; }
+.sal-days-err { display: block; color: #dc2626; font-size: 0.7rem; font-weight: 600; white-space: normal; max-width: 120px; margin-left: auto; }
+.sal-table .plus { color: #15803d; }
+.sal-table .minus { color: #b91c1c; }
+.sal-table b.due { color: #c2410c; }
+.sal-table b.clear { color: #15803d; }
+.sal-state { display: block; font-size: 0.68rem; font-weight: 800; }
+.sal-state.paid { color: #15803d; }
+.sal-state.part { color: #b45309; }
+.sal-state.unpaid { color: #b91c1c; }
+.sal-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.sal-pay-btn { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: 9px; border: none; background: #0284c7; color: #fff; font-weight: 800; font-size: 0.8rem; cursor: pointer; }
+.sal-pay-btn:disabled { background: #e2e8f0; color: #94a3b8; cursor: default; }
+.sal-entries-row td { background: #f8fafc; text-align: left; }
+.sal-entries { list-style: none; margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px; }
+.sal-entries li { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: #475569; }
+.sal-entries li b { color: #0c1f41; min-width: 80px; }
+.sal-entries li > span:nth-child(3) { flex: 1; white-space: normal; }
+.sal-kind { font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; min-width: 76px; text-align: center; }
+.sal-kind.salary { background: #dcfce7; color: #166534; }
+.sal-kind.advance { background: #e0f2fe; color: #075985; }
+.sal-kind.bonus { background: #ede9fe; color: #5b21b6; }
+.sal-kind.deduction { background: #fee2e2; color: #991b1b; }
+.sal-muted { color: #94a3b8; font-size: 0.8rem; padding-left: 20px; }
+.sal-help { font-size: 0.76rem; color: #64748b; margin: 10px 2px 0; }
+
+.sal-modal-back { position: fixed; inset: 0; z-index: 1200; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.sal-modal { width: 100%; max-width: 560px; max-height: calc(100dvh - 2rem); display: flex; flex-direction: column; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
+.sal-modal.small { max-width: 460px; }
+.sal-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0.9rem 1.1rem; border-bottom: 1px solid #e2e8f0; flex: none; }
+.sal-modal-head h3 { margin: 0; font-size: 1.02rem; color: #0c1f41; }
+.sal-modal-body { overflow-y: auto; padding: 0.4rem 1.1rem 1rem; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.sal-modal-body label { font-size: 0.76rem; font-weight: 700; color: #475569; margin: 12px 0 4px; }
+.sal-modal-body input, .sal-modal-body select { height: 42px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.92rem; background: #fff; width: 100%; box-sizing: border-box; }
+.sal-modal-body input:focus, .sal-modal-body select:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
+.sal-modal-body input.invalid, .sal-modal-body select.invalid, .sal-phone.invalid { border-color: #ef4444 !important; background: #fff7f7; }
+.sal-field-error { display: block; margin-top: 4px; font-size: 0.75rem; color: #dc2626; font-weight: 600; }
+.sal-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sal-two > div { display: flex; flex-direction: column; min-width: 0; }
+@media (max-width: 520px) { .sal-two { grid-template-columns: 1fr; } }
+.sal-phone { display: flex; align-items: center; height: 42px; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; background: #fff; }
+.sal-phone:focus-within { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
+.sal-phone > span { padding: 0 10px; height: 100%; display: inline-flex; align-items: center; background: #f8fafc; border-right: 1px solid #e2e8f0; color: #475569; font-weight: 700; font-size: 0.86rem; }
+.sal-phone input { border: none !important; box-shadow: none !important; height: 100% !important; background: transparent; }
+.sal-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #f1f5f9; border-radius: 11px; padding: 4px; }
+.sal-seg.four { grid-template-columns: repeat(4, 1fr); }
+.sal-seg button { height: 34px; border: none; border-radius: 8px; background: transparent; color: #475569; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+.sal-seg button.on { background: #fff; color: #0369a1; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1); }
+.sal-due-line { display: flex; gap: 16px; margin-top: 10px; padding: 0.6rem 0.8rem; background: #f8fafc; border-radius: 10px; font-size: 0.84rem; color: #475569; }
+.sal-due-line b.due { color: #c2410c; }
+.sal-due-line b.clear { color: #15803d; }
+.sal-modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0.8rem 1.1rem; border-top: 1px solid #e2e8f0; background: #fafcff; flex: none; }
+
+.sal-intro-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sal-days.from-att { flex-direction: column; align-items: flex-end; gap: 0; }
+.sal-days.from-att b { font-size: 0.95rem; }
+.sal-days.from-att em { font-style: normal; font-size: 0.66rem; font-weight: 700; color: #0369a1; background: #e0f2fe; padding: 1px 6px; border-radius: 999px; }
+
+/* employee form: valid mobile, hints, counters */
+.sal-phone.valid { border-color: #86efac; }
+.sal-phone .sal-ok { color: #16a34a; margin-right: 10px; flex: none; }
+.sal-field-hint { display: block; margin-top: 4px; font-size: 0.72rem; color: #94a3b8; }
+.sal-count { float: right; font-weight: 600; color: #94a3b8; }

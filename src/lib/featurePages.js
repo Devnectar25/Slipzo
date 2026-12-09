@@ -19,7 +19,7 @@ export const FEATURE_PAGES = [
     },
     what: {
       title: "What is a token system?",
-      text: "A token is the number a customer holds while their order is being prepared. In Billqt, the bill number printed on every receipt works as that token. It goes up by one with every bill, starts with your own prefix, and is printed large so it can be read across the counter.",
+      text: "A token is the number a customer holds while their order is being prepared. In BillQT, the bill number printed on every receipt works as that token. It goes up by one with every bill, starts with your own prefix, and is printed large so it can be read across the counter.",
       points: [
         "A new number on every bill, never repeated",
         "Your own prefix, like CAFE-0042",
@@ -59,11 +59,11 @@ export const FEATURE_PAGES = [
       eyebrow: "INVENTORY MANAGEMENT",
       title: "Always know",
       accent: "what is on your shelf.",
-      sub: "Billqt keeps the stock count for every product. Each bill takes the sold pieces out by itself, low stock is flagged before it runs out, and a bill can never sell more than you have."
+      sub: "BillQT keeps the stock count for every product. Each bill takes the sold pieces out by itself, low stock is flagged before it runs out, and a bill can never sell more than you have."
     },
     what: {
       title: "What is inventory management?",
-      text: "Inventory management means keeping an exact count of the goods in your shop. Instead of counting shelves by hand, Billqt updates the count every time you bill, restock or remove damaged goods, and keeps a history of every change.",
+      text: "Inventory management means keeping an exact count of the goods in your shop. Instead of counting shelves by hand, BillQT updates the count every time you bill, restock or remove damaged goods, and keeps a history of every change.",
       points: [
         "Opening stock when you add a product",
         "Stock taken out automatically on every bill",
@@ -107,7 +107,7 @@ export const FEATURE_PAGES = [
     },
     what: {
       title: "What is a Point of Sale?",
-      text: "A Point of Sale (POS) is the place where a sale is completed: the customer pays and gets a receipt. Billqt turns your phone or computer into that counter, with your menu, your prices, your receipt design and a record of every bill.",
+      text: "A Point of Sale (POS) is the place where a sale is completed: the customer pays and gets a receipt. BillQT turns your phone or computer into that counter, with your menu, your prices, your receipt design and a record of every bill.",
       points: [
         "Your menu with your own prices",
         "Barcode scanning with camera or scanner",

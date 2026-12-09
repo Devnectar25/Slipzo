@@ -1,4 +1,4 @@
-// Billqt PWA Service Worker
+// BillQT PWA Service Worker
 // The build writes its id and every file of the app here (vite.config.js), so the whole app is saved on the first
 // visit and opens with no internet. A new build has a new id: the old saved copy is dropped.
 const BUILD_ID = 'dev';

@@ -30,7 +30,9 @@ import Swal from "sweetalert2"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../lib/translator"
 import { VoiceInputButton } from "./common/VoiceInputButton"
-import { todayBillsUrl } from "../lib/todayBills"
+import { historyBillsUrl as todayBillsUrl } from "../lib/todayBills"
+import { historyWindow } from "../lib/utils"
+import "../styles/HistoryPlan.css"
 import { readKnownBills, keepKnownBills, refreshKnownBills, toList } from "../lib/knownBills"
 import { printHolder } from "../lib/printClaim"
 import { parseSplitPayment, paymentLabel, paymentIncludes } from "../lib/paymentModes"
@@ -53,6 +55,12 @@ export function History({ setView, setSelectedBillId, user }) {
   const [limit, setLimit] = useState(10)
   const [search, setSearch] = useState("")
   const [paymentMode, setPaymentMode] = useState("All")
+  // Plan B / C: one month of the plan year ("2026-07"), or null for the list shown first (Plan B this month, Plan C the
+  // whole plan year). lib/utils.js historyWindow
+  const [monthKey, setMonthKey] = useState(null)
+  const win = historyWindow()
+  const pickedMonth = monthKey ? win.months.find((m) => m.key === monthKey) : null
+  const range = pickedMonth ? { from: pickedMonth.start, to: pickedMonth.end } : { from: win.from, to: null }
   const [deletingId, setDeletingId] = useState(null)
   const [isListening, setIsListening] = useState(false)
   const [activeMenuBillId, setActiveMenuBillId] = useState(null)
@@ -105,7 +113,7 @@ export function History({ setView, setSelectedBillId, user }) {
     const requestId = ++loadRequestRef.current
     const isSaved = activeTab === "saved"
     // the plain first page is the list that is kept on the phone
-    const plain = page === 1 && limit === 10 && !search.trim() && paymentMode === "All"
+    const plain = page === 1 && limit === 10 && !search.trim() && paymentMode === "All" && !monthKey
     const setCount = isSaved ? setSavedCount : setPrintedCount
     const setOtherCount = isSaved ? setPrintedCount : setSavedCount
     try {
@@ -122,14 +130,16 @@ export function History({ setView, setSelectedBillId, user }) {
         shownTabRef.current = activeTab
       }
       // `from` is worked out on every load, so the list starts again by itself after midnight (it reloads every 15s)
-      let url = todayBillsUrl({ isSaved, page, limit })
+      let url = todayBillsUrl({ isSaved, page, limit, from: range.from, to: range.to })
       if (search.trim()) url += `&search=${encodeURIComponent(search.trim())}`
       if (paymentMode !== "All") url += `&payment_mode=${encodeURIComponent(paymentMode)}`
 
       // Always the current list: the known one is already on screen
       const primaryPromise = call(url, { noCache: true })
       // The other tab: its whole first page when the page opens (so it is there when it is tapped), later only its count
-      const oppositePromise = silent
+      const oppositePromise = monthKey
+        ? call(todayBillsUrl({ isSaved: !isSaved, page: 1, limit: 1, from: range.from, to: range.to }), { noCache: true }).then((data) => Number(data?.total))
+        : silent
         ? call(todayBillsUrl({ isSaved: !isSaved, page: 1, limit: 1 }), { noCache: true }).then((data) => {
             const total = Number(data?.total)
             if (!Number.isFinite(total)) return null
@@ -140,7 +150,7 @@ export function History({ setView, setSelectedBillId, user }) {
         if (requestId === loadRequestRef.current && Number.isFinite(total)) setOtherCount(total)
       }).catch(() => {})
 
-      const list = toList(await primaryPromise)
+      const list = toList(await primaryPromise, range.from, range.to)
 
       if (plain) keepKnownBills(isSaved, list)
       if (requestId !== loadRequestRef.current) return
@@ -176,7 +186,7 @@ export function History({ setView, setSelectedBillId, user }) {
 
   useEffect(() => {
     loadBills()
-  }, [page, limit, paymentMode, activeTab, user?.id, user?.staff_of?.shop_id, user?.staff_of?.shop_name])
+  }, [page, limit, paymentMode, activeTab, monthKey, user?.id, user?.staff_of?.shop_id, user?.staff_of?.shop_name])
 
   // Debounced search
   useEffect(() => {
@@ -376,9 +386,39 @@ export function History({ setView, setSelectedBillId, user }) {
             <Banknote size={13} /> {t("history.eyebrow", "YOUR RECEIPTS")}
           </span>
           <h1 className="menu-main-title">{t("history.title", "Bill history.")}</h1>
-          <p className="menu-sub-title">{t("history.subtitle", "Find and reprint today's receipts.")}</p>
+          <p className="menu-sub-title">{win.scope === "year"
+            ? t("history.subtitleYear", "Find and reprint the receipts of your plan year, or one month of it.")
+            : win.scope === "month"
+              ? t("history.subtitleMonth", "Find and reprint your receipts, one month at a time.")
+              : t("history.subtitle", "Find and reprint today's receipts.")}</p>
+          {win.plan && (
+            <p className="history-plan-line">
+              <b>{win.plan.name}</b>
+              {win.plan.expiresAt && <> · {t("history.planValidUntil", "valid until {{date}}", { date: win.plan.expiresAt.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) })}</>}
+            </p>
+          )}
         </div>
       </div>
+
+      {/* Plan B / C: the months of the plan year (Plan C also the whole year) */}
+      {win.scope !== "day" && win.months.length > 0 && (
+        <div className="history-months" role="tablist" aria-label={t("history.pickMonth", "Pick a month")}>
+          {win.scope === "year" && (
+            <button type="button" role="tab" aria-selected={!monthKey} className={!monthKey ? "active" : ""} onClick={() => { setMonthKey(null); setPage(1) }}>
+              {t("history.wholeYear", "Whole year")}
+            </button>
+          )}
+          {[...win.months].reverse().map((m, i) => {
+            const on = monthKey === m.key || (!monthKey && win.scope === "month" && i === 0)
+            return (
+              <button key={m.key} type="button" role="tab" aria-selected={on} className={on ? "active" : ""}
+                onClick={() => { setMonthKey(win.scope === "month" && i === 0 ? null : m.key); setPage(1) }}>
+                {m.start.toLocaleDateString(undefined, { month: "short", year: "numeric" })}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {/* 2-Part Tab Switcher: Saved Bills & Print Bills */}
       <div className="history-tab-switcher-wrapper">
@@ -1348,7 +1388,7 @@ export function History({ setView, setSelectedBillId, user }) {
           box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
         }
 
-        /* History Row Card - Clean Responsive Billqt Design */
+        /* History Row Card - Clean Responsive BillQT Design */
         .history-list {
           display: flex;
           flex-direction: column;
