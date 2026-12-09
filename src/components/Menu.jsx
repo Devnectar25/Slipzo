@@ -247,18 +247,33 @@ export function Menu({ setView, requireAuth, user }) {
   const readOpeningStock = (qtyText, alertText) => {
     if (!isInventory) return { fields: {} }
     if (String(qtyText).trim() === "") {
-      return { error: t("stock.errOpeningRequired", "Please enter opening stock.") }
+      return { error: t("stock.errOpeningRequired", "Please enter opening stock."), field: "qty" }
     }
     const q = Number(qtyText)
-    if (!Number.isFinite(q) || q < 0) return { error: t("stock.errOpening", "Opening stock must be 0 or more.") }
+    if (!Number.isFinite(q) || q < 0) return { error: t("stock.errOpening", "Opening stock must be 0 or more."), field: "qty" }
     const fields = { stock_qty: q }
     if (String(alertText).trim() !== "") {
       const a = Number(alertText)
-      if (!Number.isFinite(a) || a < 0) return { error: t("stock.errAlert", "Low-stock alert must be 0 or more.") }
+      if (!Number.isFinite(a) || a < 0) return { error: t("stock.errAlert", "Low-stock alert must be 0 or more."), field: "alert" }
       fields.low_stock_alert = a
     }
     return { fields }
   }
+  // a stock problem: the error shows under that field, which is scrolled into view and focused
+  const [stockFieldError, setStockFieldError] = useState({ form: "", field: "", text: "" })
+  const goToStockField = (form, problem) => {
+    setStockFieldError({ form, field: problem.field || "qty", text: problem.error })
+    const id = `${form}-${problem.field === "alert" ? "alert" : "stock"}`
+    setTimeout(() => {
+      const el = document.getElementById(id)
+      if (!el) return
+      el.scrollIntoView({ behavior: "smooth", block: "center" })
+      el.focus({ preventScroll: true })
+    }, 0)
+  }
+  const stockErrorFor = (form, field) => (stockFieldError.form === form && stockFieldError.field === field && stockFieldError.text
+    ? <span className="stock-field-error" role="alert">{stockFieldError.text}</span>
+    : null)
   // stock fields for the item kept on screen after it is added
   const localStockFields = (res, fields) => ({
     track_stock: res?.track_stock ?? (fields.stock_qty !== undefined),
@@ -513,6 +528,7 @@ export function Menu({ setView, requireAuth, user }) {
     setCustomImagePreview("")
     setCustomFormError("")
     setCustomStockQty("")
+    setStockFieldError({ form: "", field: "", text: "" })
     setCustomLowAlert("5")
     setCustomUnit("")
     setCustomGst("0")
@@ -606,7 +622,7 @@ export function Menu({ setView, requireAuth, user }) {
 
     const customStock = readOpeningStock(customStockQty, customLowAlert)
     if (customStock.error) {
-      setCustomFormError(customStock.error)
+      goToStockField("cp", customStock)
       return
     }
 
@@ -964,23 +980,31 @@ export function Menu({ setView, requireAuth, user }) {
     return filteredCatalogItems.slice(start, start + catalogPageSize)
   }, [filteredCatalogItems, catalogPage, catalogPageSize])
 
-  // Dynamic catalog: the shop type's own products come first, then the ones every shop of its main category gets.
-  // A heading starts each part (only when both are in the list and it is in the catalog's own order).
+  // Dynamic catalog: the shop type's own products come first, then the ones every shop of its main category gets, then
+  // those of other main categories the admin linked to it. A heading starts each part (only when there is more than one
+  // part and the list is in the catalog's own order).
+  const sectionKey = (it) => (it?.section === "linked" ? `linked:${it.section_category?.id || ""}` : it?.section || "")
   const catalogHasSections = useMemo(() =>
     catalogSort !== "Price: Low to High" && catalogSort !== "Price: High to Low" && catalogSort !== "Popular" &&
-    filteredCatalogItems.some((it) => it.section === "dedicated") && filteredCatalogItems.some((it) => it.section === "common"),
+    new Set(filteredCatalogItems.filter((it) => it.section).map(sectionKey)).size > 1,
   [filteredCatalogItems, catalogSort])
   const catalogSectionHeading = (catItem, idx) => {
-    if (!catalogHasSections || (catItem.section !== "dedicated" && catItem.section !== "common")) return null
+    if (!catalogHasSections || !["dedicated", "common", "linked"].includes(catItem.section)) return null
     const prev = idx > 0 ? paginatedCatalogItems[idx - 1] : null
-    if (prev && prev.section === catItem.section) return null
+    if (prev && sectionKey(prev) === sectionKey(catItem)) return null
     const st = shopTypeFor(cachedShop || selectedBusinessType)
     const lang = getAppLanguage()
-    const label = catItem.section === "dedicated"
-      ? t("menu.sectionDedicated", { name: localName(st, lang) || t("menu.yourShop", "your shop"), defaultValue: "{{name}} products" })
-      : t("menu.sectionCommon", { name: localName({ name: st?.category_name, name_i18n: st?.category_name_i18n }, lang) || t("menu.allShops", "all"), defaultValue: "More for {{name}} shops" })
+    let label
+    if (catItem.section === "dedicated") {
+      label = t("menu.sectionDedicated", { name: localName(st, lang) || t("menu.yourShop", "your shop"), defaultValue: "{{name}} products" })
+    } else if (catItem.section === "common") {
+      label = t("menu.sectionCommon", { name: localName({ name: st?.category_name, name_i18n: st?.category_name_i18n }, lang) || t("menu.allShops", "all"), defaultValue: "More for {{name}} shops" })
+    } else {
+      const cat = catItem.section_category || {}
+      label = `${cat.icon ? `${cat.icon} ` : ""}${t("menu.sectionLinked", { name: localName(cat, lang) || "", defaultValue: "From {{name}}" })}`
+    }
     return (
-      <div key={`section-${catItem.section}-${idx}`} className="catalog-section-heading" role="heading" aria-level={3}>
+      <div key={`section-${sectionKey(catItem)}-${idx}`} className="catalog-section-heading" role="heading" aria-level={3}>
         {label}
       </div>
     )
@@ -1057,6 +1081,7 @@ export function Menu({ setView, requireAuth, user }) {
     setAddBarcodeActive(defaultBActive)
     setAddFormError("")
     setAddStockQty("")
+    setStockFieldError({ form: "", field: "", text: "" })
     setAddLowAlert("5")
     setAddUnit(usesLoose ? catalogItem?.unit || "" : "")
     // a loose item has no GST unless the shop owner chooses a rate (the catalog's rate is not carried over)
@@ -1093,7 +1118,7 @@ export function Menu({ setView, requireAuth, user }) {
 
     const addStock = readOpeningStock(addStockQty, addLowAlert)
     if (addStock.error) {
-      setAddFormError(addStock.error)
+      goToStockField("amm", addStock)
       return
     }
 
@@ -1736,14 +1761,14 @@ export function Menu({ setView, requireAuth, user }) {
                   )}
                 </div>
 
-                <div className={`menu-cards-grid ${isInventory ? "compact-boxes" : ""}`}>
+                <div className={`menu-cards-grid ${isInventory ? "compact-boxes pack-photos" : ""}`}>
                   {paginatedCatalogItems.map((catItem, catIdx) => {
                     const isAlreadyAdded = catItem.is_added || addedMenuItemIds.has(catItem.id)
                     const isFav = favorites?.has?.(catItem.id)
                     return [catalogSectionHeading(catItem, catIdx), (
                       <div
                         key={catItem.id}
-                        className={`catalog-item-card ${isAlreadyAdded ? "already-added" : ""}`}
+                        className={`catalog-item-card ${isAlreadyAdded ? "already-added" : ""}${catItem.pack_photo === false ? " photo-fill" : ""}`}
                       >
                         <div className="menu-card-image-box">
                           {catItem.image_url ? (
@@ -2013,7 +2038,7 @@ export function Menu({ setView, requireAuth, user }) {
                 ) : (
 
               <>
-                <div className="menu-cards-grid compact-boxes">
+                <div className={`menu-cards-grid compact-boxes${isInventory ? " pack-photos" : ""}`}>
                   {paginatedUserItems.map((item) => {
                     const isItemActive = item.is_active !== undefined ? Boolean(item.is_active) : true
                     return (
@@ -2226,13 +2251,13 @@ export function Menu({ setView, requireAuth, user }) {
             </div>
           ) : (
             <>
-              <div className={`menu-cards-grid ${isInventory ? "compact-boxes" : ""}`}>
+              <div className={`menu-cards-grid ${isInventory ? "compact-boxes pack-photos" : ""}`}>
                 {paginatedCatalogItems.map((catItem, catIdx) => {
                   const isAlreadyAdded = catItem.is_added || addedMenuItemIds.has(catItem.id)
                   return [catalogSectionHeading(catItem, catIdx), (
                     <div
                       key={catItem.id}
-                      className={`catalog-item-card ${isAlreadyAdded ? "already-added" : ""}`}
+                      className={`catalog-item-card ${isAlreadyAdded ? "already-added" : ""}${catItem.pack_photo === false ? " photo-fill" : ""}`}
                     >
                       <div className="menu-card-image-box">
                         {catItem.image_url ? (
@@ -2396,7 +2421,7 @@ export function Menu({ setView, requireAuth, user }) {
               </button>
             </div>
 
-            <form onSubmit={handleConfirmAddToMenu}>
+            <form onSubmit={handleConfirmAddToMenu} noValidate>
               <div className="menu-modal-body">
                 {/* item being added: fixed-size picture, name and the catalog price */}
                 <div className="amm-item">
@@ -2536,13 +2561,14 @@ export function Menu({ setView, requireAuth, user }) {
                         unit={addUnit}
                         id="amm-stock"
                         required
-                        className="menu-modal-input"
+                        className={`menu-modal-input ${stockErrorFor("amm", "qty") ? "input-error" : ""}`}
                         placeholder={addUnit
                           ? "100"
                           : t("stock.openingPlaceholder", "Pieces you have")}
                         value={addStockQty}
-                        onChange={(v) => setAddStockQty(v)}
+                        onChange={(v) => { setAddStockQty(v); if (stockFieldError.form === "amm") setStockFieldError({ form: "", field: "", text: "" }) }}
                       />
+                      {stockErrorFor("amm", "qty")}
                     </div>
                     <div>
                       <label className="menu-modal-label" htmlFor="amm-alert">{t("stock.alertLabel", "Low-stock alert at")}</label>
@@ -2551,8 +2577,9 @@ export function Menu({ setView, requireAuth, user }) {
                         id="amm-alert"
                         className="menu-modal-input"
                         value={addLowAlert}
-                        onChange={(v) => setAddLowAlert(v)}
+                        onChange={(v) => { setAddLowAlert(v); if (stockFieldError.form === "amm") setStockFieldError({ form: "", field: "", text: "" }) }}
                       />
+                      {stockErrorFor("amm", "alert")}
                     </div>
                   </div>
                   <span className="stock-open-hint">{t("stock.openingHint", "Each bill takes sold pieces out of stock.")}</span>
@@ -2948,7 +2975,7 @@ export function Menu({ setView, requireAuth, user }) {
               </button>
             </div>
 
-            <form onSubmit={handleSaveCustomItem}>
+            <form onSubmit={handleSaveCustomItem} noValidate>
               <div className="menu-modal-body" style={{ padding: "0.75rem 1rem", display: "flex", flexDirection: "column", gap: "0.45rem" }}>
                 {/* 1. Product Image Section */}
                 <div className="menu-modal-field" style={{ margin: 0 }}>
@@ -3226,13 +3253,14 @@ export function Menu({ setView, requireAuth, user }) {
                         unit={customUnit}
                         id="cp-stock"
                         required
-                        className="menu-modal-input"
+                        className={`menu-modal-input ${stockErrorFor("cp", "qty") ? "input-error" : ""}`}
                         placeholder={customUnit
                           ? "100"
                           : t("stock.openingPlaceholder", "Pieces you have")}
                         value={customStockQty}
-                        onChange={(v) => setCustomStockQty(v)}
+                        onChange={(v) => { setCustomStockQty(v); if (stockFieldError.form === "cp") setStockFieldError({ form: "", field: "", text: "" }) }}
                       />
+                      {stockErrorFor("cp", "qty")}
                     </div>
                     <div>
                       <label className="menu-modal-label" htmlFor="cp-alert">{t("stock.alertLabel", "Low-stock alert at")}</label>
@@ -3241,8 +3269,9 @@ export function Menu({ setView, requireAuth, user }) {
                         id="cp-alert"
                         className="menu-modal-input"
                         value={customLowAlert}
-                        onChange={(v) => setCustomLowAlert(v)}
+                        onChange={(v) => { setCustomLowAlert(v); if (stockFieldError.form === "cp") setStockFieldError({ form: "", field: "", text: "" }) }}
                       />
+                      {stockErrorFor("cp", "alert")}
                     </div>
                   </div>
                   <span className="stock-open-hint">{t("stock.openingHint", "Each bill takes sold pieces out of stock.")}</span>

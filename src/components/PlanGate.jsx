@@ -6,6 +6,8 @@ import { startPrintPurchase, resumePendingPurchase, getPendingPayment } from "..
 import { call, formatNumberByLang } from "../lib/utils"
 import { usePageScrollLock } from "../hooks/usePageScrollLock"
 import "../styles/PlanGate.css"
+import { PLANS_ENABLED } from "../lib/features"
+import { YearlyPlanCards } from "./plans/YearlyPlanCards"
 
 // Plans come from the server (Admin > Plans), the same as on the Pricing page. These print packs hold the translated
 // texts of the standard packs, and are shown as they are when the plans cannot be loaded.
@@ -99,13 +101,14 @@ const toTimePlan = (p) => {
 
 const fmt = (n) => formatNumberByLang(Number(n).toLocaleString("en-IN"))
 
-export function PlanGate({ user, shopName, onPurchased, onBack }) {
+export function PlanGate({ user, shopName, onPurchased, onBack, renew = false }) {
   const { t } = useTranslation()
   const [buying, setBuying] = useState(null)
   const [plans, setPlans] = useState(null) // { time, print }; null while loading
   const [kind, setKind] = useState("time") // "time" | "print"
 
   useEffect(() => {
+    if (PLANS_ENABLED) return undefined // the yearly plans load their own cards
     let alive = true
     call("/subscriptions/plans", { noCache: true })
       .then((res) => {
@@ -173,16 +176,20 @@ export function PlanGate({ user, shopName, onPurchased, onBack }) {
             <span className="now">2</span><i className="off" />
             <span className="off">3</span>
           </div>
-          <p className="plan-gate-eyebrow">{t("planGate.eyebrow", "ACCOUNT CREATED · CHOOSE YOUR PLAN")}</p>
-          <h1>{shopName ? t("planGate.titleShop", "{{shop}} is almost ready", { shop: shopName }) : t("planGate.title", "Your account is ready")}</h1>
+          <p className="plan-gate-eyebrow">{renew ? t("planGate.eyebrowRenew", "YOUR PLAN HAS ENDED") : t("planGate.eyebrow", "ACCOUNT CREATED · CHOOSE YOUR PLAN")}</p>
+          <h1>{renew ? t("planGate.titleRenew", "Renew your plan to keep billing") : shopName ? t("planGate.titleShop", "{{shop}} is almost ready", { shop: shopName }) : t("planGate.title", "Your account is ready")}</h1>
           <p className="plan-gate-sub">
-            {isTime
+            {PLANS_ENABLED
+              ? t("planGate.subYearly", "Pick a yearly plan to start billing. Your bills and data are kept safe; the plan decides which features you can use.")
+              : isTime
               ? t("planGate.subTime", "Pick a plan to start billing. Print as many bills as you need until it ends, then renew when you like.")
               : t("planGate.sub", "Pick a print pack to start billing. Prints never expire, there are no monthly fees, and you can add more any time.")}
           </p>
         </header>
 
-        {hasBoth && (
+        {PLANS_ENABLED && <YearlyPlanCards user={user} onPurchased={onPurchased} />}
+
+        {!PLANS_ENABLED && hasBoth && (
           <div className="plan-gate-tabs" role="tablist" aria-label={t("planGate.aria", "Choose your plan")}>
             {[["time", CalendarDays, t("planGate.tabTime", "Monthly & yearly plans")], ["print", Printer, t("planGate.tabPrint", "Print packs")]].map(([id, Icon, label]) => (
               <button
@@ -201,9 +208,9 @@ export function PlanGate({ user, shopName, onPurchased, onBack }) {
           </div>
         )}
 
-        {!plans && <div className="plan-gate-loading"><Spinner size={30} /></div>}
+        {!PLANS_ENABLED && !plans && <div className="plan-gate-loading"><Spinner size={30} /></div>}
 
-        <div className="plan-gate-grid">
+        {!PLANS_ENABLED && <div className="plan-gate-grid">
           {(plans ? plans[shownKind] : []).map((plan) => {
             const Icon = plan.icon
             const textKey = plan.textKey || (plan.planId ? "" : plan.id) // translated texts of a standard print pack
@@ -236,10 +243,10 @@ export function PlanGate({ user, shopName, onPurchased, onBack }) {
               </article>
             )
           })}
-        </div>
+        </div>}
 
         <footer className="plan-gate-foot">
-          <span><ShieldCheck size={14} /> {isTime ? t("planGate.secureTime", "Secure payment by Razorpay · Your plan starts as soon as the payment is confirmed") : t("planGate.secure", "Secure payment by Razorpay · Prints are added as soon as the payment is confirmed")}</span>
+          <span><ShieldCheck size={14} /> {PLANS_ENABLED || isTime ? t("planGate.secureTime", "Secure payment by Razorpay · Your plan starts as soon as the payment is confirmed") : t("planGate.secure", "Secure payment by Razorpay · Prints are added as soon as the payment is confirmed")}</span>
           <span className="plan-gate-hint">{t("planGate.hint", "Your account is saved. Go back any time and sign in to finish.")}</span>
         </footer>
       </div>

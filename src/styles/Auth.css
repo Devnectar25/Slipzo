@@ -488,7 +488,7 @@
   cursor: not-allowed !important;
 }
 
-/* "New to Billqt? Create an account" */
+/* "New to BillQT? Create an account" */
 .auth-overlay .auth-form .switch {
   display: flex !important;
   align-items: center !important;
@@ -1771,4 +1771,117 @@
   .auth-overlay .otp-panel, .auth-overlay .otp-boxes, .auth-overlay .otp-sent { min-width: 0; max-width: 100%; }
   .auth-overlay .auth-form input.otp-box { width: 100% !important; min-width: 0 !important; }
   .auth-overlay .otp-sent > * { min-width: 0; }
+}
+
+/* Sign-up: the shop category dropdown (components/auth/CategoryDropdown.jsx), styled like the other fields */
+.auth-overlay .auth-dd { position: relative !important; width: 100% !important; }
+.auth-overlay .auth-form .auth-dd-field {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.6rem !important;
+  width: 100% !important;
+  height: 46px !important;
+  padding: 0 0.9rem !important;
+  border: 1.5px solid #dbe3ee !important;
+  border-radius: 12px !important;
+  background: #f8fafc !important;
+  color: #0C1F41 !important;
+  font: inherit !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.auth-overlay .auth-form .auth-dd-field:hover { border-color: #b6c4d8 !important; }
+.auth-overlay .auth-dd.open .auth-dd-field,
+.auth-overlay .auth-form .auth-dd-field:focus-visible {
+  outline: none !important;
+  border-color: #0ea5e9 !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.12) !important;
+}
+.auth-overlay .auth-form .auth-dd-field.input-error { border-color: #ef4444 !important; background: #fef2f2 !important; }
+.auth-overlay .auth-dd-field.is-empty .auth-dd-value { color: #94a3b8 !important; font-weight: 400 !important; }
+.auth-overlay .auth-dd-value { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auth-overlay .auth-dd-store { color: #94a3b8; flex: 0 0 auto; }
+.auth-overlay .auth-dd-chev { color: #64748b; flex: 0 0 auto; transition: transform 0.2s ease; }
+.auth-overlay .auth-dd.open .auth-dd-chev { transform: rotate(180deg); color: #0284c7; }
+.auth-overlay .auth-dd-ico {
+  flex: 0 0 auto;
+  width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  background: #f0f9ff;
+  font-size: 1.05rem; line-height: 1;
+}
+.auth-overlay .auth-dd-ico.is-img { object-fit: cover; padding: 0; }
+.auth-overlay .auth-dd-menu {
+  position: absolute !important;
+  z-index: 30 !important;
+  top: calc(100% + 6px) !important;
+  left: 0 !important; right: 0 !important;
+  max-height: 300px !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding: 6px !important;
+  background: #ffffff !important;
+  border: 1px solid #dbe3ee !important;
+  border-radius: 14px !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16) !important;
+  animation: authDdIn 0.14s ease-out;
+}
+@keyframes authDdIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.auth-overlay .auth-dd-group + .auth-dd-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid #f1f5f9; }
+.auth-overlay .auth-dd-group-label {
+  padding: 6px 10px 4px !important;
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: #0369a1 !important;
+}
+.auth-overlay .auth-form .auth-dd-option {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.65rem !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  padding: 7px 10px !important;
+  border: none !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #0C1F41 !important;
+  font: inherit !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.auth-overlay .auth-form .auth-dd-option.active { background: #f0f9ff !important; }
+.auth-overlay .auth-form .auth-dd-option.selected { background: #e0f2fe !important; }
+.auth-overlay .auth-dd-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.auth-overlay .auth-dd-name { font-size: 0.92rem; font-weight: 700; line-height: 1.25; }
+.auth-overlay .auth-dd-desc { font-size: 0.74rem; color: #64748b; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auth-overlay .auth-dd-check { color: #0284c7; flex: 0 0 auto; }
+
+/* UPI ID: a green tick when it is a valid ID, and a short hint while empty */
+.auth-overlay .auth-form input.input-valid { border-color: #22c55e !important; padding-right: 2.6rem !important; }
+.auth-overlay .auth-field-ok {
+  position: absolute !important;
+  right: 0.9rem !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  color: #16a34a !important;
+  pointer-events: none !important;
+}
+.auth-overlay .auth-field-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.76rem;
+  color: #64748b;
+  line-height: 1.35;
 }

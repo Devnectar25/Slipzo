@@ -41,7 +41,7 @@ const timeAgo = (iso, t) => {
 }
 
 /**
- * Bell in the app header: messages from Billqt (offers, announcements) and the shop's own notices
+ * Bell in the app header: messages from BillQT (offers, announcements) and the shop's own notices
  * (plan ending, prints running low, low stock, setup).
  */
 export function NotificationBell({ user, onNavigate }) {
@@ -217,7 +217,7 @@ export function NotificationBell({ user, onNavigate }) {
                 <div>
                   <strong>{phonePush === "blocked" ? t("notif.pushOffTitle", "Phone notifications are off") : t("notif.pushFailTitle", "Phone notifications are not working yet")}</strong>
                   <span>{phonePush === "blocked"
-                    ? t("notif.pushOffText", "You will not see alerts when the app is closed. Allow notifications for Billqt in your phone's Settings > Apps.")
+                    ? t("notif.pushOffText", "You will not see alerts when the app is closed. Allow notifications for BillQT in your phone's Settings > Apps.")
                     : t("notif.pushFailText", "Alerts may not come when the app is closed. Check your internet and try again.")}</span>
                 </div>
                 <button type="button" onClick={() => initPush()}>

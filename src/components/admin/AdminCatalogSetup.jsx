@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Plus, RefreshCw, Edit2, Trash2, ArrowUp, ArrowDown, X, Search, Layers, Store, Tag, Package, Info } from "lucide-react"
+import { Plus, RefreshCw, Edit2, Trash2, ArrowUp, ArrowDown, X, Search, Layers, Store, Tag, Package, Info, FileSpreadsheet } from "lucide-react"
 import Swal from "sweetalert2"
 import { call, money } from "../../lib/utils"
 import { lockPageScroll } from "../../lib/scrollLock"
+import { CatalogExcelUploadModal } from "./CatalogExcelUploadModal"
 
 // Admin: the dynamic catalog (Slipzo_api docs/multi-business-architecture.md).
 //   Main categories (Token-Based, Inventory, POS) → shop types (what a shop picks at sign-up) → menu groups,
@@ -309,9 +310,144 @@ function ProductEditor({ product, category, shopTypes, presetShopTypeId, onClose
   )
 }
 
+// ---------------------------------------------------------------- products of other main categories
+
+function ImportFromOtherCategories({ shopType, category, categories, onClose, onDone }) {
+  const others = categories.filter((c) => c.id !== category.id)
+  const sameCategoryTypes = (category.shop_types || []).filter((t) => t.id !== shopType.id)
+  const [from, setFrom] = useState("all")
+  const [search, setSearch] = useState("")
+  const [items, setItems] = useState([])
+  const [total, setTotal] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [picked, setPicked] = useState(() => new Map()) // id -> product
+  const [busy, setBusy] = useState(false)
+  const catName = (id) => categories.find((c) => c.id === id)?.name || ""
+
+  useEffect(() => {
+    const id = setTimeout(async () => {
+      setLoading(true)
+      try {
+        const q = new URLSearchParams({ search, limit: "60", status: "active" })
+        // "all" | "cat:<category id>" | "type:<shop type id>" (that type's dedicated products plus its category's common ones)
+        if (from === "all") q.set("exclude_category_id", category.id)
+        else if (from.startsWith("type:")) q.set("shop_type_id", from.slice(5))
+        else q.set("category_id", from.slice(4))
+        const res = await call(`${API}/products?${q}`, { noCache: true })
+        setItems(res.items || [])
+        setTotal(res.total || 0)
+      } catch (err) { fail(err, "Could not load products") } finally { setLoading(false) }
+    }, search ? 300 : 0)
+    return () => clearTimeout(id)
+  }, [from, search, category.id])
+
+  const toggle = (p) => setPicked((prev) => {
+    const next = new Map(prev)
+    if (next.has(p.id)) next.delete(p.id)
+    else next.set(p.id, p)
+    return next
+  })
+  const allShown = items.length > 0 && items.every((p) => picked.has(p.id))
+  const toggleAll = () => setPicked((prev) => {
+    const next = new Map(prev)
+    items.forEach((p) => (allShown ? next.delete(p.id) : next.set(p.id, p)))
+    return next
+  })
+
+  const add = async () => {
+    setBusy(true)
+    try {
+      const res = await call(`${API}/shop-types/${shopType.id}/import`, { method: "POST", body: JSON.stringify({ product_ids: [...picked.keys()] }) })
+      const parts = []
+      if (res.copied) parts.push(`${res.copied} added to ${category.name}`)
+      if (res.assigned) parts.push(`${res.assigned} matched a ${category.name} product of the same name`)
+      if (res.already) parts.push(`${res.already} already shown`)
+      Swal.fire({ title: `Added to ${shopType.name}`, text: parts.join(", ") + ".", icon: "success", confirmButtonColor: blue, timer: 2600 })
+      onDone()
+    } catch (err) { fail(err, "Could not add the products") } finally { setBusy(false) }
+  }
+
+  return (
+    <Modal wide title={`Add products from other categories to ${shopType.name}`} onClose={onClose}
+      footer={<>
+        <span style={{ marginRight: "auto", fontSize: "0.8rem", color: muted, alignSelf: "center" }}>{picked.size} selected</span>
+        <button type="button" style={btn(false)} onClick={onClose}>Cancel</button>
+        <button type="button" style={btn(true)} onClick={add} disabled={busy || picked.size === 0}>{busy ? "Adding…" : `Add ${picked.size || ""} to ${shopType.name}`}</button>
+      </>}>
+      <div style={{ display: "flex", gap: 8, margin: "0.6rem 0", flexWrap: "wrap" }}>
+        <div style={{ position: "relative", flex: "1 1 220px" }}>
+          <Search size={14} style={{ position: "absolute", left: 9, top: 11, color: muted }} />
+          <input style={{ ...input, paddingLeft: 28 }} placeholder="Search products" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus />
+        </div>
+        <select style={{ ...input, width: "auto" }} value={from} onChange={(e) => setFrom(e.target.value)}>
+          <option value="all">All other categories</option>
+          {others.map((c) => (
+            <optgroup key={c.id} label={`${c.icon || ""} ${c.name}`.trim()}>
+              <option value={`cat:${c.id}`}>All {c.name} products</option>
+              {(c.shop_types || []).map((t) => <option key={t.id} value={`type:${t.id}`}>{t.icon || "🏪"} {t.name}</option>)}
+            </optgroup>
+          ))}
+          {sameCategoryTypes.length > 0 && (
+            <optgroup label={`${category.icon || ""} ${category.name} (this category)`.trim()}>
+              {sameCategoryTypes.map((t) => <option key={t.id} value={`type:${t.id}`}>{t.icon || "🏪"} {t.name}</option>)}
+            </optgroup>
+          )}
+        </select>
+      </div>
+      <div style={{ fontSize: "0.76rem", color: muted, marginBottom: 6 }}>
+        A product is copied into {category.name} (name, picture, price, barcode) and shown first to {shopType.name} shops. You can then change its price or group here without changing the original.
+      </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 2px" }}>
+        <span style={{ fontSize: "0.78rem", color: muted }}>{loading ? "Loading…" : `${total} product${total === 1 ? "" : "s"}${total > items.length ? `, first ${items.length} shown: search to find more` : ""}`}</span>
+        {items.length > 0 && <button type="button" style={{ ...iconBtn, fontSize: "0.8rem", fontWeight: 700 }} onClick={toggleAll}>{allShown ? "Clear these" : "Select all shown"}</button>}
+      </div>
+      <div style={{ border: `1px solid ${line}`, borderRadius: 10, maxHeight: 360, overflowY: "auto" }}>
+        {items.map((p) => {
+          const on = picked.has(p.id)
+          return (
+            <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "0.5rem 0.7rem", borderBottom: "1px solid #f0f9ff", cursor: "pointer", background: on ? "#f0f9ff" : "#fff" }}>
+              <input type="checkbox" checked={on} onChange={() => toggle(p)} />
+              {p.image_url ? <img src={p.image_url} alt="" style={{ width: 34, height: 34, borderRadius: 6, objectFit: "cover", flexShrink: 0 }} /> : <div style={{ width: 34, height: 34, borderRadius: 6, background: "#f0f9ff", flexShrink: 0 }} />}
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontWeight: 700, color: ink, fontSize: "0.86rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
+                <span style={{ display: "block", fontSize: "0.72rem", color: muted }}>{catName(p.business_category_id)} · {p.category}{p.assignments?.length ? ` · ${p.assignments.map((a) => a.name).join(", ")}` : ""}</span>
+              </span>
+              <span style={{ fontSize: "0.84rem", fontWeight: 700, color: ink }}>{money(p.price)}</span>
+            </label>
+          )
+        })}
+        {!loading && items.length === 0 && <div style={{ padding: "1.5rem", textAlign: "center", color: muted, fontSize: "0.85rem" }}>No products found.</div>}
+      </div>
+    </Modal>
+  )
+}
+
 // ---------------------------------------------------------------- products of one shop type / category
 
-function ProductsPanel({ category, shopType, onChanged }) {
+const PAGE_SIZE = 10
+
+// page numbers: up to 10 at a time around the current page, with first/last jumps
+function Pager({ page, pages, onPage }) {
+  const span = 10
+  let start = Math.max(1, page - Math.floor(span / 2))
+  const end = Math.min(pages, start + span - 1)
+  start = Math.max(1, end - span + 1)
+  const nums = []
+  for (let n = start; n <= end; n += 1) nums.push(n)
+  return (
+    <div className="acs-pager">
+      <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Prev</button>
+      {start > 1 && <><button type="button" onClick={() => onPage(1)}>1</button>{start > 2 && <span>…</span>}</>}
+      {nums.map((n) => (
+        <button key={n} type="button" className={n === page ? "on" : ""} aria-current={n === page ? "page" : undefined} onClick={() => onPage(n)}>{n}</button>
+      ))}
+      {end < pages && <>{end < pages - 1 && <span>…</span>}<button type="button" onClick={() => onPage(pages)}>{pages}</button></>}
+      <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next ›</button>
+    </div>
+  )
+}
+
+function ProductsPanel({ category, shopType, categories, onChanged }) {
   const [items, setItems] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -320,11 +456,13 @@ function ProductsPanel({ category, shopType, onChanged }) {
   const [scope, setScope] = useState("all")
   const [loading, setLoading] = useState(false)
   const [editing, setEditing] = useState(null) // product | "new"
+  const [importing, setImporting] = useState(false)
+  const [uploadingExcel, setUploadingExcel] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const q = new URLSearchParams({ category_id: category.id, scope, search, page: String(page), limit: "40" })
+      const q = new URLSearchParams({ category_id: category.id, scope, search, page: String(page), limit: String(PAGE_SIZE) })
       if (shopType) q.set("shop_type_id", shopType.id)
       const res = await call(`${API}/products?${q}`, { noCache: true })
       setItems(res.items || [])
@@ -339,19 +477,21 @@ function ProductsPanel({ category, shopType, onChanged }) {
   const dedicatedHere = (p) => shopType && (p.assignments || []).some((a) => a.shop_type_id === shopType.id)
   const ownList = items.filter(dedicatedHere)
 
-  // moves a dedicated product up or down in this shop type's list (the whole order is saved)
+  // moves a dedicated product up or down in this shop type's whole list (across pages; the whole order is saved)
   const move = async (p, dir) => {
-    const ids = ownList.map((x) => x.id)
-    const i = ids.indexOf(p.id)
-    const j = i + dir
-    if (i < 0 || j < 0 || j >= ids.length) return
-    ;[ids[i], ids[j]] = [ids[j], ids[i]]
-    // products on later pages keep their place after these
     try {
       const all = await call(`${API}/products?${new URLSearchParams({ shop_type_id: shopType.id, scope: "all", limit: "200" })}`, { noCache: true })
-      const rest = (all.items || []).filter((x) => (x.assignments || []).some((a) => a.shop_type_id === shopType.id) && !ids.includes(x.id)).map((x) => x.id)
-      await call(`${API}/shop-types/${shopType.id}/products`, { method: "PUT", body: JSON.stringify({ product_ids: [...ids, ...rest] }) })
-      load()
+      const ids = (all.items || []).filter(dedicatedHere).map((x) => x.id)
+      const i = ids.indexOf(p.id)
+      const j = i + dir
+      if (i < 0 || j < 0 || j >= ids.length) return
+      ;[ids[i], ids[j]] = [ids[j], ids[i]]
+      await call(`${API}/shop-types/${shopType.id}/products`, { method: "PUT", body: JSON.stringify({ product_ids: ids }) })
+      // follow the product when it moves onto the next or previous page
+      const at = (page - 1) * PAGE_SIZE + items.findIndex((x) => x.id === p.id) + dir
+      const nextPage = Math.floor(at / PAGE_SIZE) + 1
+      if (nextPage !== page && nextPage >= 1) setPage(nextPage)
+      else load()
     } catch (err) { fail(err, "Could not change the order") }
   }
 
@@ -377,6 +517,10 @@ function ProductsPanel({ category, shopType, onChanged }) {
           <option value="dedicated">Dedicated</option>
           <option value="common">Common</option>
         </select>
+        {shopType && categories.length > 1 && (
+          <button type="button" style={btn(false)} onClick={() => setImporting(true)}><Layers size={14} /> Add from other categories</button>
+        )}
+        <button type="button" style={btn(false)} onClick={() => setUploadingExcel(true)}><FileSpreadsheet size={14} /> Upload Excel</button>
         <button type="button" style={btn(true)} onClick={() => setEditing("new")}><Plus size={14} /> Add product</button>
       </div>
       <div style={{ fontSize: "0.78rem", color: muted, marginBottom: 6 }}>
@@ -417,8 +561,8 @@ function ProductsPanel({ category, shopType, onChanged }) {
                   </td>
                   <td style={{ padding: 8, whiteSpace: "nowrap", textAlign: "right" }}>
                     {own && <>
-                      <button type="button" style={iconBtn} title="Move up" disabled={idx <= 0} onClick={() => move(p, -1)}><ArrowUp size={15} /></button>
-                      <button type="button" style={iconBtn} title="Move down" disabled={idx < 0 || idx >= ownList.length - 1} onClick={() => move(p, 1)}><ArrowDown size={15} /></button>
+                      <button type="button" style={iconBtn} title="Move up" disabled={idx < 0 || (page === 1 && idx === 0)} onClick={() => move(p, -1)}><ArrowUp size={15} /></button>
+                      <button type="button" style={iconBtn} title="Move down" disabled={idx < 0 || (idx === ownList.length - 1 && (ownList.length < items.length || page >= pages))} onClick={() => move(p, 1)}><ArrowDown size={15} /></button>
                     </>}
                     <button type="button" style={iconBtn} title="Edit" onClick={() => setEditing(p)}><Edit2 size={15} /></button>
                     <button type="button" style={{ ...iconBtn, color: "#dc2626" }} title="Delete" onClick={() => remove(p)}><Trash2 size={15} /></button>
@@ -432,12 +576,15 @@ function ProductsPanel({ category, shopType, onChanged }) {
           </tbody>
         </table>
       </div>
-      {pages > 1 && (
-        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, marginTop: 8, fontSize: "0.8rem", color: muted }}>
-          <button type="button" style={btn(false)} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-          Page {page} of {pages}
-          <button type="button" style={btn(false)} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
-        </div>
+      {pages > 1 && <Pager page={page} pages={pages} onPage={setPage} />}
+      {importing && (
+        <ImportFromOtherCategories
+          shopType={shopType}
+          category={category}
+          categories={categories}
+          onClose={() => setImporting(false)}
+          onDone={() => { setImporting(false); load(); onChanged() }}
+        />
       )}
       {editing && (
         <ProductEditor
@@ -449,15 +596,136 @@ function ProductsPanel({ category, shopType, onChanged }) {
           onSaved={() => { setEditing(null); load(); onChanged() }}
         />
       )}
+      {uploadingExcel && (
+        <CatalogExcelUploadModal
+          category={category}
+          shopType={shopType}
+          onClose={() => setUploadingExcel(false)}
+          onDone={(opts) => {
+            if (!opts?.keepOpen) setUploadingExcel(false)
+            load()
+            onChanged()
+          }}
+        />
+      )}
     </div>
   )
 }
 
 // ---------------------------------------------------------------- the page
 
-export function AdminCatalogSetup() {
+// What a shop of this type sees in its catalog, in order: its own products, the category's common ones, then what is
+// picked here, one after another: a whole main category, or another shop type's products (its dedicated ones plus its
+// category's common ones). Saved as soon as it changes.
+function LinkedCategoriesCard({ shopType, category, categories, linksReady, onChanged }) {
+  const [busy, setBusy] = useState(false)
+  const [pick, setPick] = useState("")
+  const links = shopType.links || []
+  const keyOf = (l) => `${l.kind}:${l.id}`
+  const linkedKeys = new Set(links.map(keyOf))
+  const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`
+  const allTypes = categories.flatMap((c) => (c.shop_types || []).map((t) => ({ ...t, cat: c })))
+  const describe = (l) => {
+    if (l.kind === "category") {
+      const c = categories.find((x) => x.id === l.id)
+      return c && { icon: c.icon, name: `All ${c.name}`, sub: `every product of this main category · ${count(c.active_products || 0, "product")}`, off: !c.is_active }
+    }
+    const t = allTypes.find((x) => x.id === l.id)
+    return t && {
+      icon: t.icon || "🏪", image: t.image_url, name: t.name,
+      sub: `${t.cat.name} · ${count(t.dedicated_products, "own product")}${t.cat.common_products > 0 ? ` + ${t.cat.common_products} common` : ""}`,
+      off: !t.is_active
+    }
+  }
+  const rows = links.map((l) => ({ l, d: describe(l) })).filter((x) => x.d)
+
+  const save = async (next) => {
+    setBusy(true)
+    try {
+      await call(`${API}/shop-types/${shopType.id}`, { method: "PUT", body: JSON.stringify({ links: next }) })
+      setPick("")
+      onChanged()
+    } catch (err) { fail(err, "Could not save") } finally { setBusy(false) }
+  }
+  const move = (i, d) => {
+    const next = [...links]
+    const [x] = next.splice(i, 1)
+    next.splice(i + d, 0, x)
+    save(next)
+  }
+  const add = () => {
+    const [kind, id] = [pick.slice(0, pick.indexOf(":")), pick.slice(pick.indexOf(":") + 1)]
+    if (kind && id) save([...links, { kind, id }])
+  }
+
+  return (
+    <div className="acs-linked" style={box}>
+      <div className="acs-linked-head">
+        <div>
+          <div className="acs-linked-title"><Layers size={15} /> Products these shops see</div>
+          <div className="acs-linked-sub">In this order. Add a shop type or a whole main category to also show its products after this shop type's own.</div>
+        </div>
+      </div>
+      <ol className="acs-linked-list">
+        <li className="acs-linked-item own">
+          <span className="acs-linked-no">1</span>
+          <span className="acs-tile">{shopType.image_url ? <img src={shopType.image_url} alt="" /> : (shopType.icon || "🏪")}</span>
+          <span className="acs-linked-text">
+            <b>{shopType.name}</b>
+            <span>{count(shopType.dedicated_products, "dedicated product")}{category.common_products > 0 ? ` + ${category.common_products} common` : ""}</span>
+          </span>
+        </li>
+        {rows.map(({ l, d }, i) => (
+          <li key={keyOf(l)} className="acs-linked-item">
+            <span className="acs-linked-no">{i + 2}</span>
+            <span className="acs-tile">{d.image ? <img src={d.image} alt="" /> : (d.icon || <Layers size={14} />)}</span>
+            <span className="acs-linked-text">
+              <b>{d.name}</b>
+              <span>{d.sub}{d.off ? " · switched off, not shown" : ""}</span>
+            </span>
+            <span className="acs-linked-actions">
+              <button type="button" className="acs-icon-btn" title="Move up" disabled={busy || i === 0} onClick={() => move(links.indexOf(l), -1)}><ArrowUp size={14} /></button>
+              <button type="button" className="acs-icon-btn" title="Move down" disabled={busy || i === rows.length - 1} onClick={() => move(links.indexOf(l), 1)}><ArrowDown size={14} /></button>
+              <button type="button" className="acs-icon-btn danger" title="Remove" disabled={busy} onClick={() => save(links.filter((x) => x !== l))}><X size={14} /></button>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {!linksReady ? (
+        <div className="acs-linked-note"><Info size={14} /> Run <code>npm run catalog:migrate</code> on the API to use this.</div>
+      ) : (
+        <div className="acs-linked-add">
+          <select value={pick} onChange={(e) => setPick(e.target.value)} disabled={busy}>
+            <option value="">Choose a shop type or main category…</option>
+            {categories.map((c) => {
+              const types = (c.shop_types || []).filter((t) => t.id !== shopType.id && !linkedKeys.has(`shop_type:${t.id}`))
+              const wholeOk = c.id !== category.id && !linkedKeys.has(`category:${c.id}`)
+              if (!types.length && !wholeOk) return null
+              return (
+                <optgroup key={c.id} label={`${c.icon || ""} ${c.name}`.trim()}>
+                  {types.map((t) => (
+                    <option key={t.id} value={`shop_type:${t.id}`}>
+                      {t.icon || "🏪"} {t.name} ({count(t.dedicated_products + (c.common_products || 0), "product")})
+                    </option>
+                  ))}
+                  {wholeOk && <option value={`category:${c.id}`}>All {c.name} products ({c.active_products || 0})</option>}
+                </optgroup>
+              )
+            })}
+          </select>
+          <button type="button" style={btn(true)} disabled={busy || !pick} onClick={add}>
+            <Plus size={14} /> {busy ? "Saving…" : "Add"}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function AdminCatalogSetup({ initialShopTypeId = null } = {}) {
   const [data, setData] = useState(null)
   const [enabled, setEnabled] = useState(false)
+  const [linksReady, setLinksReady] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(null) // { categoryId, shopTypeId|null }
@@ -470,12 +738,19 @@ export function AdminCatalogSetup() {
       const res = await call(`${API}/overview`, { noCache: true })
       setData(res.categories || [])
       setEnabled(Boolean(res.enabled))
+      setLinksReady(Boolean(res.links_ready))
       setError("")
-      setSelected((s) => s || (res.categories?.[0] ? { categoryId: res.categories[0].id, shopTypeId: res.categories[0].shop_types?.[0]?.id || null } : null))
+      setSelected((s) => {
+        if (s) return s
+        // opened from a shop type's tab on "Product catalogs"
+        const wanted = initialShopTypeId && (res.categories || []).find((c) => (c.shop_types || []).some((t) => t.id === initialShopTypeId))
+        if (wanted) return { categoryId: wanted.id, shopTypeId: initialShopTypeId }
+        return res.categories?.[0] ? { categoryId: res.categories[0].id, shopTypeId: res.categories[0].shop_types?.[0]?.id || null } : null
+      })
     } catch (err) {
       setError(errorText(err, "Could not load the catalog setup"))
     } finally { setLoading(false) }
-  }, [])
+  }, [initialShopTypeId])
   useEffect(() => { load() }, [load])
 
   const category = data?.find((c) => c.id === selected?.categoryId) || null
@@ -516,42 +791,58 @@ export function AdminCatalogSetup() {
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(220px, 280px) 1fr", gap: 14, alignItems: "start" }}>
-        {/* categories and shop types */}
-        <div style={{ ...box, padding: "0.75rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <b style={{ color: ink, fontSize: "0.9rem" }}><Layers size={15} style={{ verticalAlign: -2 }} /> Main categories</b>
-            <button type="button" style={iconBtn} title="Refresh" onClick={load}><RefreshCw size={15} className={loading ? "spin" : ""} /></button>
+        {/* categories and shop types (styles: Admin.css .acs-*) */}
+        <div className="acs-side" style={box}>
+          <div className="acs-side-head">
+            <span className="acs-side-title"><Layers size={16} /> Main categories</span>
+            <button type="button" className="acs-icon-btn" title="Refresh" onClick={load}><RefreshCw size={15} className={loading ? "spin" : ""} /></button>
           </div>
-          {data.map((c) => (
-            <div key={c.id} style={{ marginBottom: 10 }}>
-              <div
-                onClick={() => setSelected({ categoryId: c.id, shopTypeId: null })}
-                style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.45rem 0.55rem", borderRadius: 8, cursor: "pointer", background: selected?.categoryId === c.id && !selected?.shopTypeId ? "#e0f2fe" : "#f8fafc", opacity: c.is_active ? 1 : 0.55 }}
-              >
-                <span style={{ fontWeight: 800, color: "#0369a1", fontSize: "0.85rem" }}>{c.icon} {c.name}</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 2 }}>
-                  <span style={{ fontSize: "0.7rem", color: muted }}>{c.common_products} common</span>
-                  <button type="button" style={iconBtn} title="Edit category" onClick={(e) => { e.stopPropagation(); setEditor({ kind: "category", item: c }) }}><Edit2 size={13} /></button>
-                </span>
-              </div>
-              {c.shop_types.map((st) => (
-                <div
-                  key={st.id}
-                  onClick={() => setSelected({ categoryId: c.id, shopTypeId: st.id })}
-                  style={{ display: "flex", alignItems: "center", gap: 8, padding: "0.4rem 0.55rem 0.4rem 1rem", borderRadius: 8, cursor: "pointer", background: selected?.shopTypeId === st.id ? "#e0f2fe" : "transparent", opacity: st.is_active ? 1 : 0.5 }}
-                >
-                  {st.image_url ? <img src={st.image_url} alt="" style={{ width: 22, height: 22, borderRadius: 5, objectFit: "cover" }} /> : <span>{st.icon || "🏪"}</span>}
-                  <span style={{ flex: 1, minWidth: 0, fontSize: "0.84rem", color: ink, fontWeight: 600 }}>{st.name}</span>
-                  <span style={{ fontSize: "0.7rem", color: muted }} title="shops · own products">{st.shops} · {st.dedicated_products}</span>
+          {data.map((c) => {
+            const catOn = selected?.categoryId === c.id && !selected?.shopTypeId
+            return (
+              <div key={c.id} className={`acs-cat ${c.is_active ? "" : "is-off"}`}>
+                <div className={`acs-cat-row ${catOn ? "selected" : ""}`} onClick={() => setSelected({ categoryId: c.id, shopTypeId: null })}>
+                  <span className="acs-tile acs-tile-cat">{c.icon || <Layers size={15} />}</span>
+                  <span className="acs-cat-text">
+                    <span className="acs-cat-name">{c.name}</span>
+                    <span className="acs-meta">
+                      {c.shop_types.length} shop type{c.shop_types.length === 1 ? "" : "s"}
+                      {c.common_products > 0 && <> · {c.common_products} common</>}
+                      {!c.is_active && <> · off</>}
+                    </span>
+                  </span>
+                  <button type="button" className="acs-icon-btn acs-edit" title="Edit category" onClick={(e) => { e.stopPropagation(); setEditor({ kind: "category", item: c }) }}><Edit2 size={13} /></button>
                 </div>
-              ))}
-              <button type="button" style={{ ...iconBtn, fontSize: "0.78rem", marginLeft: "0.8rem", gap: 4 }} onClick={() => setEditor({ kind: "shopType", item: null, categoryId: c.id })}>
-                <Plus size={13} /> Add shop type
-              </button>
-            </div>
-          ))}
-          <button type="button" style={{ ...btn(false), width: "100%", justifyContent: "center" }} onClick={() => setEditor({ kind: "category", item: null })}>
-            <Plus size={14} /> Add main category
+                <div className="acs-types">
+                  {c.shop_types.map((st) => (
+                    <div
+                      key={st.id}
+                      className={`acs-type-row ${selected?.shopTypeId === st.id ? "selected" : ""} ${st.is_active ? "" : "is-off"}`}
+                      onClick={() => setSelected({ categoryId: c.id, shopTypeId: st.id })}
+                    >
+                      {st.image_url
+                        ? <img src={st.image_url} alt="" className="acs-tile acs-tile-img" />
+                        : <span className="acs-tile">{st.icon || "🏪"}</span>}
+                      <span className="acs-type-text">
+                        <span className="acs-type-name">{st.name}</span>
+                        <span className="acs-meta">
+                          {st.shops} shop{st.shops === 1 ? "" : "s"} · {st.dedicated_products} product{st.dedicated_products === 1 ? "" : "s"}
+                          {(st.links || []).length > 0 && <> · +{st.links.map((l) => (l.kind === "category"
+                            ? data.find((x) => x.id === l.id)?.name
+                            : data.flatMap((x) => x.shop_types || []).find((x) => x.id === l.id)?.name)).filter(Boolean).join(", ")}</>}
+                        </span>
+                      </span>
+                    </div>
+                  ))}
+                  <button type="button" className="acs-add-type" onClick={() => setEditor({ kind: "shopType", item: null, categoryId: c.id })}>
+                    <Plus size={13} /> Add shop type
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+          <button type="button" className="acs-add-cat" onClick={() => setEditor({ kind: "category", item: null })}>
+            <Plus size={15} /> Add main category
           </button>
         </div>
 
@@ -579,6 +870,10 @@ export function AdminCatalogSetup() {
           )}
 
           {shopType && (
+            <LinkedCategoriesCard shopType={shopType} category={category} categories={data} linksReady={linksReady} onChanged={load} />
+          )}
+
+          {shopType && (
             <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
               <button type="button" style={btn(tab === "products")} onClick={() => setTab("products")}><Package size={14} /> Products</button>
               <button type="button" style={btn(tab === "groups")} onClick={() => setTab("groups")}><Tag size={14} /> Menu groups ({shopType.groups.length})</button>
@@ -586,7 +881,7 @@ export function AdminCatalogSetup() {
           )}
 
           {category && (!shopType || tab === "products") && (
-            <ProductsPanel key={`${category.id}-${shopType?.id || "all"}`} category={category} shopType={shopType} onChanged={load} />
+            <ProductsPanel key={`${category.id}-${shopType?.id || "all"}`} category={category} shopType={shopType} categories={data} onChanged={load} />
           )}
 
           {shopType && tab === "groups" && (

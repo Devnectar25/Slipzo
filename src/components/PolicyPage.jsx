@@ -7,7 +7,7 @@ import "../styles/PolicyPage.css"
 
 // the phone's three tabs fit side by side with these
 const SHORT = { terms: "Terms", privacy: "Privacy", cookies: "Cookies" }
-// "1. What Billqt is" → ["1", "What Billqt is"]
+// "1. What BillQT is" → ["1", "What BillQT is"]
 const splitHeading = (h) => {
   const m = String(h).match(/^(\d+)\.\s*(.*)$/)
   return m ? [m[1], m[2]] : ["", String(h)]
@@ -23,8 +23,8 @@ export function PolicyPage({ doc = "terms", onOpen, onContact, onBack }) {
   const notEnglish = !String(i18n.language || "en").startsWith("en")
 
   useEffect(() => {
-    document.title = `${current.title} | Billqt`
-    return () => { document.title = "Billqt" }
+    document.title = `${current.title} | BillQT`
+    return () => { document.title = "BillQT" }
   }, [current.title])
 
   useEffect(() => { setListOpen(false) }, [current.id])

@@ -6,6 +6,9 @@ import {
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { ButtonLoader } from "./common/Skeleton"
+import { PLANS_ENABLED } from "../lib/features"
+import { YearlyPlanCards } from "./plans/YearlyPlanCards"
+import { PlanStatusCard } from "./plans/PlanStatusCard"
 import { startPrintPurchase, resumePendingPurchase, getPendingPayment } from "../lib/buyPrints"
 import { translatePlanName } from "../lib/apiMessages"
 import { 
@@ -415,6 +418,34 @@ export function Pricing({ setView, setShowAuth, user }) {
 
   const quickPresets = [250, 500, 1000, 2000, 3500, 5000, 10000]
 
+  // Yearly plans (Plan A / B / C): their own simple page, instead of the print packs below
+  if (PLANS_ENABLED) {
+    const ent = activePlan?.entitlements
+    const hasPlan = ent && !ent.needs_plan && ent.tier !== "legacy" && ent.expires_at
+    const days = hasPlan ? Math.max(0, Math.ceil((new Date(ent.expires_at) - Date.now()) / 86400000)) : null
+    return (
+      <div className="pricing-page-root">
+        <div className="yp-page">
+          <section className="yp-hero">
+            <span className="yp-eyebrow">
+              <Sparkles size={12} /> {t("plans.eyebrow", "BILLQT PLANS")}
+            </span>
+            <h1>{t("plans.title", "One simple yearly plan for your shop")}</h1>
+            <p className="yp-hero-sub">
+              {t("plans.subtitle", "Unlimited bills and prints all year. Pick the plan with the features your shop needs.")}
+            </p>
+          </section>
+          {user && <PlanStatusCard showButton={false} />}
+          <YearlyPlanCards
+            user={user}
+            onNeedAuth={() => { if (typeof setShowAuth === "function") setShowAuth(true) }}
+            onPurchased={(updated) => { if (updated && typeof updated === "object" && updated.entitlements) setActivePlan(updated) }}
+          />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="pricing-page-root">
       {/* 1. Hero Section Banner */}
@@ -469,7 +500,7 @@ export function Pricing({ setView, setShowAuth, user }) {
             <div className="pricing-hero-art-wrapper">
               <img 
                 src="https://apzabspkfpuszlduyoqv.supabase.co/storage/v1/object/public/UI_Images/pricing_hero_printer.jpg" 
-                alt={t("pricingPage.altPrinter", "Billqt POS Thermal Printer")} 
+                alt={t("pricingPage.altPrinter", "BillQT POS Thermal Printer")} 
                 className="pricing-hero-printer-img" 
               />
             </div>
@@ -865,13 +896,13 @@ export function Pricing({ setView, setShowAuth, user }) {
           <div className="cta-left-art">
             <img 
               src="https://apzabspkfpuszlduyoqv.supabase.co/storage/v1/object/public/UI_Images/templates_hero_illustration.jpg" 
-              alt={t("pricingPage.altBilling", "Billqt Receipt Billing")} 
+              alt={t("pricingPage.altBilling", "BillQT Receipt Billing")} 
               className="cta-receipt-art-img" 
             />
           </div>
 
           <div className="cta-center-content">
-            <h2 className="cta-heading">{t("pricing.ctaHeading", "Start billing with Billqt today")}</h2>
+            <h2 className="cta-heading">{t("pricing.ctaHeading", "Start billing with BillQT today")}</h2>
             <p className="cta-subtext">{t("pricing.ctaSub", "Join thousands of retail shop owners across India with a quick, 1-minute setup.")}</p>
             <button 
               className="cta-get-started-btn" 

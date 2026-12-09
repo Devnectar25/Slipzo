@@ -1,5 +1,5 @@
 import { clsx } from "clsx"
-import { PRICING_ENABLED } from "./features"
+import { PRICING_ENABLED, PLANS_ENABLED } from "./features"
 import { twMerge } from "tailwind-merge"
 import { translateApiMessage, networkErrorMessage, offlineMessage } from "./apiMessages"
 import { isOnline, markOnline, markOffline, setConnectionProbe } from "./connection"
@@ -109,10 +109,47 @@ export const actingShopId = () => {
   return u.staff_of ? String(u.staff_of.shop_id || "") : String(u.id)
 }
 
+// ---------- Plan C branches ----------
+// The main owner works in one branch at a time. The branch is kept on this device; every request carries it (header
+// X-Billqt-Branch, the API then acts as that branch's shop) and everything kept on the phone is kept per branch.
+const BRANCH_KEY = "slipzo_active_branch"
+
+/** the branch the owner is working in: { id, name } or null (the main shop; workers: always null) */
+export const activeBranch = () => {
+  if (typeof window === "undefined") return null
+  const u = signedInUser()
+  if (!u?.id || u.staff_of) return null
+  try {
+    const b = JSON.parse(localStorage.getItem(BRANCH_KEY) || "null")
+    return b && b.id && b.owner === String(u.id) ? b : null
+  } catch (_) {
+    return null
+  }
+}
+
+/** work in a branch (null: the main shop). The page starts again so every screen loads that shop's data. */
+export const switchBranch = (branch) => {
+  const u = signedInUser()
+  try {
+    if (branch && branch.id && branch.id !== "main" && u?.id) {
+      localStorage.setItem(BRANCH_KEY, JSON.stringify({ id: branch.id, name: branch.name || "", owner: String(u.id) }))
+    } else {
+      localStorage.removeItem(BRANCH_KEY)
+    }
+  } catch (_) { /* storage unavailable */ }
+  clearApiCache()
+  if (typeof window !== "undefined") window.location.reload()
+}
+
+const branchSuffix = () => {
+  const b = activeBranch()
+  return b ? `|branch:${b.id}` : ""
+}
+
 /** The signed-in person together with the shop they work for: what is kept on the phone for one is never used for another */
 export const accountScope = () => {
   const u = signedInUser()
-  return u?.id ? `${u.id}|${u.staff_of ? u.staff_of.shop_id || u.staff_of.shop_name || "staff" : ""}` : ""
+  return u?.id ? `${u.id}|${u.staff_of ? u.staff_of.shop_id || u.staff_of.shop_name || "staff" : ""}${branchSuffix()}` : ""
 }
 
 const getApiCacheScope = () => {
@@ -124,7 +161,7 @@ const getApiCacheScope = () => {
       const idPart = u?.id || u?.email
       if (idPart) {
         const staffPart = u?.staff_of ? `staff:${u.staff_of.shop_id || u.staff_of.shop_name}` : 'self'
-        return `${String(idPart).trim().toLowerCase()}:${staffPart}`
+        return `${String(idPart).trim().toLowerCase()}:${staffPart}${branchSuffix()}`
       }
     }
     const token = localStorage.getItem('slipzo_token')
@@ -450,9 +487,11 @@ const performFetch = async (cleanPath, options = {}) => {
   const shopBody = withActingShop(cleanPath, method, options.body)
   if (shopBody !== undefined) restOptions.body = shopBody
 
+  const branch = isAdminPath ? null : activeBranch()
   const defaultHeaders = {
     "Content-Type": "application/json",
     ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+    ...(branch ? { "X-Billqt-Branch": branch.id } : {}),
     ...(customHeaders || {})
   }
 
@@ -479,7 +518,7 @@ const performFetch = async (cleanPath, options = {}) => {
     const contentType = response.headers.get("content-type") || ""
     if (contentType.includes("text/html")) {
       console.warn(`⚠️ API returned HTML instead of JSON for ${url}`)
-      const htmlError = new Error("Unable to connect to Billqt backend API server. Please check deployment URL.")
+      const htmlError = new Error("Unable to connect to BillQT backend API server. Please check deployment URL.")
       htmlError.code = "HTML_RESPONSE"
       htmlError.status = response.status
       throw htmlError
@@ -522,6 +561,14 @@ const performFetch = async (cleanPath, options = {}) => {
       apiError.status = response.status
       apiError.code = data && data.code
       apiError.data = data // e.g. tries_left / retry_after for phone codes
+      // yearly plans: no plan yet / plan ended -> the plan screen opens (App.jsx); a feature outside the plan -> upgrade
+      if (typeof window !== 'undefined' && (apiError.code === 'PLAN_REQUIRED' || apiError.code === 'PLAN_EXPIRED')) {
+        window.dispatchEvent(new CustomEvent('slipzo-plan-required', { detail: { code: apiError.code } }))
+      }
+      // the branch was removed, or the plan no longer has branches: back to the main shop
+      if ((apiError.code === 'BRANCH_GONE' || apiError.code === 'BRANCH_PLAN') && typeof window !== 'undefined' && activeBranch()) {
+        switchBranch(null)
+      }
       if (apiError.code === 'SHOP_CHANGED' && typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('slipzo_shop_changed'))
       }
@@ -656,8 +703,14 @@ export const now = () => new Date().toISOString()
 
 // A worker's balance, items and tables are the shop's, not those of their own account: kept under a key of their own
 const withShop = (key) => {
-  if (!key || key.includes('@shop:')) return key
+  if (!key || key.includes('@shop:') || key.includes('@branch:')) return key
   const u = typeof window !== 'undefined' ? signedInUser() : null
+  // Plan C: an owner working in a branch keeps that branch's things apart from the main shop's
+  const branch = activeBranch()
+  if (branch && u) {
+    const mine = [u.email, u.id, u.phone, u.mobile].filter(Boolean).map((v) => String(v).trim().toLowerCase())
+    if (mine.includes(key)) return `${key}@branch:${branch.id}`
+  }
   if (!u?.staff_of) return key
   const mine = [u.email, u.id, u.phone, u.mobile].filter(Boolean).map((v) => String(v).trim().toLowerCase())
   return mine.includes(key) ? `${key}@shop:${String(u.staff_of.shop_id || u.staff_of.shop_name).toLowerCase()}` : key
@@ -1067,6 +1120,8 @@ export const syncUserQuota = (quotaData, userKey) => {
       isExpiringSoon,
       isExpired,
       hasActiveTimePlan,
+      // what the shop's yearly plan unlocks (Plan A / B / C), from the server; kept when an answer has none
+      entitlements: quotaData.entitlements !== undefined ? quotaData.entitlements : (current?.entitlements || null),
       updatedAt: new Date().toISOString()
     }
     localStorage.setItem(`slipzo_active_plan_${key}`, JSON.stringify(updatedPlan))
@@ -1303,18 +1358,80 @@ export const isHotelRestaurant = (shopOrCategory) => {
     clean.includes("restaurant")
 }
 
-// Khata book (customers who pay at the end of the month) is for cafe / tea / snack shops: the "small_business" category,
-// which is also what a shop without a category is
+// Khata (customers who pay at the end of the month) is for every kind of shop. With the dynamic catalog the admin can
+// switch it off for a shop type (its "khata" feature, lib/shopTypeRegistry.js).
+// ---------- Yearly plans (Plan A / B / C): what the shop's plan unlocks ----------
+// From the server (GET /subscriptions/my -> quota.entitlements), kept with the plan on this device. null: plans are off,
+// or not known yet. `tier: "legacy"`: an account from before the plans, which keeps working as it did.
+
+export const planEntitlements = () => {
+  if (!PLANS_ENABLED) return null
+  const ent = getActivePlanDetails()?.entitlements
+  return ent && typeof ent === "object" ? ent : null
+}
+
+/** whether the shop's plan includes a feature (true when plans are off, unknown, or for accounts from before them) */
+export const planAllows = (feature) => {
+  const ent = planEntitlements()
+  if (!ent || ent.tier === "legacy") return true
+  if (ent.needs_plan) return false
+  if (feature === "downloads") return ent.downloads === "all"
+  if (feature === "gst_download") return ent.downloads === "all" || ent.downloads === "gst"
+  return Boolean(ent[feature])
+}
+
+/**
+ * How far back the History page goes, from the shop's yearly plan:
+ *   "day"   (Plan A, and accounts from before the plans): today's bills
+ *   "month" (Plan B): the plan year, one month at a time (Jul, Aug, Sep...)
+ *   "year"  (Plan C): the whole plan year, or one month of it
+ * The plan year starts on the day the account was registered. `from` / `to`: the list shown first (Plan B this month,
+ * Plan C the whole year). `months`: the months of the plan year so far, oldest first: { key, start, end }.
+ */
+export const historyWindow = () => {
+  const ent = planEntitlements()
+  const active = ent && ent.tier !== "legacy" && !ent.needs_plan
+  const scope = active && (ent.history === "month" || ent.history === "year") ? ent.history : "day"
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const plan = active ? { name: ent.plan_name || "", expiresAt: ent.expires_at ? new Date(ent.expires_at) : null } : null
+  if (scope === "day") return { scope, from: today, to: null, periodStart: null, periodEnd: null, months: [], plan }
+
+  let periodStart = ent.period_start ? new Date(ent.period_start) : null
+  if (!periodStart || Number.isNaN(periodStart.getTime())) {
+    periodStart = new Date(today)
+    periodStart.setFullYear(periodStart.getFullYear() - 1)
+  }
+  const periodEnd = ent.period_end ? new Date(ent.period_end) : null
+  const months = []
+  const m = new Date(periodStart.getFullYear(), periodStart.getMonth(), 1)
+  while (m.getTime() <= Date.now()) {
+    const next = new Date(m.getFullYear(), m.getMonth() + 1, 1)
+    months.push({
+      key: `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`,
+      start: new Date(Math.max(m.getTime(), periodStart.getTime())),
+      end: next
+    })
+    m.setMonth(m.getMonth() + 1)
+  }
+  const current = months[months.length - 1]
+  return {
+    scope,
+    from: scope === "month" && current ? current.start : periodStart,
+    to: null,
+    periodStart,
+    periodEnd,
+    months,
+    plan
+  }
+}
+
 export const hasKhataBook = (shopOrCategory) => {
-  const cat = typeof shopOrCategory === "string"
-    ? shopOrCategory
-    : (shopOrCategory?.business_type || shopOrCategory?.category || "")
-  const clean = String(cat).trim().toLowerCase()
-  if (!clean) return true
+  // Plan A has no khata (yearly plans)
+  if (!planAllows("khata")) return false
   const features = featuresFor(shopOrCategory)
   if (features) return Boolean(features.khata)
-  if (isHotelRestaurant(clean)) return false
-  return !/(kirana|grocer|cloth|garment)/.test(clean)
+  return true
 }
 
 // Small-business and hotel/restaurant categories call their catalog "Menu";
@@ -1480,6 +1597,8 @@ export const getDateLocale = () => {
 
 // ---------------- Inventory (kirana / grocery and cloth shops keep stock) ----------------
 export const isInventoryShop = (shopOrType) => {
+  // stock management is part of Plan B and Plan C (yearly plans)
+  if (!planAllows("inventory")) return false
   const features = featuresFor(shopOrType)
   if (features) return Boolean(features.inventory)
   const raw = typeof shopOrType === "string"

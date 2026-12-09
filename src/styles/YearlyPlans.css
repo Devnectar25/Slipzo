@@ -1,0 +1,567 @@
+/* Yearly plans (Plan A / B / C): components/plans/YearlyPlanCards.jsx & Pricing.jsx */
+.yp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+  width: 100%;
+}
+
+.yp-loading, .yp-error {
+  display: flex;
+  justify-content: center;
+  padding: 2.5rem;
+  color: #64748b;
+  font-size: 0.92rem;
+}
+
+.yp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 1.35rem 1.35rem 1.25rem;
+  box-shadow: 0 6px 22px -12px rgba(15, 23, 42, 0.1);
+  text-align: left;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.yp-card:not(.not-for-shop):hover {
+  transform: translateY(-2px);
+  border-color: #bae6fd;
+  box-shadow: 0 16px 34px -18px rgba(2, 132, 199, 0.24);
+}
+
+.yp-card.popular {
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 36%);
+  border: 2px solid #0284c7;
+  box-shadow: 0 18px 38px -18px rgba(2, 132, 199, 0.34), 0 0 0 4px rgba(14, 165, 233, 0.06);
+}
+
+.yp-card.popular:hover {
+  border-color: #0284c7;
+  box-shadow: 0 22px 44px -18px rgba(2, 132, 199, 0.42), 0 0 0 4px rgba(14, 165, 233, 0.08);
+}
+
+.yp-card.current:not(.popular) {
+  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 34%);
+  border: 1.5px solid #16a34a;
+  box-shadow: 0 14px 30px -18px rgba(22, 163, 74, 0.28);
+}
+
+.yp-card.not-for-shop {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  box-shadow: none;
+}
+
+/* Badges row inside card header — keeps all cards cleanly aligned without overlapping border tags */
+.yp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-height: 26px;
+}
+
+.yp-badges:empty {
+  min-height: 26px;
+}
+
+.yp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  line-height: 1.1;
+}
+
+.yp-badge.popular {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(2, 132, 199, 0.5);
+  margin-left: auto;
+}
+
+.yp-badge.current {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.yp-card.current:not(.popular) .yp-badge.current {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #16a34a;
+}
+
+.yp-head {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  min-height: 60px;
+}
+
+.yp-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e0f2fe;
+  border: 1px solid #bae6fd;
+  color: #0284c7;
+}
+
+.yp-card.popular .yp-icon {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 18px -6px rgba(2, 132, 199, 0.45);
+}
+
+.yp-card.not-for-shop .yp-icon {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #64748b;
+}
+
+.yp-title-wrap {
+  min-width: 0;
+}
+
+.yp-head h2 {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #0c1f41;
+  letter-spacing: -0.01em;
+}
+
+.yp-card.not-for-shop .yp-head h2 {
+  color: #334155;
+}
+
+.yp-desc {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.yp-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0.2rem 0 0.9rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.yp-card.popular .yp-price {
+  border-bottom-color: #e0f2fe;
+}
+
+.yp-card.not-for-shop .yp-price {
+  border-bottom-color: #e2e8f0;
+}
+
+.yp-price strong {
+  font-size: 2.05rem;
+  font-weight: 900;
+  color: #0c1f41;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.yp-card.not-for-shop .yp-price strong {
+  color: #334155;
+}
+
+.yp-price span {
+  font-size: 0.86rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.yp-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0.1rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.58rem;
+  flex: 1;
+}
+
+.yp-card li {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 0.855rem;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+.yp-card.not-for-shop li {
+  color: #475569;
+}
+
+.yp-check {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.yp-card.not-for-shop .yp-check {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.yp-card li.no {
+  color: #94a3b8;
+}
+
+.yp-card li.no .yp-check {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+.yp-for {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  font-size: 0.78rem;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 11px;
+  padding: 0.55rem 0.7rem;
+  line-height: 1.38;
+}
+
+.yp-card:not(.not-for-shop) .yp-for {
+  color: #0369a1;
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+
+.yp-for svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.yp-buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 46px;
+  margin-top: 0.25rem;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.yp-card.popular .yp-buy:not(:disabled) {
+  box-shadow: 0 8px 20px -6px rgba(2, 132, 199, 0.48);
+}
+
+.yp-card.popular .yp-buy:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -8px rgba(2, 132, 199, 0.55);
+}
+
+.yp-buy:disabled {
+  cursor: default;
+  opacity: 0.78;
+}
+
+.yp-card.not-for-shop .yp-buy {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #475569;
+  opacity: 1;
+}
+
+.yp-card:not(.popular) .yp-buy:not(:disabled) {
+  background: #f8fafc;
+  color: #0369a1;
+  border: 1.5px solid #bae6fd;
+}
+
+.yp-card:not(.popular) .yp-buy:hover:not(:disabled) {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0c4a6e;
+}
+
+.yp-card.current:not(.popular) .yp-buy:not(:disabled) {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.yp-card.current:not(.popular) .yp-buy:hover:not(:disabled) {
+  background: #dcfce7;
+  border-color: #16a34a;
+}
+
+/* Pricing page with yearly plans */
+.yp-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.25rem 0.5rem 3rem;
+}
+
+.yp-hero {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 2rem 1.75rem 1.9rem;
+  margin-bottom: 1.35rem;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #e0f2fe 0%, #eff6ff 55%, #f8fafc 100%);
+  border: 1px solid rgba(186, 230, 253, 0.9);
+  box-shadow: 0 10px 28px -14px rgba(2, 132, 199, 0.18), 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.yp-hero::before {
+  content: "";
+  position: absolute;
+  top: -55%;
+  right: -8%;
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+.yp-hero::after {
+  content: "";
+  position: absolute;
+  bottom: -60%;
+  left: -8%;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.14) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+.yp-eyebrow {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #bae6fd;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #0284c7;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.08);
+}
+
+.yp-hero h1 {
+  position: relative;
+  z-index: 1;
+  margin: 0.8rem auto 0.45rem;
+  font-size: clamp(1.55rem, 3.1vw, 2.2rem);
+  font-weight: 900;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  color: #0c1f41;
+}
+
+.yp-hero-sub {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto;
+  max-width: 680px;
+  color: #475569;
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+
+.yp-current {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto 1.6rem;
+  padding: 0.7rem 1rem;
+  max-width: 660px;
+  background: #ffffff;
+  border: 1px solid #bbf7d0;
+  border-left: 4px solid #16a34a;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px -12px rgba(22, 163, 74, 0.28);
+  font-size: 0.88rem;
+  color: #166534;
+}
+
+.yp-current-main {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.yp-current-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.yp-current-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  color: #1e293b;
+}
+
+.yp-current-text strong {
+  color: #0c1f41;
+  font-weight: 800;
+}
+
+.yp-current-sep {
+  color: #94a3b8;
+}
+
+.yp-current-days {
+  flex: none;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.yp-current.warn {
+  background: #fef2f2;
+  border-color: #fecaca;
+  border-left-color: #dc2626;
+  color: #991b1b;
+  box-shadow: 0 6px 18px -12px rgba(220, 38, 38, 0.2);
+}
+
+.yp-current.warn .yp-current-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.yp-current.warn .yp-current-text {
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.yp-current.warn .yp-current-days {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+/* Three plans side by side on wider screens; two on tablets; one per row on phones */
+@media (min-width: 900px) {
+  .yp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .yp-page {
+    max-width: 1240px;
+  }
+}
+
+@media (max-width: 899px) {
+  .yp-badges:empty {
+    display: none;
+  }
+  .yp-head {
+    min-height: 0;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 899px) {
+  .yp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .yp-grid {
+    grid-template-columns: 1fr;
+  }
+  .yp-hero {
+    padding: 1.5rem 1.1rem;
+    border-radius: 18px;
+  }
+  .yp-current {
+    justify-content: flex-start;
+  }
+}
+
+/* The shop's plan: Shop profile and Pricing (components/plans/PlanStatusCard.jsx) */
+.plan-status {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfeff 100%);
+  border: 1px solid #bbf7d0;
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  margin: 0 0 1.2rem;
+}
+.plan-status.warn { background: linear-gradient(135deg, #fef2f2 0%, #fff7ed 100%); border-color: #fecaca; }
+.plan-status-main { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.plan-status-icon { flex: none; width: 42px; height: 42px; border-radius: 12px; background: #16a34a; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; }
+.plan-status.warn .plan-status-icon { background: #dc2626; }
+.plan-status-text { flex: 1; min-width: 200px; display: flex; flex-direction: column; line-height: 1.3; }
+.plan-status-label { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #15803d; }
+.plan-status.warn .plan-status-label { color: #b91c1c; }
+.plan-status-text strong { font-size: 1.2rem; font-weight: 900; color: #0c1f41; }
+.plan-status-dates { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 0.8rem; color: #475569; }
+.plan-status-days { display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 12px; border-radius: 12px; background: #ffffff; border: 1px solid #dcfce7; color: #166534; }
+.plan-status.warn .plan-status-days { border-color: #fecaca; color: #b91c1c; }
+.plan-status-days svg { align-self: center; }
+.plan-status-days b { font-size: 1.2rem; font-weight: 900; }
+.plan-status-days span { font-size: 0.78rem; font-weight: 600; }
+.plan-status-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 11px; border: none; background: #0284c7; color: #ffffff; font-weight: 800; font-size: 0.84rem; cursor: pointer; }
+.plan-status-btn:hover { background: #0369a1; }
+.plan-status-features { list-style: none; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px dashed rgba(15, 23, 42, 0.12); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.plan-status-features li { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; color: #1e293b; }
+.plan-status-features li svg { color: #16a34a; }
+.plan-status-features li.off { color: #94a3b8; }
+.plan-status-features li.off svg { color: #94a3b8; }

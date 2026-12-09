@@ -21,9 +21,9 @@
 
 :root {
   /* --------------------------------------------------------------------------
-     1-4. Brand Colors - Billqt Primary Blue
+     1-4. Brand Colors - BillQT Primary Blue
      -------------------------------------------------------------------------- */
-  --slipzo-primary: #0284c7;              /* 1. Billqt Blue - Primary brand, main CTA */
+  --slipzo-primary: #0284c7;              /* 1. BillQT Blue - Primary brand, main CTA */
   --slipzo-primary-hover: #0369a1;        /* 2. Deep Blue - Button hover */
   --slipzo-secondary: #0ea5e9;            /* 3. Bright Blue - Secondary CTA, highlights */
   --slipzo-brand-light: #38bdf8;          /* 4. Light Blue - Small accents */
@@ -40,7 +40,7 @@
   /* --------------------------------------------------------------------------
      10-16. Typography
      -------------------------------------------------------------------------- */
-  --slipzo-text-main: #0C1F41;            /* 10. Billqt Navy - Headings/body primary */
+  --slipzo-text-main: #0C1F41;            /* 10. BillQT Navy - Headings/body primary */
   --slipzo-text-dark: #111827;            /* 11. Deep Text - Strong text */
   --slipzo-text-secondary: #0C1F41;       /* 12. Navy Secondary - Important text */
   --slipzo-text-medium: #575B6B;          /* 13. Slate - Labels/secondary text */
@@ -60,7 +60,7 @@
   /* --------------------------------------------------------------------------
      22-29. Buttons & Interactive Controls
      -------------------------------------------------------------------------- */
-  --slipzo-btn-primary: #0284c7;          /* 22. Billqt Blue - Save, Print, Add */
+  --slipzo-btn-primary: #0284c7;          /* 22. BillQT Blue - Save, Print, Add */
   --slipzo-btn-primary-hover: #0369a1;    /* 23. Deep Blue - Hover */
   --slipzo-btn-secondary-bg: #f0f9ff;     /* 24. Blue Tint - Secondary actions */
   --slipzo-btn-secondary-text: #0284c7;   /* Brand Blue - Secondary actions text */

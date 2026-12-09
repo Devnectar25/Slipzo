@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Billqt</string>
-    <string name="title_activity_main">Billqt</string>
+    <string name="app_name">BillQT</string>
+    <string name="title_activity_main">BillQT</string>
     <string name="package_name">com.slipzo.app</string>
     <string name="custom_url_scheme">com.slipzo.app</string>
 </resources>

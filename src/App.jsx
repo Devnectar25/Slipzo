@@ -9,14 +9,14 @@ import { ErrorBoundary } from "./components/common/ErrorBoundary"
 import { ToastProvider, useToast } from "./components/common/Toast"
 import { initPush, stopPush, syncPushToken } from "./lib/push"
 import { prefetchTodayAnalytics } from "./lib/todayAnalytics"
-import { PRICING_ENABLED } from "./lib/features"
+import { PRICING_ENABLED, PLANS_ENABLED, PLANS_UI } from "./lib/features"
 import { refreshKnownBillsSoon } from "./lib/knownBills"
 import { sendPrintReports } from "./lib/printReport"
 import { OfflineBanner } from "./components/common/OfflineBanner"
 import { TopProgressBar } from "./components/common/TopProgressBar"
 import { featurePageByView, featurePageByPath } from "./lib/featurePages"
 import { policyDocByView, policyDocByPath } from "./lib/policyPages"
-import { call, syncUserQuota, getActivePlanDetails, clearApiCache, isNativeApp, isHotelRestaurant, hasKhataBook, getCachedData, setCachedData, actingShopId } from "./lib/utils"
+import { call, syncUserQuota, getActivePlanDetails, clearApiCache, isNativeApp, isHotelRestaurant, hasKhataBook, getCachedData, setCachedData, actingShopId, activeBranch } from "./lib/utils"
 import i18n from "./i18n/i18n"
 import PolicyGate from "./components/PolicyGate"
 import FirstWelcome from "./components/FirstWelcome"
@@ -83,6 +83,11 @@ const History = lazyNamed(() => import("./components/History"), "History")
 const Shop = lazyNamed(() => import("./components/Shop"), "Shop")
 const Products = lazyNamed(() => import("./components/Products"), "Products")
 const KhataBook = lazyNamed(() => import("./components/KhataBook"), "KhataBook")
+const GstReport = lazyNamed(() => import("./components/GstReport"), "GstReport")
+const Branches = lazyNamed(() => import("./components/Branches"), "Branches")
+const Salary = lazyNamed(() => import("./components/Salary"), "Salary")
+const Attendance = lazyNamed(() => import("./components/Attendance"), "Attendance")
+const Expenses = lazyNamed(() => import("./components/Expenses"), "Expenses")
 const Reprint = lazyNamed(() => import("./components/Reprint"), "Reprint")
 const Pricing = lazyNamed(() => import("./components/Pricing"), "Pricing")
 const Contact = lazyNamed(() => import("./components/Contact"), "Contact")
@@ -125,7 +130,7 @@ function BrandLoader() {
       <div className="sz-boot-center">
         <div className="sz-boot-mark">
           <span className="sz-boot-halo" aria-hidden="true" />
-          <img src="/logo.png" alt="Billqt" className="sz-boot-logo" />
+          <img src="/logo.png" alt="BillQT" className="sz-boot-logo" />
         </div>
         <p className="sz-boot-tag">{i18n.t("loader.tagline", "Quick & Smart Billing System")}</p>
         <div className="sz-boot-bar" aria-hidden="true"><span /></div>
@@ -176,6 +181,11 @@ const pathToView = (pathname) => {
   if (clean === "/admin" || clean === "/admin/login" || clean === "/subadmin") return "admin_login"
   if (clean === "/products") return "products"
   if (clean === "/khata" || clean === "/khata-book") return "khata"
+  if (clean === "/gst-report" || clean === "/gst") return "gst"
+  if (clean === "/branches") return "branches"
+  if (clean === "/salary" || clean === "/staff-salary") return "salary"
+  if (clean === "/attendance") return "attendance"
+  if (clean === "/expenses") return "expenses"
   if (clean === "/new-bill" || clean === "/bills") return "bills"
   if (clean === "/tables" || clean === "/table-management" || clean === "/restaurant-tables") return "tables"
   if (clean === "/menu") return "menu"
@@ -218,6 +228,11 @@ const viewToPath = (viewName) => {
     case "dashboard": return "/overview"
     case "products": return "/products"
     case "khata": return "/khata"
+    case "gst": return "/gst-report"
+    case "branches": return "/branches"
+    case "salary": return "/salary"
+    case "attendance": return "/attendance"
+    case "expenses": return "/expenses"
     case "bills": return "/new-bill"
     case "tables": return "/tables"
     case "menu": return "/menu"
@@ -289,6 +304,8 @@ function AppContent() {
   const [showShopOnboarding, setShowShopOnboarding] = useState(false)
   // New accounts must buy a print pack before the shop and item setup
   const [showPlanGate, setShowPlanGate] = useState(false)
+  // yearly plans: the plan of an account that already finished setup has ended, so the plan step only renews it
+  const [planGateRenew, setPlanGateRenew] = useState(false)
   // Android app: the welcome page a new account sees once, before the plan step
   const [showFirstWelcome, setShowFirstWelcome] = useState(false)
   const [resolvingSetup, setResolvingSetup] = useState(false)
@@ -312,7 +329,8 @@ function AppContent() {
   }
 
   const syncShopContext = async (userData) => {
-    if (!userData?.staff_of && userData?.shop?.business_type) {
+    // in a Plan C branch the sign-in's shop is the main shop: only /shop (the branch's) is used
+    if (!userData?.staff_of && userData?.shop?.business_type && !activeBranch()) {
       applyShopContext(userData.shop)
     }
     try {
@@ -374,14 +392,49 @@ function AppContent() {
   // The pack is paid for and confirmed: on to the shop profile, then the items
   // pricing switched off (lib/features.js): the Pricing page (a link, the /pricing address) opens Home instead
   useEffect(() => {
-    if (!PRICING_ENABLED && view === "pricing") setView("dashboard")
+    if (!PLANS_UI && view === "pricing") setView("dashboard")
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view])
 
   const handlePlanPurchased = () => {
     setShowPlanGate(false)
+    if (planGateRenew) { setPlanGateRenew(false); return } // renewed: back to work, setup was finished long ago
     setShowShopOnboarding(true)
   }
+
+  // Yearly plans: what the plan unlocks (khata, stock, ...) arrives with the plan details; the screens are drawn again
+  // when it changes, so e.g. the Khata link goes away for Plan A at once
+  const [, setPlanKey] = useState("")
+  useEffect(() => {
+    if (!PLANS_ENABLED) return undefined
+    const onQuota = (e) => {
+      const ent = e?.detail?.quota?.entitlements
+      if (ent) setPlanKey(`${ent.tier}:${ent.khata}:${ent.inventory}:${ent.history}:${ent.needs_plan}`)
+    }
+    window.addEventListener("slipzo-quota-update", onQuota)
+    return () => window.removeEventListener("slipzo-quota-update", onQuota)
+  }, [])
+
+  // Yearly plans: the API answered "choose a plan first" / "your plan has ended" (lib/utils.js call), or the plan's
+  // details say so: the plan step opens. Workers cannot buy; the owner sees it on their own phone.
+  useEffect(() => {
+    if (!PLANS_ENABLED || !user || user.staff_of) return undefined
+    const open = (expired) => {
+      setPlanGateRenew(Boolean(expired) && Number(user?.onboarding_reward_claimed || 0) >= 1)
+      setShowPlanGate(true)
+    }
+    const onRequired = (e) => open(e?.detail?.code === "PLAN_EXPIRED")
+    const onQuota = (e) => {
+      const ent = e?.detail?.quota?.entitlements
+      if (ent && ent.needs_plan) open(ent.expired)
+    }
+    window.addEventListener("slipzo-plan-required", onRequired)
+    window.addEventListener("slipzo-quota-update", onQuota)
+    return () => {
+      window.removeEventListener("slipzo-plan-required", onRequired)
+      window.removeEventListener("slipzo-quota-update", onQuota)
+    }
+  }, [user])
 
   const handleViewPlansFromExpiry = () => {
     setShowFreeRewardExpiredModal(false)
@@ -410,6 +463,11 @@ function AppContent() {
     if (!user) { handleOpenAuth(false); return }
     if (cachedShop?.business_type !== undefined && !hasKhata) switchView("dashboard")
   }, [view, user, hasKhata]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the GST report (Plan B / C) asks a signed-out visitor to sign in
+  useEffect(() => {
+    if ((view === "gst" || view === "branches" || view === "salary" || view === "attendance" || view === "expenses") && !user) handleOpenAuth(false)
+  }, [view, user]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // a page with unsaved changes (Shop profile) asks before it is left
   const setView = (newView) => {
@@ -490,7 +548,9 @@ function AppContent() {
           const subRes = await call("/subscriptions/my")
           const q = subRes?.quota
           // pricing switched off (lib/features.js): nobody has to choose a plan
-          needsPlan = PRICING_ENABLED && Boolean(q && q.isFreeTier && !q.onboardingRewardClaimed)
+          needsPlan = (PRICING_ENABLED && Boolean(q && q.isFreeTier && !q.onboardingRewardClaimed))
+            // yearly plans: an account made after the plans were added buys one first
+            || (PLANS_ENABLED && Boolean(q?.entitlements?.needs_plan))
         } catch (_) {}
       }
 
@@ -762,7 +822,7 @@ function AppContent() {
     let lastExpiryToastTime = 0
     let lastExpiryToastDay = null
     const handlePlanExpiry = (e) => {
-      if (!PRICING_ENABLED) return // pricing switched off: no plan expiry reminders
+      if (!PLANS_UI) return // pricing switched off: no plan expiry reminders
       const q = e.detail?.quota || {}
       const days = Number(q.daysRemaining)
       const isExpired = Boolean(q.isExpired)
@@ -1133,7 +1193,7 @@ function AppContent() {
       localStorage.setItem("slipzo_user_info", JSON.stringify(userWithoutToken))
     } catch (_) {}
 
-    if (!userData?.staff_of && userData?.shop?.business_type) {
+    if (!userData?.staff_of && userData?.shop?.business_type && !activeBranch()) {
       applyShopContext(userData.shop)
     }
 
@@ -1142,8 +1202,8 @@ function AppContent() {
     setShowFirstWelcome(isNewUser && isNativeApp)
     if (isNewUser) {
       // pricing switched off (lib/features.js): a new account goes straight to the shop profile step
-      setShowPlanGate(PRICING_ENABLED)
-      setShowShopOnboarding(!PRICING_ENABLED)
+      setShowPlanGate(PLANS_UI)
+      setShowShopOnboarding(!PLANS_UI)
       setShowAddItemsModal(false)
     } else {
       setResolvingSetup(true)
@@ -1319,7 +1379,7 @@ function AppContent() {
       )
     }
 
-    if (view === "pricing" && PRICING_ENABLED) {
+    if (view === "pricing" && PLANS_UI) {
       return (
         <ErrorBoundary onGoHome={() => setView("dashboard")}>
           <Suspense fallback={<PageLoader />}>
@@ -1388,7 +1448,7 @@ function AppContent() {
       setView={setView}
       onLogout={handleLogout}
       requireAuth={requireAuth}
-      deferPrinterPrompt={showFirstWelcome || (PRICING_ENABLED && showPlanGate) || showShopOnboarding || showAddItemsModal}
+      deferPrinterPrompt={showFirstWelcome || (PLANS_UI && showPlanGate) || showShopOnboarding || showAddItemsModal}
     >
       <ErrorBoundary onGoHome={() => setView("dashboard")} onReset={() => setView("dashboard")}>
        <Suspense fallback={<PageLoader />}>
@@ -1418,6 +1478,11 @@ function AppContent() {
         {view === "menu" && <ShopMenu setView={setView} requireAuth={requireAuth} user={user} />}
         {view === "products" && <Products setView={setView} requireAuth={requireAuth} user={user} />}
         {view === "khata" && user && hasKhata && <KhataBook user={user} shop={cachedShop} />}
+        {view === "gst" && user && <GstReport user={user} />}
+        {view === "branches" && user && <Branches user={user} />}
+        {view === "salary" && user && <Salary user={user} setView={setView} />}
+        {view === "attendance" && user && <Attendance user={user} setView={setView} />}
+        {view === "expenses" && user && <Expenses user={user} />}
         {view === "history" && (
           <History
             setView={setView}
@@ -1427,7 +1492,7 @@ function AppContent() {
           />
         )}
         {view === "shop" && <Shop requireAuth={requireAuth} user={user} setView={setView} />}
-        {view === "pricing" && PRICING_ENABLED && <Pricing setView={setView} setShowAuth={setShowAuth} user={user} />}
+        {view === "pricing" && PLANS_UI && <Pricing setView={setView} setShowAuth={setShowAuth} user={user} />}
         {view === "contact" && <Contact setView={setView} setShowAuth={setShowAuth} user={user} />}
         {view === "guide" && <UserGuide setView={setView} user={user} />}
         {policyDocByView(view) && (
@@ -1446,11 +1511,12 @@ function AppContent() {
     </Shell>
     <Suspense fallback={null}>
     {showFirstWelcome && <FirstWelcome name={user?.name} onContinue={() => setShowFirstWelcome(false)} />}
-    {PRICING_ENABLED && showPlanGate && !showFirstWelcome && <Suspense fallback={<div style={{ position: "fixed", inset: 0, zIndex: 1055, background: "#eaf6ff" }} />}><PlanGate
+    {PLANS_UI && showPlanGate && !showFirstWelcome && <Suspense fallback={<div style={{ position: "fixed", inset: 0, zIndex: 1055, background: "#eaf6ff" }} />}><PlanGate
       user={user}
       shopName={cachedShop?.name && !String(cachedShop.name).endsWith("'s Shop") ? cachedShop.name : ""}
       onPurchased={handlePlanPurchased}
       onBack={handleLogout}
+      renew={planGateRenew}
     /></Suspense>}
     {showShopOnboarding && <ShopOnboardingModal
       isOpen={showShopOnboarding}

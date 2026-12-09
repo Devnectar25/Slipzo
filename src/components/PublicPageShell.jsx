@@ -43,8 +43,8 @@ export function PublicPageShell({
       <footer className="dl-footer">
         <div className="dl-container dl-footer-inner">
           <div className="dl-footer-brand">
-            <button type="button" className="dl-footer-logo-btn" onClick={() => goHomeTop(setView)} aria-label={t("landing.ariaHome", "Billqt Home")}>
-              <img src="/logo-white.png" alt="Billqt" />
+            <button type="button" className="dl-footer-logo-btn" onClick={() => goHomeTop(setView)} aria-label={t("landing.ariaHome", "BillQT Home")}>
+              <img src="/logo-white.png" alt="BillQT" />
             </button>
             <span>{t("landing.tagline", "The digital receipt book")}</span>
           </div>
@@ -61,7 +61,7 @@ export function PublicPageShell({
         {!isNativeApp && (
           <div className="dl-container dl-footer-legal">
             <div className="pp-legal-left">
-              <span><Store size={13} /> © {new Date().getFullYear()} {t("landing.rights", "Billqt. All rights reserved.")}</span>
+              <span><Store size={13} /> © {new Date().getFullYear()} {t("landing.rights", "BillQT. All rights reserved.")}</span>
               <PoweredBy />
             </div>
             <PolicyLinks onOpen={setView} className="dl-footer-policies" />

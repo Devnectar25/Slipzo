@@ -2,12 +2,13 @@ import { useEffect, useState } from "react"
 import { Users, Phone, Trash2, UserPlus, ShieldCheck, Printer, AlertCircle, Copy, Check, RefreshCw, LogOut, Store, X, CheckCircle2, Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import Swal from "sweetalert2"
-import { call, clearApiCache, clearStoredMenuItems } from "../lib/utils"
+import { call, clearApiCache, clearStoredMenuItems, planEntitlements, activeBranch } from "../lib/utils"
 import { useDbTranslation } from "../lib/translator"
 import { useToast } from "./common/Toast"
 import { StaffShopProfile } from "./StaffShopProfile"
 import { PrinterPanel } from "./common/PrinterPanel"
 import { ButtonLoader, Skeleton, Spinner } from "./common/Skeleton"
+import "../styles/ShopProfile.css" // the card is also shown on the Branches page
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -63,7 +64,9 @@ function StatusBadge({ member }) {
 }
 
 /** Shop owner's card: invite workers, see who has access, remove them, and enter a code from another shop. */
-export function StaffAccessCard({ user }) {
+// branchId (Plan C, the Branches page): manage the staff of that branch ("main": the main shop) without opening it.
+// The staff API is the shop's own (/shop/staff); the X-Billqt-Branch header points it at the branch (middleware/auth.js).
+export function StaffAccessCard({ user, branchId = null, branchName = "", compact = false }) {
   const { t } = useTranslation()
   const { formatNum } = useDbTranslation()
   const { success, error: toastError } = useToast()
@@ -91,24 +94,49 @@ export function StaffAccessCard({ user }) {
   const [myInvitations, setMyInvitations] = useState([])
   const [acceptingInviteId, setAcceptingInviteId] = useState(null)
 
+  // every staff request of this card, for the chosen branch (a GET also carries the branch in its address, so the
+  // copy kept on this device is never another branch's)
+  const api = (path, options = {}) => {
+    if (!branchId) return call(path, options)
+    const isGet = !options.method || options.method === "GET"
+    const url = isGet ? `${path}${path.includes("?") ? "&" : "?"}branch=${encodeURIComponent(branchId)}` : path
+    return call(url, { ...options, headers: { ...(options.headers || {}), "X-Billqt-Branch": branchId } })
+  }
+
+  // Plan C: app access is given only to employees already added in Staff (salary / attendance) of this shop or branch;
+  // they are picked from a list instead of typing a number
+  const ent = planEntitlements()
+  const pickMode = Boolean(ent?.salary && !ent.needs_plan && !ent.branch_of && !user?.staff_of)
+  const shopKey = branchId || activeBranch()?.id || "main"
+  const [employees, setEmployees] = useState(null)
+  const [pickedId, setPickedId] = useState("")
+  useEffect(() => {
+    if (!pickMode) return undefined
+    let alive = true
+    call("/salary/employees", { noCache: true })
+      .then((res) => { if (alive) setEmployees(Array.isArray(res?.employees) ? res.employees : []) })
+      .catch(() => { if (alive) setEmployees([]) })
+    return () => { alive = false }
+  }, [pickMode])
+
   useEffect(() => {
     let isMounted = true
-    call("/shop/staff", { noCache: true })
+    api("/shop/staff", { noCache: true })
       .then((rows) => { if (isMounted) setMembers(Array.isArray(rows) ? rows : []) })
       .catch(() => { if (isMounted) setMembers([]) })
 
     const midnight = new Date()
     midnight.setHours(0, 0, 0, 0)
-    call(`/shop/staff/prints?from=${encodeURIComponent(midnight.toISOString())}`, { noCache: true })
+    api(`/shop/staff/prints?from=${encodeURIComponent(midnight.toISOString())}`, { noCache: true })
       .then((res) => { if (isMounted && Array.isArray(res?.workers)) setPrints(res) })
       .catch(() => {})
 
-    call("/shop/staff/invitations", { noCache: true })
+    if (!branchId) call("/shop/staff/invitations", { noCache: true })
       .then((invites) => { if (isMounted && Array.isArray(invites)) setMyInvitations(invites) })
       .catch(() => {})
 
     return () => { isMounted = false }
-  }, [])
+  }, [branchId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const showInvite = (memberEmail, code) => {
     setNewInvite({ email: memberEmail, code })
@@ -133,7 +161,7 @@ export function StaffAccessCard({ user }) {
     setEmailError("")
     setUnregisteredPhone(null)
     try {
-      const res = await call("/shop/staff", { method: "POST", body: JSON.stringify(body) })
+      const res = await api("/shop/staff", { method: "POST", body: JSON.stringify(body) })
 
       // If user is not registered, open registration modal right away
       if (res?.not_registered || res?.requires_registration) {
@@ -156,6 +184,7 @@ export function StaffAccessCard({ user }) {
 
       setMembers((prev) => [res.member, ...(prev || [])])
       setEmail("")
+      setPickedId("")
       setEmailError("")
       if (res.is_invite) {
         showInvite(memberLabel(res.member), res.invite_code)
@@ -206,7 +235,7 @@ export function StaffAccessCard({ user }) {
     setRegistering(true)
     setRegisterError("")
     try {
-      const res = await call("/shop/staff", {
+      const res = await api("/shop/staff", {
         method: "POST",
         body: JSON.stringify({
           phone: registerForm.phone,
@@ -217,6 +246,7 @@ export function StaffAccessCard({ user }) {
       })
       setMembers((prev) => [res.member, ...(prev || [])])
       setEmail("")
+      setPickedId("")
       setEmailError("")
       setUnregisteredPhone(null)
       setShowRegisterModal(false)
@@ -268,7 +298,7 @@ export function StaffAccessCard({ user }) {
   const handleNewCode = async (member) => {
     setBusyId(member.id)
     try {
-      const res = await call(`/shop/staff/${member.id}/regenerate`, { method: "POST" })
+      const res = await api(`/shop/staff/${member.id}/regenerate`, { method: "POST" })
       setMembers((prev) => prev.map((m) => (m.id === member.id ? res.member : m)))
       showInvite(memberLabel(res.member), res.invite_code)
       success(t("profile.staffCodeRegenerated", "New invite code generated and notification sent!"))
@@ -292,7 +322,7 @@ export function StaffAccessCard({ user }) {
     if (!answer.isConfirmed) return
     setBusyId(member.id)
     try {
-      await call(`/shop/staff/${member.id}`, { method: "DELETE" })
+      await api(`/shop/staff/${member.id}`, { method: "DELETE" })
       setMembers((prev) => prev.filter((m) => m.id !== member.id))
       if (newInvite?.email === memberLabel(member)) setNewInvite(null)
       success(t("profile.workerEmailRemoved", "Worker access removed."))
@@ -378,8 +408,40 @@ export function StaffAccessCard({ user }) {
       )}
 
       <div className="sp-field-group full-width">
-        <label className="sp-label">{t("profile.addWorkerLabel", "Worker / Staff Mobile Number")}</label>
+        <label className="sp-label">{pickMode ? t("profile.pickEmployeeLabel", "Give app access to an employee") : t("profile.addWorkerLabel", "Worker / Staff Mobile Number")}</label>
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "stretch" }}>
+          {pickMode ? (() => {
+            const taken = new Set((members || []).filter((m) => m.status !== "revoked").map((m) => String(m.phone || "")))
+            const here = (employees || []).filter((e) => e.branch_id === shopKey && e.status === "active" && e.phone)
+            const free = here.filter((e) => !taken.has(e.phone))
+            return (
+              <div className={`sp-input-wrap ${emailError ? "error" : ""}`} style={{ flex: 1, minWidth: "220px", display: "flex", alignItems: "center", gap: "0.5rem", padding: "0 0.75rem", boxSizing: "border-box" }}>
+                <Users size={16} style={{ color: "#94a3b8", flex: "none" }} />
+                <select
+                  className="sp-employee-pick"
+                  data-testid="staff-employee-select"
+                  value={pickedId}
+                  disabled={employees === null || free.length === 0}
+                  onChange={(e) => {
+                    const emp = free.find((x) => x.id === e.target.value)
+                    setPickedId(e.target.value)
+                    setEmail(emp ? emp.phone : "")
+                    if (emailError) setEmailError("")
+                    if (unregisteredPhone) setUnregisteredPhone(null)
+                  }}
+                  style={{ flex: 1, minWidth: 0, height: "44px", border: "none", outline: "none", background: "transparent", fontSize: "0.9rem", color: "#0f172a", cursor: "pointer", boxShadow: "none", padding: 0 }}
+                >
+                  <option value="">
+                    {employees === null ? t("common.loading", "Loading…")
+                      : here.length === 0 ? t("profile.noEmployeesHere", "No employees added for this shop yet")
+                      : free.length === 0 ? t("profile.allEmployeesHaveAccess", "Every employee here already has access")
+                      : t("profile.chooseEmployee", "Choose an employee")}
+                  </option>
+                  {free.map((e) => <option key={e.id} value={e.id}>{e.name}{e.role ? ` · ${e.role}` : ""} · +91 {e.phone}</option>)}
+                </select>
+              </div>
+            )
+          })() : (
           <div className={`sp-input-wrap ${emailError ? "error" : ""}`} style={{ flex: 1, minWidth: "220px" }}>
             <Phone size={16} className="sp-input-icon" />
             <input
@@ -411,11 +473,12 @@ export function StaffAccessCard({ user }) {
               }}
             />
           </div>
+          )}
           <button
             type="button"
             data-testid="staff-invite-button"
             onClick={handleInvite}
-            disabled={inviting}
+            disabled={inviting || (pickMode && !pickedId)}
             style={{ background: "#0284c7", color: "#ffffff", border: "none", borderRadius: "10px", padding: "0 1.1rem", minHeight: "44px", fontWeight: 700, fontSize: "0.84rem", cursor: inviting ? "not-allowed" : "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.4rem", whiteSpace: "nowrap" }}
           >
             {inviting ? <ButtonLoader text={t("profile.staffInviting", "Adding...")} /> : <><UserPlus size={16} /><span>{t("profile.addWorkerBtn", "+ Add Access")}</span></>}
@@ -427,7 +490,9 @@ export function StaffAccessCard({ user }) {
           </div>
         ) : (
           <p style={{ fontSize: "0.74rem", color: "#64748b", margin: "0.35rem 0 0" }}>
-            {t("profile.workerEmailHelper", "Enter your worker's mobile number. If they are new, you can register them directly.")}
+            {pickMode
+              ? <>{t("profile.pickEmployeeHelper", "Only employees added in Staff → Salary for this shop are listed.")} <a href="/salary" style={{ color: "#0284c7", fontWeight: 700 }}>{t("profile.addEmployeeLink", "Add an employee")}</a></>
+              : t("profile.workerEmailHelper", "Enter your worker's mobile number. If they are new, you can register them directly.")}
           </p>
         )}
 
@@ -438,7 +503,8 @@ export function StaffAccessCard({ user }) {
               type="button"
               onClick={() => {
                 const p = unregisteredPhone || normalizeMobile(email) || email.replace(/\D/g, "").slice(-10)
-                setRegisterForm({ phone: p, name: "", password: p ? p.slice(-6) : "" })
+                const picked = pickMode ? (employees || []).find((x) => x.id === pickedId) : null
+                setRegisterForm({ phone: p, name: picked?.name || "", password: p ? p.slice(-6) : "" })
                 setRegisterError("")
                 setShowRegisterModal(true)
               }}
@@ -499,7 +565,7 @@ export function StaffAccessCard({ user }) {
             <button
               type="button"
               onClick={() => {
-                navigator.clipboard.writeText(`Billqt Staff Login:\nMobile: ${newStaffCredentials.phone}\nPassword: ${newStaffCredentials.password}`)
+                navigator.clipboard.writeText(`BillQT Staff Login:\nMobile: ${newStaffCredentials.phone}\nPassword: ${newStaffCredentials.password}`)
                 setCopiedCreds(true)
                 setTimeout(() => setCopiedCreds(false), 2000)
               }}
@@ -521,7 +587,7 @@ export function StaffAccessCard({ user }) {
               {copiedCreds ? t("profile.staffCopied", "Copied") : t("profile.copyCredentials", "Copy Login Details")}
             </button>
             <a
-              href={`https://wa.me/91${newStaffCredentials.phone}?text=${encodeURIComponent(`Hello ${newStaffCredentials.name || 'there'}, you have been added as staff for ${user?.shop?.name || user?.name || 'our shop'} on Billqt.\n\nLogin Mobile: ${newStaffCredentials.phone}\nPassword: ${newStaffCredentials.password}\n\nLogin here: https://slipzen.com`)}`}
+              href={`https://wa.me/91${newStaffCredentials.phone}?text=${encodeURIComponent(`Hello ${newStaffCredentials.name || 'there'}, you have been added as staff for ${user?.shop?.name || user?.name || 'our shop'} on BillQT.\n\nLogin Mobile: ${newStaffCredentials.phone}\nPassword: ${newStaffCredentials.password}\n\nLogin here: https://slipzen.com`)}`}
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -574,7 +640,7 @@ export function StaffAccessCard({ user }) {
             </button>
           </div>
           <ol style={{ listStyle: "decimal", margin: "0.3rem 0 0.2rem", paddingLeft: "1.1rem", fontSize: "0.74rem", color: "#334155", lineHeight: 1.5 }}>
-            <li>{t("profile.staffStep1", "Your worker logs in to Billqt with this mobile number.")}</li>
+            <li>{t("profile.staffStep1", "Your worker logs in to BillQT with this mobile number.")}</li>
             <li>{t("profile.staffStep2", "They open Shop Profile and accept the invitation to join your shop.")}</li>
           </ol>
           <p style={{ fontSize: "0.72rem", color: "#92400e", margin: "0.3rem 0 0", fontWeight: 600 }}>

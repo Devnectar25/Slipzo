@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { PRICING_ENABLED } from "../lib/features"
+import { PLANS_UI as PRICING_ENABLED } from "../lib/features"
 import { useTranslation } from "react-i18next"
 import { Globe, ChevronDown, Check } from "lucide-react"
 import { SUPPORTED_LANGUAGES, changeAppLanguage } from "../i18n/i18n"
@@ -14,7 +14,7 @@ export const PUBLIC_NAV_LINKS = [
   // pricing switched off (lib/features.js): no Pricing link on the website
 ].filter((link) => PRICING_ENABLED || link.id !== "pricing")
 
-// The Billqt logo (header or footer): back to the home page, at the very top
+// The BillQT logo (header or footer): back to the home page, at the very top
 export function goHomeTop(onNavigate) {
   const toTop = (behavior) => {
     document.querySelectorAll(".dl-page").forEach((el) => el.scrollTo({ top: 0, behavior }))
@@ -86,9 +86,9 @@ export function PublicNavbar({ onLogin, onSignUp, onNavigate, scrolled = false }
           type="button"
           className="dl-logo-btn"
           onClick={handleLogoClick}
-          aria-label={t("landing.ariaHome", "Billqt Home")}
+          aria-label={t("landing.ariaHome", "BillQT Home")}
         >
-          <img src="/logo.png" alt="Billqt" className="dl-logo" />
+          <img src="/logo.png" alt="BillQT" className="dl-logo" />
         </button>
 
         <nav className="dl-nav-links" aria-label={t("landing.ariaSections", "Page sections")}>

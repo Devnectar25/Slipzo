@@ -73,6 +73,23 @@ export function AdminMenuManagement({ getAdminHeaders }) {
   // which catalog is open: one of the four shop categories (what shops add products from), or "custom"
   const [catalogType, setCatalogType] = useState("small_business")
   const [adminView, setAdminView] = useState("catalog") // "catalog" | "setup" (AdminCatalogSetup)
+  // shop types added in "Shop types & groups" (e.g. Krushi kendra): their products live there, so their tab opens it
+  const [newShopTypes, setNewShopTypes] = useState([])
+  const [openShopTypeId, setOpenShopTypeId] = useState(null)
+  useEffect(() => {
+    if (adminView !== "catalog") return
+    let alive = true
+    call("/admin/catalog-v2/overview", { headers: getAdminHeaders?.(), noCache: true })
+      .then((res) => {
+        if (!alive) return
+        const legacy = new Set(CATALOG_TABS.map((t) => t.id))
+        setNewShopTypes((res?.categories || []).flatMap((c) => (c.shop_types || [])
+          .filter((t) => !legacy.has(t.code))
+          .map((t) => ({ ...t, categoryId: c.id, categoryName: c.name }))))
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [adminView])
   const [typeCounts, setTypeCounts] = useState({})
   const apiBase = catalogType === "custom" ? "/admin/menu" : `/admin/catalog/${catalogType}`
 
@@ -437,7 +454,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
         <button
           key={id}
           type="button"
-          onClick={() => setAdminView(id)}
+          onClick={() => { setOpenShopTypeId(null); setAdminView(id) }}
           style={{ border: "none", borderRadius: "8px", padding: "0.45rem 0.9rem", fontWeight: 700, fontSize: "0.84rem", cursor: "pointer", background: adminView === id ? "#0284c7" : "transparent", color: adminView === id ? "#fff" : "#0369a1" }}
         >
           {text}
@@ -450,7 +467,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
     return (
       <div className="admin-section fade-in">
         {viewSwitch}
-        <AdminCatalogSetup />
+        <AdminCatalogSetup initialShopTypeId={openShopTypeId} />
       </div>
     )
   }
@@ -480,7 +497,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: "0.65rem", alignItems: "center" }}>
+        <div className="admin-menu-actions" style={{ display: "flex", gap: "0.65rem", alignItems: "center" }}>
           <button
             className="admin-refresh-btn"
             onClick={() => { loadMasterMenu(); loadCounts() }}
@@ -525,6 +542,21 @@ export function AdminMenuManagement({ getAdminHeaders }) {
             <span className="admin-catalog-tab-icon" aria-hidden="true">{tab.icon}</span>
             <span className="admin-catalog-tab-label">{tab.label}</span>
             <span className="admin-catalog-tab-count">{typeCounts[tab.id] ?? "–"}</span>
+          </button>
+        ))}
+        {newShopTypes.map((st) => (
+          <button
+            key={st.id}
+            type="button"
+            className="admin-catalog-tab"
+            title={`${st.categoryName} · ${st.name}: opens Shop types & groups`}
+            onClick={() => { setOpenShopTypeId(st.id); setAdminView("setup") }}
+          >
+            <span className="admin-catalog-tab-icon" aria-hidden="true">
+              {st.image_url ? <img src={st.image_url} alt="" style={{ width: 22, height: 22, borderRadius: 6, objectFit: "cover", display: "block" }} /> : (st.icon || "🏪")}
+            </span>
+            <span className="admin-catalog-tab-label">{st.name}</span>
+            <span className="admin-catalog-tab-count">{st.dedicated_products}</span>
           </button>
         ))}
       </div>
@@ -866,6 +898,10 @@ export function AdminMenuManagement({ getAdminHeaders }) {
               borderRadius: "16px",
               width: "100%",
               maxWidth: "480px",
+              // fits the screen: the header and the buttons stay put, the fields scroll between them
+              maxHeight: "calc(100dvh - 2rem)",
+              display: "flex",
+              flexDirection: "column",
               boxShadow: "0 10px 25px rgba(0, 0, 0, 0.2)",
               border: "1px solid #bae6fd",
               overflow: "hidden"
@@ -878,7 +914,8 @@ export function AdminMenuManagement({ getAdminHeaders }) {
                 justifyContent: "space-between",
                 alignItems: "center",
                 padding: "1rem 1.25rem",
-                borderBottom: "1px solid #f0f9ff"
+                borderBottom: "1px solid #f0f9ff",
+                flexShrink: 0
               }}
             >
               <h4 style={{ margin: 0, fontSize: "1.1rem", fontWeight: "800", color: "#0C1F41" }}>
@@ -892,8 +929,8 @@ export function AdminMenuManagement({ getAdminHeaders }) {
               </button>
             </div>
 
-            <form onSubmit={handleSaveItem}>
-              <div style={{ padding: "1.25rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <form onSubmit={handleSaveItem} style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+              <div style={{ padding: "1.25rem", display: "flex", flexDirection: "column", gap: "1rem", flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" }}>
                 {/* Item Name */}
                 <div>
                   <label style={{ display: "block", fontSize: "0.82rem", fontWeight: "700", color: "#0C1F41", marginBottom: "0.35rem" }}>
@@ -1176,7 +1213,8 @@ export function AdminMenuManagement({ getAdminHeaders }) {
                   gap: "0.65rem",
                   padding: "0.85rem 1.25rem",
                   borderTop: "1px solid #f0f9ff",
-                  background: "#f8fafc"
+                  background: "#f8fafc",
+                  flexShrink: 0
                 }}
               >
                 <button

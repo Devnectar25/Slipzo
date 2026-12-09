@@ -1,0 +1,80 @@
+/* Plan C staff attendance (components/Attendance.jsx) */
+.att-intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.att-primary, .att-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 10px;
+  font-weight: 800; font-size: 0.84rem; cursor: pointer; border: 1px solid #0284c7;
+}
+.att-primary { background: #0284c7; color: #fff; }
+.att-secondary { background: #fff; color: #0369a1; border-color: #bae6fd; }
+.att-primary:disabled, .att-secondary:disabled { opacity: 0.5; cursor: default; }
+.att-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
+.att-seg { display: inline-flex; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 3px; gap: 2px; }
+.att-seg button { display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; color: #0369a1; font-weight: 700; font-size: 0.82rem; padding: 0.38rem 0.8rem; border-radius: 8px; cursor: pointer; }
+.att-seg button.on { background: #0284c7; color: #fff; }
+.att-select { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #bae6fd; background: #fff; color: #0369a1; font-weight: 700; font-size: 0.85rem; }
+.att-icon { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #0369a1; cursor: pointer; flex: none; }
+.att-icon:disabled { opacity: 0.4; cursor: default; }
+.att-toolbar .att-icon { margin-left: auto; }
+.att-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 12px; font-size: 0.78rem; color: #475569; }
+.att-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.att-dot { font-style: normal; width: 20px; height: 20px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 900; }
+.att-dot.present, .att-cell.present, .att-choice.present.on { background: #dcfce7; color: #166534; }
+.att-dot.absent, .att-cell.absent, .att-choice.absent.on { background: #fee2e2; color: #b91c1c; }
+.att-dot.half, .att-cell.half, .att-choice.half.on { background: #fef3c7; color: #92400e; }
+.att-dot.leave, .att-cell.leave, .att-choice.leave.on { background: #e0e7ff; color: #3730a3; }
+.att-dot.off, .att-cell.off, .att-choice.off.on { background: #f1f5f9; color: #475569; }
+.att-error { padding: 0.65rem 0.9rem; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; margin-bottom: 10px; font-size: 0.85rem; }
+.att-loading, .att-muted { color: #64748b; font-size: 0.82rem; }
+.att-muted { margin: 0 0 10px; }
+.att-locked, .att-empty { max-width: 540px; margin: 2rem auto; text-align: center; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 2rem 1.5rem; color: #475569; }
+.att-locked svg, .att-empty svg { color: #0284c7; }
+.att-locked h2, .att-empty h3 { font-size: 1.1rem; color: #0c1f41; margin: 0.6rem 0 0.3rem; }
+.att-locked p, .att-empty p { margin: 0 0 0.8rem; font-size: 0.9rem; }
+.att-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 0.9rem 1rem; }
+
+/* day view */
+.att-day-head { display: flex; align-items: center; gap: 10px; }
+.att-day-title { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.att-day-title strong { font-size: 1.02rem; color: #0c1f41; }
+.att-day-title input { height: 34px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.84rem; }
+.att-day-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 8px; font-size: 0.82rem; color: #64748b; flex-wrap: wrap; }
+.att-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.att-list li { display: flex; align-items: center; gap: 12px; padding: 10px 6px; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; }
+.att-list li.changed { background: #fffbeb; }
+.att-who { flex: 1; min-width: 150px; display: flex; flex-direction: column; line-height: 1.3; }
+.att-who b { color: #0c1f41; }
+.att-who small { color: #64748b; font-size: 0.74rem; }
+.att-choices { display: flex; gap: 6px; flex-wrap: wrap; }
+.att-choice { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid #e2e8f0; background: #fff; color: #475569; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+.att-choice i { font-style: normal; font-weight: 900; }
+.att-choice.on { border-color: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+@media (max-width: 640px) { .att-choice span { display: none; } .att-choice { width: 38px; justify-content: center; padding: 0; } }
+.att-save-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 0 2px; margin-top: 6px; background: #fff; border-top: 1px solid #f1f5f9; }
+.att-save-bar > span { margin-right: auto; font-size: 0.8rem; color: #64748b; }
+
+/* month grid */
+.att-grid-wrap { overflow-x: auto; }
+.att-grid { border-collapse: separate; border-spacing: 0; font-size: 0.78rem; }
+.att-grid th, .att-grid td { padding: 3px; text-align: center; border-bottom: 1px solid #f1f5f9; }
+.att-grid th { font-size: 0.7rem; color: #64748b; font-weight: 700; }
+.att-grid th span { display: block; color: #0c1f41; font-weight: 800; }
+.att-grid th small { display: block; font-size: 0.62rem; }
+.att-grid th.sun span, .att-grid th.sun small { color: #dc2626; }
+.att-grid th.today, .att-grid td.today { background: #f0f9ff; }
+.att-grid .name { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; min-width: 140px; padding-right: 10px; }
+.att-grid td.name b { display: block; color: #0c1f41; font-size: 0.82rem; white-space: nowrap; }
+.att-grid td.name small { color: #94a3b8; font-size: 0.7rem; }
+.att-cell { width: 26px; height: 26px; border-radius: 7px; border: 1px solid #e2e8f0; background: #fff; font-weight: 900; font-size: 0.7rem; cursor: pointer; padding: 0; }
+.att-cell:not(:disabled):hover { border-color: #0284c7; }
+.att-cell.present, .att-cell.absent, .att-cell.half, .att-cell.leave, .att-cell.off { border-color: transparent; }
+td.locked .att-cell { background: #f8fafc; border-style: dashed; cursor: default; }
+.att-grid .sum { font-weight: 800; color: #0c1f41; min-width: 24px; }
+.att-grid .sum.a { color: #b91c1c; }
+.att-grid .sum.wide { min-width: 120px; font-weight: 700; color: #0369a1; white-space: nowrap; }
+/* a whole month and its totals fit on a laptop screen */
+@media (min-width: 1000px) {
+  .att-grid th, .att-grid td { padding: 2px 1px; }
+  .att-cell { width: 23px; height: 24px; font-size: 0.66rem; border-radius: 6px; }
+  .att-grid .name { min-width: 120px; }
+  .att-grid .sum.wide { min-width: 104px; font-size: 0.74rem; }
+}

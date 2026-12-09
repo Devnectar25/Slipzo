@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Billqt Modern Responsive Menu Styling
+   BillQT Modern Responsive Menu Styling
    ========================================================================== */
 
 .menu-page-container {
@@ -1583,7 +1583,7 @@ body:has(.add-menu-modal-backdrop) .shell-main {
 }
 
 /* ==========================================================================
-   Billqt Mobile-First Responsive Menu Styles
+   BillQT Mobile-First Responsive Menu Styles
    Pixel-perfect match with Mobile Reference Screenshots
    ========================================================================== */
 
@@ -3902,4 +3902,37 @@ body:has(.add-menu-modal-backdrop) .shell-main {
   flex: 1;
   height: 1px;
   background: #bae6fd;
+}
+
+/* Shops that sell packed goods (kirana, cloth): the whole pack shows, centred on white, instead of being cropped to
+   fill the picture area (food photos of other shops still fill it) */
+.menu-cards-grid.pack-photos .user-menu-card .menu-card-image,
+.menu-cards-grid.pack-photos .catalog-item-card .menu-card-image {
+  object-fit: contain !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+  background: #ffffff;
+}
+
+/* Add to My Menu / own product: a stock problem, under its field */
+.stock-field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #dc2626;
+  line-height: 1.3;
+}
+.menu-modal-input.input-error,
+.input-error .menu-modal-input,
+.stock-qty-input.input-error input {
+  border-color: #ef4444 !important;
+  background: #fef2f2 !important;
+}
+
+/* A product linked in from a shop type that does not sell packed goods (e.g. cafe food in a krushi kendra's catalog):
+   its photo fills the picture area like in its own shop */
+.menu-cards-grid.pack-photos .catalog-item-card.photo-fill .menu-card-image {
+  object-fit: cover !important;
+  padding: 0 !important;
 }

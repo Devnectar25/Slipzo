@@ -18,23 +18,23 @@ const DOCS = [
     aliases: ["/terms", "/terms-of-service", "/policies", "/legal"],
     navLabel: "Terms & Conditions",
     title: "Terms & Conditions",
-    summary: "The rules for using Billqt: your account, print packs and payments, refunds, your data and our responsibilities.",
-    intro: "These Terms & Conditions (the \"Terms\") are an agreement between you and Billqt (\"Billqt\", \"we\", \"us\"). They apply when you use the Billqt website, the web app and the Billqt Android app (together, the \"Service\"). By creating an account or using the Service you agree to these Terms. If you do not agree, please do not use the Service.",
+    summary: "The rules for using BillQT: your account, print packs and payments, refunds, your data and our responsibilities.",
+    intro: "These Terms & Conditions (the \"Terms\") are an agreement between you and BillQT (\"BillQT\", \"we\", \"us\"). They apply when you use the BillQT website, the web app and the BillQT Android app (together, the \"Service\"). By creating an account or using the Service you agree to these Terms. If you do not agree, please do not use the Service.",
     sections: [
       {
         id: "service",
-        h: "1. What Billqt is",
+        h: "1. What BillQT is",
         p: [
-          "Billqt is a billing and receipt-printing tool for shops, cafes, restaurants and other small businesses. It lets you keep a menu or item list, create bills, print receipts on thermal or A4 printers, save bills as PDF, track stock, bill restaurant tables and see your daily sales.",
-          "Billqt is a software tool. It does not sell goods to your customers, does not collect money on your behalf and does not give tax, legal or accounting advice."
+          "BillQT is a billing and receipt-printing tool for shops, cafes, restaurants and other small businesses. It lets you keep a menu or item list, create bills, print receipts on thermal or A4 printers, save bills as PDF, track stock, bill restaurant tables and see your daily sales.",
+          "BillQT is a software tool. It does not sell goods to your customers, does not collect money on your behalf and does not give tax, legal or accounting advice."
         ]
       },
       {
         id: "eligibility",
-        h: "2. Who can use Billqt",
+        h: "2. Who can use BillQT",
         list: [
-          "You must be at least 18 years old, or use Billqt with the permission and supervision of a parent or guardian.",
-          "You must use Billqt for a genuine business that you own or are allowed to run.",
+          "You must be at least 18 years old, or use BillQT with the permission and supervision of a parent or guardian.",
+          "You must use BillQT for a genuine business that you own or are allowed to run.",
           "The details you give us (name, mobile number, shop name, address) must be true and kept up to date."
         ]
       },
@@ -74,8 +74,8 @@ const DOCS = [
         id: "supplies",
         h: "6. Supplies (printers and paper rolls)",
         list: [
-          "The Supplies section shows thermal printers, paper rolls and other billing equipment. Some items can be ordered inside Billqt, others open the seller's own page (for example an online marketplace).",
-          "For orders placed inside Billqt, you must give a correct delivery address and phone number. Delivery times shown are estimates.",
+          "The Supplies section shows thermal printers, paper rolls and other billing equipment. Some items can be ordered inside BillQT, others open the seller's own page (for example an online marketplace).",
+          "For orders placed inside BillQT, you must give a correct delivery address and phone number. Delivery times shown are estimates.",
           "Products carry the manufacturer's warranty. If an item arrives damaged or not working, tell us within 48 hours of delivery with photos so we can arrange a replacement or refund.",
           "When you buy from another seller's page, that seller's own terms, prices and return rules apply."
         ]
@@ -95,7 +95,7 @@ const DOCS = [
         h: "8. Acceptable use",
         p: ["You agree not to:"],
         list: [
-          "use Billqt for any unlawful, fraudulent or misleading sale or bill, including fake invoices;",
+          "use BillQT for any unlawful, fraudulent or misleading sale or bill, including fake invoices;",
           "try to hack, break, overload, reverse-engineer or copy the Service or its receipt templates and catalogues;",
           "use another person's account, invite code or payment method without permission;",
           "upload harmful code or content that is illegal, offensive or infringes someone else's rights."
@@ -105,9 +105,9 @@ const DOCS = [
         id: "availability",
         h: "9. Availability of the Service",
         list: [
-          "Billqt needs an internet connection for signing in, saving bills, payments and most features.",
+          "BillQT needs an internet connection for signing in, saving bills, payments and most features.",
           "We work to keep the Service running, but it may sometimes be unavailable because of maintenance, updates or problems outside our control.",
-          "Billqt prints through your device's print system. We test common 58mm, 80mm and A4 printers, but we cannot promise that every printer model will work.",
+          "BillQT prints through your device's print system. We test common 58mm, 80mm and A4 printers, but we cannot promise that every printer model will work.",
           "We may add, change or remove features to improve the Service. If we remove a paid feature you have already paid for, we will offer a fair alternative or refund."
         ]
       },
@@ -115,14 +115,14 @@ const DOCS = [
         id: "ip",
         h: "10. Our content and brand",
         p: [
-          "The Billqt name, logo, app, receipt templates, item catalogues and website content belong to Billqt. We give you a limited, non-transferable right to use them through the Service for your own business. You may print and share receipts made with our templates freely."
+          "The BillQT name, logo, app, receipt templates, item catalogues and website content belong to BillQT. We give you a limited, non-transferable right to use them through the Service for your own business. You may print and share receipts made with our templates freely."
         ]
       },
       {
         id: "termination",
         h: "11. Suspending or closing an account",
         list: [
-          "You can stop using Billqt at any time and ask us to delete your account.",
+          "You can stop using BillQT at any time and ask us to delete your account.",
           "We may suspend or close an account that breaks these Terms, is used for fraud, or puts the Service or other users at risk. Where possible we will tell you first and explain why.",
           "If we close your account without a fault on your side, we will refund unused print credits."
         ]
@@ -167,8 +167,8 @@ const DOCS = [
     aliases: ["/privacy"],
     navLabel: "Privacy Policy",
     title: "Privacy Policy",
-    summary: "What information Billqt collects, why we need it, who we share it with and the choices you have.",
-    intro: "Your trust matters to us. This Privacy Policy explains what personal data Billqt collects when you use our website, web app and Android app, how we use it and the rights you have. We follow the Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000 of India. We do not sell your data and we do not show advertisements.",
+    summary: "What information BillQT collects, why we need it, who we share it with and the choices you have.",
+    intro: "Your trust matters to us. This Privacy Policy explains what personal data BillQT collects when you use our website, web app and Android app, how we use it and the rights you have. We follow the Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000 of India. We do not sell your data and we do not show advertisements.",
     sections: [
       {
         id: "collect",
@@ -203,7 +203,7 @@ const DOCS = [
           "To run the Service: save your menu, bills and stock, print receipts, show your sales reports and keep your data in sync across your devices and staff.",
           "To process payments, add print credits and deliver Supplies orders.",
           "To answer your questions and send important messages about your account, payments or changes to our policies.",
-          "To find and fix problems, prevent fraud and misuse, and improve Billqt.",
+          "To find and fix problems, prevent fraud and misuse, and improve BillQT.",
           "To meet our legal, tax and accounting obligations."
         ]
       },
@@ -212,21 +212,21 @@ const DOCS = [
         h: "4. Consent and permissions",
         list: [
           "We process your data with your consent, which you give when you create an account and accept this policy, and where needed to provide the Service you asked for or to follow the law.",
-          "The Android app asks for camera permission only when you open the barcode scanner, and microphone permission only when you tap the voice button. You can turn these off at any time in your phone's settings; the rest of Billqt keeps working.",
+          "The Android app asks for camera permission only when you open the barcode scanner, and microphone permission only when you tap the voice button. You can turn these off at any time in your phone's settings; the rest of BillQT keeps working.",
           "You can withdraw your consent at any time by deleting your account. This does not affect anything we did lawfully before you withdrew it."
         ]
       },
       {
         id: "sharing",
         h: "5. Who we share information with",
-        p: ["We share data only with trusted partners who help us run Billqt, and only as much as they need:"],
+        p: ["We share data only with trusted partners who help us run BillQT, and only as much as they need:"],
         list: [
           "Razorpay, to process payments securely.",
           "Our hosting and cloud providers, who store our servers and databases.",
           "SMS and messaging providers, to deliver one-time codes.",
           "Delivery and logistics partners, for Supplies orders.",
           "Staff you invite, who can see your shop's menu, tables and bills while they have access.",
-          "Government or law-enforcement authorities, when the law requires it, or to protect the rights and safety of our users and Billqt."
+          "Government or law-enforcement authorities, when the law requires it, or to protect the rights and safety of our users and BillQT."
         ],
         after: ["These partners must protect your data and may use it only to provide their service to us. We do not sell or rent your personal data to anyone."]
       },
@@ -243,7 +243,7 @@ const DOCS = [
         list: [
           "All data between your device and our servers travels over an encrypted (HTTPS) connection.",
           "Passwords are stored in hashed form, never as plain text.",
-          "Access to your data inside Billqt is limited to people who need it to support you.",
+          "Access to your data inside BillQT is limited to people who need it to support you.",
           "No system is 100% secure. If a data breach affects you, we will inform you and the authorities as the law requires."
         ]
       },
@@ -275,7 +275,7 @@ const DOCS = [
         id: "children",
         h: "10. Children",
         p: [
-          "Billqt is a business tool and is not meant for children under 18. We do not knowingly collect personal data from children. If you believe a child has given us personal data, contact us and we will delete it."
+          "BillQT is a business tool and is not meant for children under 18. We do not knowingly collect personal data from children. If you believe a child has given us personal data, contact us and we will delete it."
         ]
       },
       {
@@ -301,8 +301,8 @@ const DOCS = [
     aliases: ["/cookies"],
     navLabel: "Cookie Policy",
     title: "Cookie Policy",
-    summary: "How Billqt uses cookies and browser storage. In short: only what the app needs to work, and no advertising or tracking.",
-    intro: "This Cookie Policy explains how Billqt uses cookies and similar technologies such as browser local storage on our website, web app and Android app. The short version: Billqt does not use advertising cookies, tracking cookies or analytics trackers. We store only what the app needs to keep you signed in and to work quickly.",
+    summary: "How BillQT uses cookies and browser storage. In short: only what the app needs to work, and no advertising or tracking.",
+    intro: "This Cookie Policy explains how BillQT uses cookies and similar technologies such as browser local storage on our website, web app and Android app. The short version: BillQT does not use advertising cookies, tracking cookies or analytics trackers. We store only what the app needs to keep you signed in and to work quickly.",
     sections: [
       {
         id: "what",
@@ -313,15 +313,15 @@ const DOCS = [
       },
       {
         id: "use",
-        h: "2. How Billqt uses them",
+        h: "2. How BillQT uses them",
         p: [
-          "Billqt itself does not set advertising or tracking cookies, and we do not use third-party analytics such as Google Analytics or Facebook Pixel. Instead, the app uses your device's local storage only for things that are strictly needed for it to work:"
+          "BillQT itself does not set advertising or tracking cookies, and we do not use third-party analytics such as Google Analytics or Facebook Pixel. Instead, the app uses your device's local storage only for things that are strictly needed for it to work:"
         ],
         table: {
           head: ["What is stored", "Why", "How long"],
           rows: [
             ["Sign-in session (your login token and basic account details)", "Keeps you signed in so you do not have to log in on every visit", "Until you sign out"],
-            ["Language choice", "Shows Billqt in English, Hindi or Marathi as you chose", "Until you change it or clear site data"],
+            ["Language choice", "Shows BillQT in English, Hindi or Marathi as you chose", "Until you change it or clear site data"],
             ["Policy acceptance", "Remembers that you accepted our Terms and Privacy Policy in the Android app", "Until the policies change"],
             ["Saved copies of your shop, plan, menu and tables", "Makes screens open instantly and keeps billing working on a weak connection", "Until you sign out or clear site data"],
             ["Print settings, default template and printer name", "Prints with your chosen paper size and receipt design", "Until you change or clear them"],
@@ -329,7 +329,7 @@ const DOCS = [
             ["Session storage (temporary)", "Helps the app recover after an update or a lost connection", "Until you close the tab or app"]
           ]
         },
-        after: ["Because these items are essential for the Service, they do not need separate consent. Billqt does not use them to track you across other websites."]
+        after: ["Because these items are essential for the Service, they do not need separate consent. BillQT does not use them to track you across other websites."]
       },
       {
         id: "third-party",
@@ -345,8 +345,8 @@ const DOCS = [
         h: "4. Your choices",
         list: [
           "Signing out removes your sign-in session from the device.",
-          "You can delete everything Billqt has stored by clearing your browser's site data for Billqt, or by clearing the app's storage in your phone's settings.",
-          "You can block cookies and site data in your browser settings. If you block local storage, Billqt will not be able to keep you signed in and some features will not work."
+          "You can delete everything BillQT has stored by clearing your browser's site data for BillQT, or by clearing the app's storage in your phone's settings.",
+          "You can block cookies and site data in your browser settings. If you block local storage, BillQT will not be able to keep you signed in and some features will not work."
         ]
       },
       {

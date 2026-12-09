@@ -1,7 +1,7 @@
-// Today's two bill lists (waiting to print, printed) as this phone last saw them. History and Home show them at once and
+// History's two bill lists (waiting to print, printed; as far back as the shop's plan goes) as this phone last saw them. History and Home show them at once and
 // load the current ones behind. They are kept apart from the normal request cache, which is emptied by every new bill.
 import { call, accountScope as scope } from "./utils"
-import { filterToday, localMidnight, todayBillsUrl } from "./todayBills"
+import { filterHistory, localMidnight, historyBillsUrl } from "./todayBills"
 
 // clearApiCache (sign out, another account) removes everything that starts with slipzo_cache_
 const KEY = "slipzo_cache_known_lists"
@@ -15,12 +15,12 @@ const readAll = () => {
 }
 
 /** The server's answer (a page of bills, or an older plain list) as { bills, total, totalPages } */
-export const toList = (data) => {
+export const toList = (data, from, to) => {
   if (data && Array.isArray(data.bills)) {
-    const bills = filterToday(data.bills)
+    const bills = filterHistory(data.bills, from, to)
     return { bills, total: data.total !== undefined ? Number(data.total) : bills.length, totalPages: Number(data.totalPages) || 1 }
   }
-  const bills = filterToday(Array.isArray(data) ? data : [])
+  const bills = filterHistory(Array.isArray(data) ? data : [], from, to)
   return { bills, total: bills.length, totalPages: 1 }
 }
 
@@ -38,7 +38,7 @@ export const keepKnownBills = (isSaved, list) => {
 /** Loads the current first page and keeps it */
 export async function refreshKnownBills(isSaved) {
   const owner = scope()
-  const list = toList(await call(todayBillsUrl({ isSaved }), { noCache: true }))
+  const list = toList(await call(historyBillsUrl({ isSaved }), { noCache: true }))
   if (owner && owner === scope()) keepKnownBills(isSaved, list)
   return list
 }

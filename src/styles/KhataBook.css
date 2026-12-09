@@ -342,3 +342,15 @@
 
 /* app popups (sweetalert: "Generating PDF", "Statement ready", delete confirmations) open above the khata popups */
 .swal2-container { z-index: 1400 !important; }
+
+/* Yearly plans: the plan's months note (Plan B) and the whole-year khata (Plan C, components/KhataYear.jsx) */
+.khata-plan-note { margin: -4px 0 12px; font-size: 0.78rem; color: #64748b; text-align: center; }
+.khata-month-label .khata-month-today + .khata-month-today { margin-left: 6px; }
+.khata-month-btn:disabled { opacity: 0.35; cursor: default; }
+.khata-year { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 0.9rem 1rem; }
+.khata-year-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.khata-year-actions > span { flex: 1; font-size: 0.8rem; color: #64748b; font-weight: 600; }
+.khata-year-actions .khata-month-today { display: inline-flex; align-items: center; gap: 5px; }
+.khata-year-row { cursor: pointer; }
+.khata-year-row:hover td { background: #f0f9ff; }
+.khata-year-chev { display: inline-flex; vertical-align: -2px; margin-right: 4px; color: #64748b; }

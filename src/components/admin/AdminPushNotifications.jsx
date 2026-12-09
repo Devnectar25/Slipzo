@@ -11,9 +11,9 @@ const KINDS = [
 ]
 
 const TEMPLATES = {
-  announcement: { title: "New in Billqt", body: "We have added new features to make billing faster. Open the app to try them." },
+  announcement: { title: "New in BillQT", body: "We have added new features to make billing faster. Open the app to try them." },
   discount: { title: "Limited offer: 20% off", body: "Recharge any plan this week and save 20%. Use the code below at checkout." },
-  plan_reminder: { title: "Time to recharge", body: "Keep billing without a break. Recharge your Billqt plan today." }
+  plan_reminder: { title: "Time to recharge", body: "Keep billing without a break. Recharge your BillQT plan today." }
 }
 
 const fmtDate = (iso) => {
@@ -209,7 +209,7 @@ export function AdminPushNotifications() {
           <div className="apn-phone">
             <div className="apn-notif">
               <div className="apn-notif-head">
-                <span className="apn-notif-app"><img src="/favicon.png" alt="" onError={(e) => { e.currentTarget.style.display = "none" }} /> Billqt</span>
+                <span className="apn-notif-app"><img src="/favicon.png" alt="" onError={(e) => { e.currentTarget.style.display = "none" }} /> BillQT</span>
                 <span>now</span>
               </div>
               <strong>{title || "Notification title"}</strong>

@@ -143,7 +143,7 @@ export function FeaturePage({ page, onSignUp, onLogin, onOpenPage, onBack, signe
             <p>{k("heroSub", page.hero.sub)}</p>
             <div className="fp-hero-actions">
               <button type="button" className="fp-btn fp-btn-primary" onClick={onSignUp} data-testid="feature-cta">
-                {signedIn ? t("featurePages.openApp", "Open Billqt") : t("featurePages.startFree", "Create your account")} <ArrowRight size={17} />
+                {signedIn ? t("featurePages.openApp", "Open BillQT") : t("featurePages.startFree", "Create your account")} <ArrowRight size={17} />
               </button>
               {!signedIn && onLogin && (
                 <button type="button" className="fp-btn fp-btn-ghost" onClick={onLogin}>
@@ -245,12 +245,12 @@ export function FeaturePage({ page, onSignUp, onLogin, onOpenPage, onBack, signe
               <p>{t("featurePages.ctaSub", "Set up your shop in a few minutes. Works on phone, tablet and computer.")}</p>
             </div>
             <button type="button" className="fp-btn fp-btn-primary" onClick={onSignUp}>
-              {signedIn ? t("featurePages.openApp", "Open Billqt") : t("featurePages.startFree", "Create your account")} <ArrowRight size={17} />
+              {signedIn ? t("featurePages.openApp", "Open BillQT") : t("featurePages.startFree", "Create your account")} <ArrowRight size={17} />
             </button>
           </div>
 
           <div className="fp-more">
-            <span className="fp-more-title">{t("featurePages.alsoIn", "Also in Billqt")}</span>
+            <span className="fp-more-title">{t("featurePages.alsoIn", "Also in BillQT")}</span>
             <div className="fp-more-grid">
               {others.map((p) => {
                 const OIcon = FEATURE_ICONS[p.id]

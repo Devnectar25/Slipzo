@@ -65,7 +65,7 @@ async function confirmPurchase(pending, user) {
         payment_id: paymentId,
         ...(pending.orderId ? { order_id: pending.orderId, razorpay_signature: pending.signature || "" } : {}),
         payment_status: "completed",
-        user_name: user?.name || "Billqt Member",
+        user_name: user?.name || "BillQT Member",
         user_email: user?.email || ""
       })
     })
@@ -128,12 +128,7 @@ const successPopup = ({ paymentId, planName, printCount, validity }) => {
             <b class="ps-big">${escapeHtml(validity || `+${prints}`)}</b>
           </div>
         </div>
-        <div class="ps-payid">
-          <span>${escapeHtml(tr("pay.paymentIdShort", "Payment ID"))}</span>
-          <code id="ps-payid-value">${escapeHtml(paymentId)}</code>
-          <button type="button" class="ps-copy" id="ps-copy-btn">${escapeHtml(tr("pay.copy", "Copy"))}</button>
-        </div>
-        <p class="ps-note">${escapeHtml(validity ? tr("pay.keepId", "Keep the payment ID for your records.") : tr("pay.neverExpire", "Prints never expire. Keep the payment ID for your records."))}</p>
+        ${validity ? "" : `<p class="ps-note">${escapeHtml(tr("pay.neverExpireShort", "Prints never expire."))}</p>`}
       </div>
     `,
     showConfirmButton: true,
@@ -145,20 +140,6 @@ const successPopup = ({ paymentId, planName, printCount, validity }) => {
       htmlContainer: "ps-html",
       confirmButton: "ps-cta"
     },
-    didOpen: (popup) => {
-      const btn = popup.querySelector("#ps-copy-btn")
-      if (!btn) return
-      btn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(String(paymentId || ""))
-          btn.textContent = tr("pay.copied", "Copied")
-        } catch (_) {
-          const range = document.createRange()
-          range.selectNodeContents(popup.querySelector("#ps-payid-value"))
-          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range)
-        }
-      })
-    }
   })
 }
 
@@ -322,7 +303,7 @@ async function startNativePurchase({ planId, planName, amountInRupees, printCoun
     Swal.fire({
       title: tr("pay.cannotStart", "Could not start the payment"),
       text: serverTooOld
-        ? tr("pay.serverOutdated", "The Billqt server has not been updated for in-app payments yet. Please update the server and try again.")
+        ? tr("pay.serverOutdated", "The BillQT server has not been updated for in-app payments yet. Please update the server and try again.")
         : (err?.message || tr("pay.initFailed", "Failed to initialize payment gateway.")),
       icon: "error",
       confirmButtonColor: "#ef4444"
@@ -338,7 +319,7 @@ async function startNativePurchase({ planId, planName, amountInRupees, printCoun
       amount: String(order.amount),
       currency: order.currency || "INR",
       order_id: order.order_id,
-      name: "Billqt Print Credits",
+      name: validity ? "BillQT Plan" : "BillQT Print Credits",
       description: validity ? planName : `${planName} (${printCount.toLocaleString()} prints)`,
       prefill: { name: user?.name || "", email: user?.email || "", contact: user?.phone || user?.shop_phone || "" },
       theme: { color: "#0284c7" }
@@ -476,7 +457,7 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
     amount: orderAmount, // Amount in paise
     currency: orderCurrency,
     ...(orderId ? { order_id: orderId } : {}),
-    name: "Billqt Print Credits",
+    name: validity ? "BillQT Plan" : "BillQT Print Credits",
     description: validity ? planName : `${planName} (${printCount.toLocaleString()} prints)`,
     image: "/logo.png",
     prefill: {

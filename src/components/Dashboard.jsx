@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../lib/translator"
 import { TodayAnalytics } from "./TodayAnalytics"
+import { MonthAnalytics } from "./MonthAnalytics"
 import { readKnownBills, keepKnownBills, toList } from "../lib/knownBills"
 import { call, money, getCachedData, isHotelRestaurant, getTableDisplayName } from "../lib/utils"
 
@@ -718,6 +719,9 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
 
       {/* 2. TODAY'S ANALYTICS */}
       {user && <TodayAnalytics user={user} variant="full" isRestaurant={isHotel} onNavigate={setView} />}
+
+      {/* 2b. THE MONTH (yearly plans: Plan A this month, Plan B / C any month of the plan year) */}
+      {user && <MonthAnalytics user={user} />}
 
       {/* 3. RECENT BILLS SECTION */}
       <div className="home-recent-section">

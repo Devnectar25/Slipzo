@@ -38,12 +38,20 @@ export function PoweredBy({ className = "" }) {
         i18nKey="legalPages.poweredBy"
         defaults="Powered by <b>DevNectar</b>"
         components={{
+          // the name opens DevNectar's website in a new tab
           b: (
-            <strong
+            <a
+              href="https://devnectar.in"
+              target="_blank"
+              rel="noopener noreferrer"
               style={{
                 marginLeft: isDevNectarFirst ? "0" : "0.38rem",
                 marginRight: isDevNectarFirst ? "0.38rem" : "0",
-                display: "inline-block"
+                display: "inline-block",
+                fontWeight: 700,
+                color: "inherit",
+                textDecoration: "none",
+                cursor: "pointer"
               }}
             />
           )

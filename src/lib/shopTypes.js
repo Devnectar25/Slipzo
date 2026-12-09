@@ -10,7 +10,8 @@ const FRESH_MS = 5 * 60 * 1000
 
 export function loadShopTypes({ force = false } = {}) {
   const s = shopTypesState()
-  if (!force && s.at && Date.now() - s.at < FRESH_MS) return Promise.resolve(s)
+  // "off" is asked again every time (cheap), so switching the API's dynamic catalog on shows at once
+  if (!force && s.enabled && s.at && Date.now() - s.at < FRESH_MS) return Promise.resolve(s)
   if (loading) return loading
   loading = call("/shop-types", { noCache: true })
     .then((res) => {
