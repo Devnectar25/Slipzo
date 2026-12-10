@@ -317,6 +317,16 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
     setStep(3)
   }
 
+  const skipStep2 = () => {
+    setHasPrinter(null)
+    setMyPrinterId("")
+    setMyPrinterName("")
+    setError("")
+    setErrorKey("")
+    setOfferSignIn(false)
+    setStep(3)
+  }
+
   const submit = async (e) => {
     e.preventDefault()
     setError("")
@@ -989,6 +999,17 @@ export function Auth({ onLogin, onCancel, initialRegister = false }) {
                   onClick={() => { setError(""); setOfferSignIn(false); setStep(step - 1) }}
                 >
                   <ArrowLeft size={16} /> {t("auth.back", "Back")}
+                </button>
+              )}
+              {isRegister && step === 2 && (
+                <button
+                  type="button"
+                  className="auth-step-skip"
+                  data-testid="auth-step-skip"
+                  disabled={loading}
+                  onClick={skipStep2}
+                >
+                  {t("common.skip", "Skip for now")}
                 </button>
               )}
               {!(isRegister && step === 2 && hasPrinter === false) && (

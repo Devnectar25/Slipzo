@@ -103,10 +103,11 @@
 }
 
 .admin-login-logo {
+  display: block;
   height: 48px;
   width: auto;
   object-fit: contain;
-  margin-bottom: 0.7rem;
+  margin: 0 auto 0.75rem;
 }
 
 .admin-login-title {
