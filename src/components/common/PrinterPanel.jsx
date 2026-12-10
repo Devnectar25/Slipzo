@@ -36,11 +36,14 @@ export function useUsbPrinter(active = true) {
  * Keeps an opened popover fully on screen (12px from each edge): it opens under its button, and when the button
  * sits near the middle or left of a phone header the popover would otherwise run off the edge.
  */
-function useKeepOnScreen(open) {
+function useKeepOnScreen(open, disabled = false) {
   const popRef = useRef(null)
   useLayoutEffect(() => {
     const el = popRef.current
-    if (!open || !el) return undefined
+    if (!open || !el || disabled) {
+      if (el) el.style.transform = ""
+      return undefined
+    }
     const place = () => {
       el.style.transform = ""
       const r = el.getBoundingClientRect()
@@ -54,18 +57,33 @@ function useKeepOnScreen(open) {
     place()
     window.addEventListener("resize", place)
     return () => window.removeEventListener("resize", place)
-  }, [open])
+  }, [open, disabled])
   return popRef
 }
 
+function useIsMobileViewport() {
+  const [mobile, setMobile] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia?.("(max-width: 768px)")?.matches
+  )
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined
+    const mq = window.matchMedia("(max-width: 768px)")
+    const onChange = () => setMobile(mq.matches)
+    onChange()
+    mq.addEventListener?.("change", onChange)
+    return () => mq.removeEventListener?.("change", onChange)
+  }, [])
+  return mobile
+}
+
 /**
- * The printer panel opened from a header button. On a computer it drops down under the button; in the Android app
- * it is a window in the middle of the screen over a dimmed page (tap outside or X to close).
+ * The printer panel opened from a header button. On desktop it drops down under the button; on mobile or in the
+ * native app it opens centered over a dimmed page (tap outside or X to close).
  */
-function PrinterPopover({ popRef, onClose }) {
+function PrinterPopover({ popRef, onClose, centered }) {
   const { t } = useTranslation()
-  usePageScrollLock(isNativeApp()) // the page behind the centred window stays still
-  if (isNativeApp() && typeof document !== "undefined") {
+  usePageScrollLock(centered) // the page behind the centred window stays still
+  if (centered && typeof document !== "undefined") {
     return createPortal(
       <div className="prn-pop-overlay" onClick={onClose} data-testid="printer-pop-overlay">
         <div
@@ -225,7 +243,9 @@ export function PrinterHeaderControl() {
   const state = usePrinter()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
-  const popRef = useKeepOnScreen(open)
+  const isMobile = useIsMobileViewport()
+  const centered = isNativeApp() || isMobile
+  const popRef = useKeepOnScreen(open, centered)
 
   useEffect(() => {
     if (!open) return undefined
@@ -282,7 +302,7 @@ export function PrinterHeaderControl() {
           </button>
         )}
       </div>
-      {open && <PrinterPopover popRef={popRef} onClose={() => setOpen(false)} />}
+      {open && <PrinterPopover popRef={popRef} onClose={() => setOpen(false)} centered={centered} />}
     </div>
   )
 }
@@ -293,7 +313,9 @@ export function PrinterChip() {
   const state = usePrinter()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
-  const popRef = useKeepOnScreen(open)
+  const isMobile = useIsMobileViewport()
+  const centered = isNativeApp() || isMobile
+  const popRef = useKeepOnScreen(open, centered)
 
   useEffect(() => {
     if (!open) return undefined
@@ -328,7 +350,7 @@ export function PrinterChip() {
         <Icon size={18} />
         {bt && <i className="prn-chip-dot" aria-hidden="true" />}
       </button>
-      {open && <PrinterPopover popRef={popRef} onClose={() => setOpen(false)} />}
+      {open && <PrinterPopover popRef={popRef} onClose={() => setOpen(false)} centered={centered} />}
     </div>
   )
 }

@@ -2260,6 +2260,70 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                 </div>
                 </div>
               </div>
+
+              {/* Pagination Bar under the product list */}
+              {filteredMenuItems.length > 0 && (
+                <div className="nb-standalone-pagination">
+                  <div className="pagination-info nb-standalone-pagination-info">
+                    {t("bills.showing", {
+                      start: formatNum(startItemIndex),
+                      end: formatNum(endItemIndex),
+                      total: formatNum(filteredMenuItems.length),
+                      defaultValue: `Showing ${formatNum(startItemIndex)} to ${formatNum(endItemIndex)} of ${formatNum(filteredMenuItems.length)} items`
+                    })}
+                  </div>
+
+                  <div className="pagination-controls">
+                    <button
+                      type="button"
+                      className="pagination-btn"
+                      disabled={menuPage <= 1}
+                      onClick={() => setMenuPage((p) => Math.max(1, p - 1))}
+                      title={t("common.prevPage", "Previous Page")}
+                      aria-label={t("common.prevPage", "Previous Page")}
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+
+                    <div className="page-numbers">
+                      {Array.from({ length: totalMenuPages }).map((_, i) => {
+                        const pageNum = i + 1
+                        if (
+                          pageNum === 1 ||
+                          pageNum === totalMenuPages ||
+                          (pageNum >= menuPage - 1 && pageNum <= menuPage + 1)
+                        ) {
+                          return (
+                            <button
+                              key={pageNum}
+                              type="button"
+                              className={`page-num-btn ${menuPage === pageNum ? "active" : ""}`}
+                              onClick={() => setMenuPage(pageNum)}
+                            >
+                              {formatNum(pageNum)}
+                            </button>
+                          )
+                        }
+                        if (pageNum === menuPage - 2 || pageNum === menuPage + 2) {
+                          return <span key={pageNum} className="page-ellipsis">…</span>
+                        }
+                        return null
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="pagination-btn"
+                      disabled={menuPage >= totalMenuPages}
+                      onClick={() => setMenuPage((p) => Math.min(totalMenuPages, p + 1))}
+                      title={t("common.nextPage", "Next Page")}
+                      aria-label={t("common.nextPage", "Next Page")}
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* RIGHT COLUMN: Bill Summary */}
@@ -2614,70 +2678,6 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
               </div>
             </div>
           </div>
-
-          {/* Full Page Width Standalone Pagination Bar (Moved down below both columns) */}
-          {filteredMenuItems.length > 0 && (
-            <div className="nb-standalone-pagination">
-              <div className="pagination-info nb-standalone-pagination-info">
-                {t("bills.showing", {
-                  start: formatNum(startItemIndex),
-                  end: formatNum(endItemIndex),
-                  total: formatNum(filteredMenuItems.length),
-                  defaultValue: `Showing ${formatNum(startItemIndex)} to ${formatNum(endItemIndex)} of ${formatNum(filteredMenuItems.length)} items`
-                })}
-              </div>
-
-              <div className="pagination-controls">
-                <button
-                  type="button"
-                  className="pagination-btn"
-                  disabled={menuPage <= 1}
-                  onClick={() => setMenuPage((p) => Math.max(1, p - 1))}
-                  title={t("common.prevPage", "Previous Page")}
-                  aria-label={t("common.prevPage", "Previous Page")}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-
-                <div className="page-numbers">
-                  {Array.from({ length: totalMenuPages }).map((_, i) => {
-                    const pageNum = i + 1
-                    if (
-                      pageNum === 1 ||
-                      pageNum === totalMenuPages ||
-                      (pageNum >= menuPage - 1 && pageNum <= menuPage + 1)
-                    ) {
-                      return (
-                        <button
-                          key={pageNum}
-                          type="button"
-                          className={`page-num-btn ${menuPage === pageNum ? "active" : ""}`}
-                          onClick={() => setMenuPage(pageNum)}
-                        >
-                          {formatNum(pageNum)}
-                        </button>
-                      )
-                    }
-                    if (pageNum === menuPage - 2 || pageNum === menuPage + 2) {
-                      return <span key={pageNum} className="page-ellipsis">…</span>
-                    }
-                    return null
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  className="pagination-btn"
-                  disabled={menuPage >= totalMenuPages}
-                  onClick={() => setMenuPage((p) => Math.min(totalMenuPages, p + 1))}
-                  title={t("common.nextPage", "Next Page")}
-                  aria-label={t("common.nextPage", "Next Page")}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-          )}
         </>
       )}
 

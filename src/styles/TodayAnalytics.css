@@ -271,6 +271,9 @@
   gap: 16px;
   margin-top: 16px;
 }
+.ta-grid:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .ta-card {
   display: flex;
   flex-direction: column;

@@ -16,6 +16,7 @@ import android.os.Message;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -77,6 +78,20 @@ public class MainActivity extends BridgeActivity {
     private void enablePaymentWindows() {
         if (getBridge() == null || getBridge().getWebView() == null) return;
         WebView web = getBridge().getWebView();
+
+        // Exposes whether google-services.json was compiled into this build (google_app_id resource present)
+        // so JS never triggers PushNotifications.register() when FirebaseApp is absent (which crashes).
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public boolean isReady() {
+                try {
+                    int id = getResources().getIdentifier("google_app_id", "string", getPackageName());
+                    return id != 0 && !getString(id).trim().isEmpty();
+                } catch (Exception e) {
+                    return false;
+                }
+            }
+        }, "__BillqtFirebase");
 
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);

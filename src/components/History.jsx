@@ -1267,14 +1267,18 @@ export function History({ setView, setSelectedBillId, user }) {
         }
 
         /* Desktop specific styles */
+        .page.history-page .page-intro {
+          margin-bottom: 0.65rem;
+        }
+
         .history-empty-card {
           background: #ffffff;
           border: 1px solid #bae6fd;
           border-radius: 16px;
-          padding: 3rem 1.5rem;
+          padding: 2rem 1.5rem;
           text-align: center;
           max-width: 440px;
-          margin: 2.5rem auto 0;
+          margin: 0.75rem auto 0;
           box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
           display: flex;
           flex-direction: column;
@@ -1328,7 +1332,7 @@ export function History({ setView, setSelectedBillId, user }) {
           align-items: center !important;
           justify-content: space-between !important;
           gap: 0.75rem !important;
-          margin: 1.25rem 0 1.25rem 0 !important;
+          margin: 0.65rem 0 0.75rem 0 !important;
           flex-wrap: nowrap !important;
           width: 100% !important;
         }
@@ -1597,7 +1601,7 @@ export function History({ setView, setSelectedBillId, user }) {
         .history-tab-switcher-wrapper {
           display: flex;
           align-items: center;
-          margin-bottom: 1.25rem;
+          margin-bottom: 0.65rem;
           width: 100%;
         }
 

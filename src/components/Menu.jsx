@@ -1377,10 +1377,10 @@ export function Menu({ setView, requireAuth, user }) {
                   setCurrentView("add_items")
                   setCatalogSearch("")
                 }}
-                title={isMenu ? t("menu.addMenu", "Add Menu") : t("menu.addItem", "Add Item")}
+                title={isMenu ? t("menu.addMenu", "Add in My Menu") : t("menu.addItem", "Add Item")}
               >
                 <Plus size={15} />
-                <span className="mob-btn-text-full">{isMenu ? t("menu.addMenu", "Add Menu") : t("menu.addItem", "Add Item")}</span>
+                <span className="mob-btn-text-full">{isMenu ? t("menu.addMenu", "Add in My Menu") : t("menu.addItem", "Add Item")}</span>
                 <span className="mob-btn-text-short">{t("menu.add", "Add")}</span>
               </button>
 
@@ -1523,7 +1523,7 @@ export function Menu({ setView, requireAuth, user }) {
                   <p style={{ fontSize: "0.82rem", color: "#64748b", margin: "0 0 0.75rem", textAlign: "center" }}>
                     {(search || stockFilter !== "all")
                       ? t("menu.tryAnotherSearch", "Try another search term or reset filters.")
-                      : (isMenu ? t("menu.tapAddMenuHint", "Tap \"Add Menu\" to choose from the catalog.") : t("menu.tapAddItemHint", "Tap \"Add Item\" to choose items from the catalog."))}
+                      : (isMenu ? t("menu.tapAddMenuHint", "Tap \"Add in My Menu\" to choose from the catalog.") : t("menu.tapAddItemHint", "Tap \"Add Item\" to choose items from the catalog."))}
                   </p>
                   {(search || stockFilter !== "all") ? (
                     <button
@@ -1539,7 +1539,7 @@ export function Menu({ setView, requireAuth, user }) {
                       className="mob-menu-reset-btn"
                       onClick={() => setCurrentView("add_items")}
                     >
-                      <Plus size={14} style={{ marginRight: "4px" }} /> {isMenu ? t("menu.addMenu", "Add Menu") : t("menu.addItem", "Add Item")}
+                      <Plus size={14} style={{ marginRight: "4px" }} /> {isMenu ? t("menu.addMenu", "Add in My Menu") : t("menu.addItem", "Add Item")}
                     </button>
                   )}
                 </div>
@@ -1899,7 +1899,7 @@ export function Menu({ setView, requireAuth, user }) {
                     setCatalogSearch("")
                   }}
                 >
-                  <Plus size={18} /> {isMenu ? t("menu.addMenu", "Add Menu") : t("menu.addItem", "Add Item")}
+                  <Plus size={18} /> {isMenu ? t("menu.addMenu", "Add in My Menu") : t("menu.addItem", "Add Item")}
                 </button>
 
                 <button
@@ -1968,7 +1968,7 @@ export function Menu({ setView, requireAuth, user }) {
                       setCatalogSearch("")
                     }}
                   >
-                    <Plus size={18} /> {isMenu ? t("menu.addMenu", "Add Menu") : t("menu.addItem", "Add Item")}
+                    <Plus size={18} /> {isMenu ? t("menu.addMenu", "Add in My Menu") : t("menu.addItem", "Add Item")}
                   </button>
                 </div>
 
@@ -2184,7 +2184,7 @@ export function Menu({ setView, requireAuth, user }) {
                 <ArrowLeft size={18} />
               </button>
               <div>
-                <h2 className="add-items-header-title">{isMenu ? t("menu.addMenu", "Add Menu") : t("menu.addItem", "Add Item")}</h2>
+                <h2 className="add-items-header-title">{isMenu ? t("menu.addMenu", "Add in My Menu") : t("menu.addItem", "Add Item")}</h2>
                 <p className="menu-sub-title">{isMenu ? t("menu.catalogSubtitle", "Select your catalog and add products to your menu") : t("menu.catalogSubtitleItem", "Select your catalog and add products to your items")}</p>
               </div>
             </div>

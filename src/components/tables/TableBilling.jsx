@@ -1148,32 +1148,54 @@ export function TableBilling({
               )}
             </div>
 
-            {/* Product group filter chips */}
+            {/* Product group filter: a column on the left of the items (wide screens), chips above them (phones) */}
+            <div className={`nb-menu-body${!loadingMenu && groupChips.length > 1 ? " has-groups" : ""}`}>
             {!loadingMenu && groupChips.length > 1 && (
-              <div className="nb-group-chips" role="tablist" aria-label={t("productGroups.filter", "Filter products")}>
+              <div
+                className="nb-group-chips nb-group-side"
+                role="tablist"
+                aria-label={t("productGroups.filter", "Filter products")}
+                onWheel={(e) => {
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.currentTarget.scrollLeft += e.deltaY
+                  }
+                }}
+              >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={selectedCategory === "all"}
                   className={`nb-group-chip ${selectedCategory === "all" ? "active" : ""}`}
-                  onClick={() => setSelectedCategory("all")}
+                  onClick={(e) => {
+                    setSelectedCategory("all")
+                    e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" })
+                  }}
                 >
                   {t("productGroups.all", "All")}
                 </button>
-                {groupChips.map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selectedCategory === g.id}
-                    className={`nb-group-chip ${selectedCategory === g.id ? "active" : ""}`}
-                    onClick={() => setSelectedCategory(g.id)}
-                  >
-                    <span aria-hidden="true">{g.icon}</span> {productGroupLabel(t, groupBType, g)}
-                  </button>
-                ))}
+                {groupChips.map((g) => {
+                  const label = productGroupLabel(t, groupBType, g)
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selectedCategory === g.id}
+                      className={`nb-group-chip ${selectedCategory === g.id ? "active" : ""}`}
+                      title={label}
+                      onClick={(e) => {
+                        setSelectedCategory(g.id)
+                        e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" })
+                      }}
+                    >
+                      <span aria-hidden="true">{g.icon}</span> {label}
+                    </button>
+                  )
+                })}
               </div>
             )}
+
+            <div className="nb-menu-main">
 
             {loadingMenu ? (
               <div style={{ textAlign: "center", padding: "2.5rem 1rem", color: "#64748b" }}>
@@ -1290,6 +1312,8 @@ export function TableBilling({
                 })}
               </div>
             )}
+            </div>
+            </div>
           </div>
         </div>
 

@@ -41,6 +41,7 @@
   align-items: center;
   gap: 5px;
   height: 30px;
+  min-height: 0 !important;
   padding: 0 11px;
   border: none;
   border-radius: 8px;
@@ -99,6 +100,7 @@
   justify-content: center;
   gap: 6px;
   height: 34px;
+  min-height: 0 !important;
   padding: 0 13px;
   border: none;
   border-radius: 10px;
@@ -272,7 +274,23 @@
   max-height: 100%;
   overflow-y: auto;
 }
-.prn-pop-center .prn-panel { padding-top: 14px; padding-right: 44px; }
+.prn-pop-center .prn-panel { padding: 16px; gap: 12px; }
+.prn-pop-center .prn-panel > .prn-row:first-child { padding-right: 34px; }
+@media (max-width: 768px) {
+  .prn-pop-center .prn-panel > .prn-row:not(:first-child) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .prn-pop-center .prn-panel > .prn-row:not(:first-child) .prn-status {
+    justify-content: center;
+    padding: 7px 12px;
+  }
+  .prn-pop-center .prn-panel > .prn-row:not(:first-child) .prn-btn {
+    width: 100%;
+    height: 40px;
+  }
+}
 .prn-pop-close {
   position: absolute;
   top: 10px;

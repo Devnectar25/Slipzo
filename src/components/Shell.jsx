@@ -459,6 +459,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             </nav>
 
             {/* ✅ SIDE BOTTOM - Spaced cleanly below navigation categories */}
+            {PRICING_ENABLED && (
             <div
               className="side-bottom"
               style={{
@@ -573,6 +574,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
               </div>
 
             </div>
+            )}
           </div>
 
           <div className="side-bottom side-more" style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', marginBottom: '0.5rem' }}>
@@ -684,7 +686,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           </button>
         </div>
 
-        <div style={{ marginTop: 'auto', paddingTop: '0.65rem', borderTop: '1px solid #f1f5f9', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
+        <div style={{ flexShrink: 0, paddingTop: '0.45rem', borderTop: '1px solid #f1f5f9', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
           <PoweredBy />
           <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 500 }}>v1.0.0</span>
         </div>
@@ -1287,7 +1289,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
 
         /* When everything cannot fit, the first view ends exactly at the subscription box
            instead of cutting the user card in half; the rest is reached by scrolling */
-        @media (min-width: 769px) and (max-height: 710px), (max-width: 768px) and (max-height: 840px) {
+        @media (min-width: 769px) and (max-height: 710px) {
           .side-first-view {
             flex: 0 0 auto;
             min-height: calc(100% + 2px);
@@ -1496,11 +1498,16 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             height: 100dvh !important;
             max-height: 100dvh !important;
             overflow: hidden !important;
-            padding: max(calc(var(--app-safe-top) + 28px), 32px) 1rem calc(max(0.65rem, var(--app-safe-bottom)) + 0.5rem) 1rem !important;
+            padding: max(calc(var(--app-safe-top) + 12px), 16px) 0.9rem calc(max(0.5rem, var(--app-safe-bottom)) + 0.35rem) 0.9rem !important;
             /* only while open: the closed menu's shadow used to show along the right edge of every page */
             box-shadow: none !important;
             width: 280px !important;
             max-width: 85vw !important;
+          }
+
+          .app-shell aside .side-brand {
+            padding-bottom: 0.45rem !important;
+            margin-bottom: 0.35rem !important;
           }
 
           .app-shell aside.open {
@@ -1508,11 +1515,8 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
             box-shadow: -4px 0 24px rgba(12, 31, 65, 0.12) !important;
           }
 
-          /* fades out at the bottom, so a box that continues below does not look cut off */
           .side-scroll {
-            -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
-            mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
-            padding-bottom: 24px;
+            padding-bottom: 6px;
           }
 
           .app-shell aside,
@@ -1529,16 +1533,24 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           }
 
           .app-shell aside nav {
-            gap: 0.2rem !important;
+            gap: 0.12rem !important;
             margin-bottom: 0.25rem !important;
             padding-right: 0px !important;
           }
 
           .app-shell aside nav button {
-            padding: 0.44rem 0.7rem !important;
+            padding: 0.36rem 0.65rem !important;
+            min-height: 36px !important;
             font-size: 0.84rem !important;
-            gap: 0.7rem !important;
+            gap: 0.65rem !important;
             border-radius: 10px !important;
+          }
+
+          .app-shell aside .side-bottom.side-more {
+            margin-top: 0.35rem !important;
+            margin-bottom: 0.25rem !important;
+            padding-top: 0.5rem !important;
+            border-top: 1px solid #e2e8f0 !important;
           }
 
           .app-shell aside nav button.active {

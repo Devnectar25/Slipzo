@@ -488,7 +488,7 @@ export function printReceiptDom(el, isA4, rollMm, config = {}) {
     }
     const printer = getNativePrinter()
     if (!printer) {
-      return { printed: false, failed: true, error: "This version of the app cannot print yet. Please update the app." }
+      return executePrint()
     }
     try {
       const res = await printer.print({
@@ -743,8 +743,15 @@ export async function saveReceiptAsPdf(elementId = "receipt-to-print", options =
         const file = new File([pdfBlob], filename, { type: "application/pdf" })
         if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
           Swal.close()
-          await navigator.share({ title: filename, files: [file] })
-          return { saved: true, filename }
+          try {
+            await navigator.share({ title: filename, files: [file] })
+            return { saved: true, filename }
+          } catch (shareErr) {
+            if (shareErr?.name === "AbortError") {
+              return { saved: false, cancelled: true, filename }
+            }
+            throw shareErr
+          }
         }
       }
 

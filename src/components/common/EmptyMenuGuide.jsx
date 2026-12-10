@@ -23,7 +23,7 @@ export function EmptyMenuGuide({ businessType = "", onAddItems }) {
 
   const steps = isMenu
     ? [
-        t("bills.guideStep1Menu", "Go to the Menu tab and tap Add Menu (or Add Your Item)"),
+        t("bills.guideStep1Menu", "Go to the Menu tab and tap Add in My Menu (or Add Your Item)"),
         t("bills.guideStep2Menu", "Pick your menu items, set your selling price, and save them to My Menu"),
         t("bills.guideStep3", "Come back to New Bill and tap + Add (or search) to add items to the bill"),
         t("bills.guideStep4", "Adjust quantities or payment mode, then tap Print or Save Bill")
@@ -71,7 +71,7 @@ export function EmptyMenuGuide({ businessType = "", onAddItems }) {
           onClick={onAddItems}
         >
           <Plus size={16} />
-          <span>{isMenu ? t("menu.addMenu", "Add Menu") : t("menu.addItem", "Add Item")}</span>
+          <span>{isMenu ? t("menu.addMenu", "Add in My Menu") : t("menu.addItem", "Add Item")}</span>
         </button>
       </div>
     </div>
