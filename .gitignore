@@ -109,6 +109,12 @@ ehthumbs.db
 android/app/src/test/
 android/app/src/androidTest/
 
-# Firebase / push notification credentials (never commit)
+# Firebase / push notification credentials & signing keys (never commit)
 *firebase-adminsdk*.json
 *service-account*.json
+google-services.json
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
