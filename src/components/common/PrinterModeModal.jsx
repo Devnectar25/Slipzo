@@ -119,6 +119,12 @@ export function PrinterModeModal({ user, defer = false }) {
     setOpen(false)
   }
 
+  const skipSetup = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    setPrinterMode(last || "cable")
+    setOpen(false)
+  }
+
   const issueCopy = {
     insecure: {
       title: t("printer.errInsecureTitle", "HTTPS address required"),
@@ -161,9 +167,7 @@ export function PrinterModeModal({ user, defer = false }) {
       data-testid="printer-mode-modal"
       onCancel={(e) => {
         e.preventDefault()
-        if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
-        setPrinterMode(last || "cable")
-        setOpen(false)
+        skipSetup()
       }}
     >
       <div className="prn-modal">
@@ -233,6 +237,15 @@ export function PrinterModeModal({ user, defer = false }) {
                 </span>
                 {last === "cable" && <span className="prn-choice-last">{t("printer.lastTime", "Last used")}</span>}
               </button>}
+
+              <button
+                type="button"
+                className="prn-skip-btn"
+                onClick={skipSetup}
+                data-testid="printer-skip-btn"
+              >
+                {t("common.skip", "Skip for now")}
+              </button>
             </div>
           </>
         )}
