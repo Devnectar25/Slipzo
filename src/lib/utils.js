@@ -54,6 +54,13 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   }
 }
 
+const PROD_API_URL = 'https://api.billqt.com/api'
+const isHostedWebOrigin = typeof window !== 'undefined' && (
+  /^(?:www\.)?billqt\.com$/i.test(window.location.hostname) ||
+  /^(?:www\.)?slipzo\.in$/i.test(window.location.hostname) ||
+  /^(?:billqt|slipzo)\.vercel\.app$/i.test(window.location.hostname)
+)
+
 let rawApi = customApi || envApi
 
 if (isNativeApp) {
@@ -61,23 +68,23 @@ if (isNativeApp) {
   if (rawApi && rawApi.startsWith('http')) {
     // use configured rawApi
   } else {
-    // Default to the live Vercel production backend API connected to Supabase PostgreSQL database
-    rawApi = 'https://billqt-api.vercel.app/api'
+    // Default to the live production custom domain API connected to Supabase PostgreSQL database
+    rawApi = PROD_API_URL
   }
 } else if (isLocalhost) {
   // Running in local browser (localhost:3000) - use Vite proxy /api to communicate with backend on port 8000
-  if (!customApi || customApi.includes('vercel.app')) {
+  if (!customApi || customApi.includes('vercel.app') || customApi.includes('billqt.com')) {
     rawApi = '/api'
     try {
-      if (customApi?.includes('vercel.app')) {
+      if (customApi?.includes('vercel.app') || customApi?.includes('billqt.com')) {
         localStorage.removeItem('slipzo_custom_api_url')
       }
     } catch (e) { }
   }
 } else {
-  // Running in web browser
+  // Running in web browser: fall back to the production custom domain on deployed sites if no external URL is injected
   if (!rawApi || rawApi === '/api') {
-    rawApi = '/api'
+    rawApi = isHostedWebOrigin ? PROD_API_URL : '/api'
   }
 }
 
