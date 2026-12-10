@@ -215,7 +215,7 @@ export function Expenses({ user }) {
             <div className="exp-kpi hero">
               <span>{t("expenses.spentIn", "Spent in {{month}}", { month: monthName(data.month) })}</span>
               <b>{money(data.total)}</b>
-              <small>{t("expenses.entries", "{{n}} expenses", { n: formatNum(data.count) })}</small>
+              <small>{data.count === 1 ? t("expenses.entryOne", "{{n}} expense", { n: formatNum(data.count) }) : t("expenses.entries", "{{n}} expenses", { n: formatNum(data.count) })}</small>
             </div>
             <div className="exp-kpi">
               <span>{t("expenses.lastMonth", "Last month ({{month}})", { month: monthName(data.last_month.month, false) })}</span>

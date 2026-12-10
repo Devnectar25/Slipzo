@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { IndianRupee, ReceiptText, Calculator, Trophy, BarChart3, CalendarDays, RefreshCw, Wallet, TrendingUp } from "lucide-react"
-import { call, money, planEntitlements, formatNumberByLang } from "../lib/utils"
+import { call, money, planEntitlements, formatNumberByLang, isNativeApp } from "../lib/utils"
 import { useDbTranslation } from "../lib/translator"
 import "../styles/TodayAnalytics.css"
 import "../styles/MonthAnalytics.css"
@@ -180,6 +180,7 @@ export function MonthAnalytics({ user }) {
             )}
           </div>
 
+          {!isNativeApp && (
           <div className="ta-card">
             <div className="ta-card-head">
               <div>
@@ -207,6 +208,7 @@ export function MonthAnalytics({ user }) {
               <div className="ta-empty">{t("monthStats.emptyTopItems", "Your best-selling items this month will show here.")}</div>
             )}
           </div>
+          )}
         </div>
       </>
     )
@@ -340,6 +342,7 @@ export function MonthAnalytics({ user }) {
             </div>
 
             {/* best sellers of the month */}
+            {!isNativeApp && (
             <div className="ta-card">
               <div className="ta-card-head">
                 <div>
@@ -367,6 +370,7 @@ export function MonthAnalytics({ user }) {
                 <div className="ta-empty">{t("monthStats.emptyTopItems", "Your best-selling items this month will show here.")}</div>
               )}
             </div>
+            )}
           </div>
 
           {/* monthly revenue: each month of the plan year as one total */}

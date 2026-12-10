@@ -14,7 +14,8 @@ let listenersAdded = false
 export const pushSupported = () =>
   Capacitor.isNativePlatform() &&
   Capacitor.getPlatform() === "android" &&
-  String(import.meta.env.VITE_PUSH_ENABLED || "").toLowerCase() === "true"
+  String(import.meta.env.VITE_PUSH_ENABLED || "").toLowerCase() === "true" &&
+  (typeof window === "undefined" || !window.__BillqtFirebase || window.__BillqtFirebase.isReady())
 
 // The plugin must never be returned from (or resolved by) an async function: a promise that resolves to a Capacitor plugin
 // calls its .then(), which Android does not know ("PushNotifications.then() is not implemented"), and everything stops.

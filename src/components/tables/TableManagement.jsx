@@ -25,7 +25,8 @@ import {
   createDefaultTables,
   getTableDisplayName,
   getCurrentUserKey,
-  removeCachedData
+  removeCachedData,
+  isNativeApp
 } from "../../lib/utils"
 import { localMidnight, msUntilMidnight } from "../../lib/todayBills"
 import { TableCard } from "./TableCard"
@@ -57,6 +58,14 @@ export function TableManagement({
   })
 
   const [selectedTable, setSelectedTable] = useState(null)
+  const [openingTableKey, setOpeningTableKey] = useState(null)
+  const openTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (openTimerRef.current) clearTimeout(openTimerRef.current)
+    }
+  }, [])
 
   // Opening a table swaps the grid for the billing screen on the same page, so the page kept its scroll position
   // and the billing screen opened near its bottom. Open it at the top, and come back to the same place in the grid.
@@ -74,8 +83,23 @@ export function TableManagement({
     }
   }, [billingOpen])
   const openTable = (tbl) => {
+    if (openTimerRef.current) return
     if (typeof window !== "undefined") gridScrollRef.current = window.scrollY || document.documentElement.scrollTop || 0
-    setSelectedTable(tbl)
+
+    const prefersReducedMotion = typeof window !== "undefined"
+      && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+    if (prefersReducedMotion) {
+      setSelectedTable(tbl)
+      return
+    }
+
+    const key = String(tbl?.id ?? tbl?.table_number ?? "")
+    setOpeningTableKey(key)
+    openTimerRef.current = setTimeout(() => {
+      openTimerRef.current = null
+      setOpeningTableKey(null)
+      setSelectedTable(tbl)
+    }, 200)
   }
   const [activeFilter, setActiveFilter] = useState("all") // "all" | "available" | "occupied"
   const [search, setSearch] = useState("")
@@ -446,7 +470,8 @@ export function TableManagement({
         </div>
       </section>
 
-      {/* 2. Live Metrics Strip */}
+      {/* 2. Live Metrics Strip (desktop web only; hidden in native app & mobile views) */}
+      {!isNativeApp && (
       <section className="tables-metrics-strip">
         <div className="tables-metric-card">
           <div className="metric-icon-box metric-icon-blue">
@@ -488,6 +513,7 @@ export function TableManagement({
           </div>
         </div>
       </section>
+      )}
 
       {/* 3. Filter & Search Control Bar */}
       <section className="tables-control-bar">
@@ -564,13 +590,17 @@ export function TableManagement({
         </div>
       ) : (
         <div className="tables-grid floor-plan">
-          {filteredTables.map((tbl) => (
-            <TableCard
-              key={tbl.id || tbl.table_number}
-              table={tbl}
-              onSelectTable={(selected) => openTable(selected)}
-            />
-          ))}
+          {filteredTables.map((tbl) => {
+            const tblKey = tbl.id || tbl.table_number
+            return (
+              <TableCard
+                key={tblKey}
+                table={tbl}
+                isOpening={openingTableKey !== null && openingTableKey === String(tbl.id ?? tbl.table_number ?? "")}
+                onSelectTable={(selected) => openTable(selected)}
+              />
+            )
+          })}
         </div>
       )}
 

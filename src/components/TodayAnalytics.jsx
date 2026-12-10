@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { PRICING_ENABLED } from "../lib/features"
 import { IndianRupee, ReceiptText, Calculator, Package, TrendingUp, TrendingDown, RefreshCw, Clock, BarChart3, Trophy, Hourglass, Printer, Utensils, Boxes, ChevronRight, Plus, Sun, LineChart, History, Landmark } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { call, money, saneAmount, getActivePlanDetails, getCurrentUserKey, getCachedData, getStoredMenuItems } from "../lib/utils"
+import { call, money, saneAmount, getActivePlanDetails, getCurrentUserKey, getCachedData, getStoredMenuItems, isNativeApp } from "../lib/utils"
 import "../styles/TodayAnalytics.css"
 import { localMidnight, fetchTodayAnalytics, takePrefetchedAnalytics, readSavedAnalytics } from "../lib/todayAnalytics"
 import { shopUsesGst } from "../lib/gst"
@@ -633,6 +633,7 @@ export function TodayAnalytics({ user, variant = "compact", isRestaurant = false
           )}
         </div>
 
+        {!isNativeApp && (
         <div className="ta-card">
           <div className="ta-card-head">
             <div>
@@ -667,6 +668,7 @@ export function TodayAnalytics({ user, variant = "compact", isRestaurant = false
             <div className="ta-empty">{t("todayStats.emptyTopItems", "Your best-selling items today will show here.")}</div>
           )}
         </div>
+        )}
       </div>
       )}
     </section>

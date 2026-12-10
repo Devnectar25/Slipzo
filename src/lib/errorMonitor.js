@@ -60,7 +60,7 @@ function flush(leaving = false) {
       method: 'POST',
       keepalive: leaving, // lets the report finish while the page closes
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ errors, platform: isNativeApp ? 'android' : 'web', appVersion: import.meta.env.VITE_APP_VERSION || '1.0.0' })
+      body: JSON.stringify({ errors, platform: isNativeApp ? (window.Capacitor?.getPlatform?.() || 'native') : 'web', appVersion: import.meta.env.VITE_APP_VERSION || '1.0.0' })
     }).catch(() => { }).finally(() => { sending = false; if (queue.size && !timer) timer = setTimeout(flush, FLUSH_MS) })
   } catch { sending = false }
 }

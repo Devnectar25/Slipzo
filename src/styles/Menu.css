@@ -1662,8 +1662,14 @@ body:has(.add-menu-modal-backdrop) .shell-main {
 
   .mob-shop-menu-view .menu-category-pills-row {
     margin: 0 !important;
-    padding: 0 !important;
-    gap: 6px !important;
+    padding: 3px 2px 6px 2px !important;
+    gap: 8px !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  .mob-shop-menu-view .menu-category-pills-row::-webkit-scrollbar {
+    display: none !important;
   }
 
   /* Top Action Bar (3 buttons in a line) */
@@ -1885,7 +1891,9 @@ body:has(.add-menu-modal-backdrop) .shell-main {
     white-space: nowrap !important;
     cursor: pointer !important;
     flex-shrink: 0 !important;
-    height: 32px !important;
+    height: 34px !important;
+    min-height: 0 !important;
+    line-height: 1 !important;
     box-sizing: border-box !important;
     transition: all 0.15s ease !important;
   }

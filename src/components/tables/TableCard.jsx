@@ -7,7 +7,7 @@ import { useDbTranslation } from "../../lib/translator"
  * TableCard Component
  * Displays individual restaurant dining table status, active items count, and order subtotal.
  */
-export function TableCard({ table, onSelectTable }) {
+export function TableCard({ table, onSelectTable, isOpening = false }) {
   const { t } = useTranslation()
   const { formatNum } = useDbTranslation()
 
@@ -42,7 +42,7 @@ export function TableCard({ table, onSelectTable }) {
   return (
     <button
       type="button"
-      className={`fp-table ${isOccupied ? "busy" : "free"} round`}
+      className={`fp-table ${isOccupied ? "busy" : "free"} round${isOpening ? " opening" : ""}`}
       onClick={() => onSelectTable(table)}
       data-testid={`table-card-${table.table_number}`}
       title={isOccupied ? t("tables.viewOrder", "View Bill") : t("tables.openTable", "Open Table")}
