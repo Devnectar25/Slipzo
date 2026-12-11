@@ -1265,7 +1265,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     const fallbackBrowser58 = via === "browser" && printerState.mode === "bluetooth"
     const ok = await chargeAndPrint({
       user,
-      elementId: "receipt-to-print",
+      elementId: fallbackBrowser58 ? "receipt-to-print-bluetooth" : "receipt-to-print",
       pageWidth: fallbackBrowser58 ? "58mm" : printWidthOf(templateForPrint?.width),
       fallback58mm: fallbackBrowser58,
       onNeedPlan: () => setView("pricing"),
@@ -2704,6 +2704,12 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
         >
           <RealisticReceiptView template={templateForPrint} />
         </div>
+        {/* Bluetooth mode, "Print via browser": the same receipt as the Bluetooth one and its preview */}
+        {printerState.mode === "bluetooth" && (
+          <div id="receipt-to-print-bluetooth">
+            <SimpleBluetoothReceiptPreview data={templateForPrint?.previewData} />
+          </div>
+        )}
       </div>
 
       {/* Add / set stock without leaving the bill (owner, kirana / cloth shops) */}

@@ -41,6 +41,7 @@ import {
 import { shopUsesGst, shopShowsGstOnBill, itemGstRate, menuItemRate, normalizeGstRate, gstSummary } from "../../lib/gst"
 import { BUILTIN_TEMPLATES } from "../Templates"
 import { RealisticReceiptView } from "../RealisticReceiptView"
+import { SimpleBluetoothReceiptPreview } from "../common/SimpleBluetoothReceiptPreview"
 import { chargeAndPrint, chargeAndSavePdf, printWidthOf } from "../../lib/directPrint"
 import { TableResetModal } from "./TableResetModal"
 // Loaded on demand: the scanner library is large and only needed once the camera is opened
@@ -982,7 +983,7 @@ export function TableBilling({
       const fallbackBrowser58 = via === "browser" && printerState.mode === "bluetooth"
       const printed = await chargeAndPrint({
         user,
-        elementId: "table-receipt-to-print",
+        elementId: fallbackBrowser58 ? "table-receipt-to-print-bluetooth" : "table-receipt-to-print",
         pageWidth: fallbackBrowser58 ? "58mm" : printWidthOf(previewTemplate?.width),
         fallback58mm: fallbackBrowser58,
         onNeedPlan: () => setView?.("pricing"),
@@ -1448,6 +1449,12 @@ export function TableBilling({
               <div id="table-receipt-to-print" className={`receipt-preview-content format-${previewTemplate.width === "a4" ? "a4" : previewTemplate.width}`}>
                 <RealisticReceiptView template={previewTemplate} />
               </div>
+              {/* Bluetooth mode, "Print via browser": the same receipt as the Bluetooth one */}
+              {printerState.mode === "bluetooth" && (
+                <div id="table-receipt-to-print-bluetooth">
+                  <SimpleBluetoothReceiptPreview data={previewTemplate.previewData} />
+                </div>
+              )}
             </div>
 
             {/* Bill Summary Header */}

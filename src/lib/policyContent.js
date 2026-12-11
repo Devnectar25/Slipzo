@@ -3,7 +3,7 @@
 
 import { SUPPORT_EMAIL } from "./legalContent"
 
-export const POLICY_EFFECTIVE_DATE = "21 November 2026"
+export const POLICY_EFFECTIVE_DATE = "21 November 2026" // a policy changed later has its own `effective` date
 export const POLICY_CONTACT = {
   email: SUPPORT_EMAIL,
   address: "Indiranagar, Bengaluru, Karnataka, India",
@@ -167,6 +167,7 @@ const DOCS = [
     aliases: ["/privacy"],
     navLabel: "Privacy Policy",
     title: "Privacy Policy",
+    effective: "11 December 2026",
     summary: "What information BillQT collects, why we need it, who we share it with and the choices you have.",
     intro: "Your trust matters to us. This Privacy Policy explains what personal data BillQT collects when you use our website, web app and Android app, how we use it and the rights you have. We follow the Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000 of India. We do not sell your data and we do not show advertisements.",
     sections: [
@@ -224,6 +225,7 @@ const DOCS = [
           "Razorpay, to process payments securely.",
           "Our hosting and cloud providers, who store our servers and databases.",
           "SMS and messaging providers, to deliver one-time codes.",
+          "Google Analytics, to measure visits to our public website pages, only if you allow analytics cookies. See our Cookie Policy.",
           "Delivery and logistics partners, for Supplies orders.",
           "Staff you invite, who can see your shop's menu, tables and bills while they have access.",
           "Government or law-enforcement authorities, when the law requires it, or to protect the rights and safety of our users and BillQT."
@@ -301,8 +303,9 @@ const DOCS = [
     aliases: ["/cookies"],
     navLabel: "Cookie Policy",
     title: "Cookie Policy",
-    summary: "How BillQT uses cookies and browser storage. In short: only what the app needs to work, and no advertising or tracking.",
-    intro: "This Cookie Policy explains how BillQT uses cookies and similar technologies such as browser local storage on our website, web app and Android app. The short version: BillQT does not use advertising cookies, tracking cookies or analytics trackers. We store only what the app needs to keep you signed in and to work quickly.",
+    effective: "11 December 2026",
+    summary: "How BillQT uses cookies and browser storage. In short: what the app needs to work, website analytics only if you allow it, and no advertising.",
+    intro: "This Cookie Policy explains how BillQT uses cookies and similar technologies such as browser local storage on our website, web app and Android app. The short version: BillQT does not use advertising cookies. We store what the app needs to keep you signed in and to work quickly, and we use Google Analytics cookies on our public website pages only if you allow them.",
     sections: [
       {
         id: "what",
@@ -315,7 +318,7 @@ const DOCS = [
         id: "use",
         h: "2. How BillQT uses them",
         p: [
-          "BillQT itself does not set advertising or tracking cookies, and we do not use third-party analytics such as Google Analytics or Facebook Pixel. Instead, the app uses your device's local storage only for things that are strictly needed for it to work:"
+          "BillQT does not set advertising cookies. The app uses your device's local storage for things that are needed for it to work:"
         ],
         table: {
           head: ["What is stored", "Why", "How long"],
@@ -325,6 +328,7 @@ const DOCS = [
             ["Policy acceptance", "Remembers that you accepted our Terms and Privacy Policy in the Android app", "Until the policies change"],
             ["Saved copies of your shop, plan, menu and tables", "Makes screens open instantly and keeps billing working on a weak connection", "Until you sign out or clear site data"],
             ["Print settings, default template and printer name", "Prints with your chosen paper size and receipt design", "Until you change or clear them"],
+            ["Analytics choice", "Remembers whether you allowed or declined analytics cookies", "Until you change it or clear site data"],
             ["Setup progress", "Remembers which setup steps you have finished", "Until setup is complete"],
             ["Session storage (temporary)", "Helps the app recover after an update or a lost connection", "Until you close the tab or app"]
           ]
@@ -332,8 +336,18 @@ const DOCS = [
         after: ["Because these items are essential for the Service, they do not need separate consent. BillQT does not use them to track you across other websites."]
       },
       {
+        id: "analytics",
+        h: "3. Analytics cookies (only if you allow them)",
+        p: [
+          "If you choose Allow, we use Google Analytics to count visits to our public website pages, such as the home, pricing, contact and policy pages, and to see how people use and reach them. Google sets cookies whose names begin with _ga, which last up to 2 years, and receives the page address, your approximate location, and your browser and device type.",
+          "Google Analytics is not used in the signed-in billing app, the admin panel or the Android app. We do not send it your bills, shop data, customers' details, name or contact details, and we do not use it for advertising.",
+          "If you choose Decline, or do not answer, Google Analytics is not loaded. You can change your choice here at any time:"
+        ],
+        analyticsChoice: true
+      },
+      {
         id: "third-party",
-        h: "3. Third-party services",
+        h: "4. Third-party services",
         list: [
           "Razorpay: when you buy a print pack, plan or supplies, Razorpay's secure payment window opens. Razorpay may set its own cookies to complete the payment and prevent fraud. These are covered by Razorpay's privacy and cookie policies.",
           "PDF tools: when you save a bill as PDF, the app may load a PDF library from a public content delivery network (such as cdnjs, jsDelivr or unpkg). Like any web request, these services receive your IP address, but they do not get your bill.",
@@ -342,8 +356,9 @@ const DOCS = [
       },
       {
         id: "control",
-        h: "4. Your choices",
+        h: "5. Your choices",
         list: [
+          "You can allow or decline analytics cookies in section 3 of this page.",
           "Signing out removes your sign-in session from the device.",
           "You can delete everything BillQT has stored by clearing your browser's site data for BillQT, or by clearing the app's storage in your phone's settings.",
           "You can block cookies and site data in your browser settings. If you block local storage, BillQT will not be able to keep you signed in and some features will not work."
@@ -351,14 +366,14 @@ const DOCS = [
       },
       {
         id: "changes",
-        h: "5. Changes to this policy",
+        h: "6. Changes to this policy",
         p: [
-          "If we ever start using new kinds of cookies, such as analytics, we will update this policy and, where the law requires, ask for your consent first."
+          "If we start using other kinds of cookies, we will update this policy and, where the law requires, ask for your consent first."
         ]
       },
       {
         id: "contact",
-        h: "6. Contact us",
+        h: "7. Contact us",
         p: [
           "Questions about cookies or storage? Write to " + SUPPORT_EMAIL + "."
         ]

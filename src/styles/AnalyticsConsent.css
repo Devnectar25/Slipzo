@@ -1,0 +1,66 @@
+/* Analytics question on the public pages (components/AnalyticsConsent.jsx) */
+.ac-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 14px 18px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #bae6fd;
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(12, 31, 65, 0.18);
+  color: #334155;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.ac-banner p { margin: 0; flex: 1; }
+.ac-banner a { color: #0369a1; font-weight: 600; }
+.ac-actions { display: flex; gap: 8px; flex: none; }
+
+/* both answers look the same: neither is pushed */
+.ac-btn {
+  min-width: 92px;
+  padding: 9px 16px;
+  border: 1px solid #0284c7;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0369a1;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ac-btn:hover { background: #f0f9ff; }
+.ac-btn:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 2px; }
+.ac-btn[aria-pressed="true"] { background: #0284c7; color: #ffffff; }
+
+.ac-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid #bae6fd;
+  border-radius: 12px;
+  background: #f8fcff;
+}
+
+.ac-choice p { margin: 0 !important; }
+
+@media (max-width: 600px) {
+  /* at the top: the welcome screen has its Get started / Log in buttons at the bottom */
+  .ac-banner { flex-direction: column; align-items: stretch; top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  .ac-banner .ac-btn { flex: 1; }
+}
+
+@media print { .ac-banner { display: none !important; } }

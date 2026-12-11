@@ -22,6 +22,8 @@ import PolicyGate from "./components/PolicyGate"
 import FirstWelcome from "./components/FirstWelcome"
 import { hasAcceptedPolicy } from "./lib/legalContent"
 import { resetPrinterSession } from "./lib/printerService"
+import { setAnalyticsPage } from "./lib/analytics"
+import { AnalyticsConsentBanner } from "./components/AnalyticsConsent"
 import "./styles/App.css"
 import "./styles/BootLoader.css"
 import "./styles/print.css"
@@ -166,6 +168,7 @@ export default function App() {
         </Suspense>
         {/* "You're offline" / offline bills being sent (lib/connection.js, lib/offlineBills.js) */}
         <OfflineBanner />
+        <AnalyticsConsentBanner />
       </ToastProvider>
     </ErrorBoundary>
   )
@@ -221,6 +224,18 @@ const publicViewFromPath = () => {
   if (typeof window === "undefined") return "dashboard"
   const v = pathToView(window.location.pathname)
   return v === "pricing" || v === "contact" || featurePageByView(v) || policyDocByView(v) ? v : "dashboard"
+}
+
+// The public website page on screen, for Analytics (lib/analytics.js). Any other view shows the home page to a visitor.
+const publicPageOf = (view, authOpen, register) => {
+  if (authOpen) return register ? { path: "/signup", title: "Sign up | BillQT" } : { path: "/login", title: "Log in | BillQT" }
+  const policy = policyDocByView(view)
+  if (policy) return { path: policy.path, title: `${policy.navLabel} | BillQT` }
+  const feature = featurePageByView(view)
+  if (feature) return { path: feature.path, title: `${feature.card.title} | BillQT` }
+  if (view === "pricing" && PLANS_UI) return { path: "/pricing", title: "Pricing | BillQT" }
+  if (view === "contact") return { path: "/contact", title: "Contact us | BillQT" }
+  return { path: "/", title: "BillQT" }
 }
 
 const viewToPath = (viewName) => {
@@ -301,6 +316,11 @@ function AppContent() {
   const [isRegister, setIsRegister] = useState(() => (
     typeof window !== "undefined" && isRegisterPath(window.location.pathname)
   ))
+  // Analytics: public pages of a visitor only, never the signed-in app or the admin panel
+  const visitor = !user && !checking && !String(view).startsWith("admin")
+  useEffect(() => {
+    setAnalyticsPage(visitor ? publicPageOf(view, showAuth, isRegister) : null)
+  }, [visitor, view, showAuth, isRegister])
   const [showShopOnboarding, setShowShopOnboarding] = useState(false)
   // New accounts must buy a print pack before the shop and item setup
   const [showPlanGate, setShowPlanGate] = useState(false)

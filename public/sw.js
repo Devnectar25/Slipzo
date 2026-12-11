@@ -58,6 +58,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Google Analytics: straight to the network, never through the saved copies
+  if (/(^|\.)(googletagmanager|google-analytics|analytics\.google)\.com$/.test(url.hostname)) {
+    return;
+  }
+
   // Never cache the development server's source files (a worker left over from a production build on the same
   // address would otherwise keep serving old copies of pages while they are being edited)
   if (url.pathname.startsWith('/src/') || url.pathname.startsWith('/@') || url.pathname.startsWith('/node_modules/') || /[?&]t=\d/.test(url.search)) {
