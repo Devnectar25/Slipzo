@@ -24,6 +24,9 @@ export function BarcodeModal({ item, isOpen, onClose }) {
 
   const barcodeValue = item.barcode || "SLP-000001"
   const itemName = item.name || "Menu Item"
+  // the preview shows the number only when the label has it (58 mm labels are bars only; Bluetooth always prints 58 mm)
+  const onBluetooth = printerState.mode === "bluetooth" && printerHasDevice()
+  const labelHasNumber = !onBluetooth && LABEL_FORMATS[labelSize]?.showText !== false
 
   const handleCopyBarcode = () => {
     if (navigator?.clipboard?.writeText) {
@@ -158,7 +161,7 @@ export function BarcodeModal({ item, isOpen, onClose }) {
           >
             {/* Render Code 128 Barcode */}
             <div style={{ display: "flex", justifyContent: "center", margin: "0.5rem 0" }}>
-              <Code128Barcode value={barcodeValue} height={85} barWidth={3} showText={true} />
+              <Code128Barcode value={barcodeValue} height={85} barWidth={3} showText={labelHasNumber} />
             </div>
           </div>
 

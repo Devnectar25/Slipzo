@@ -2229,6 +2229,14 @@
     "line2": "58mm & 80mm printing",
     "line3": "Daily sales and GST"
   },
+  "analyticsConsent": {
+    "title": "Analytics cookies",
+    "text": "May we use Google Analytics cookies to see which pages of this website are useful? Your bills and shop data are never included.",
+    "allow": "Allow",
+    "decline": "Decline",
+    "isOn": "allowed",
+    "isOff": "not allowed"
+  },
   "legalPages": {
     "eyebrow": "BILLQT POLICIES",
     "policies": "Policies",

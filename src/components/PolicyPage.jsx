@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { FileText, ShieldCheck, Cookie, Mail, MapPin, Clock, ArrowUp, ArrowLeft, List, ChevronDown } from "lucide-react"
 import { POLICY_DOCS } from "../lib/policyPages"
 import { POLICY_CONTACT, POLICY_EFFECTIVE_DATE, policyContentById } from "../lib/policyContent"
+import { AnalyticsChoice } from "./AnalyticsConsent"
 import "../styles/PolicyPage.css"
 
 // the phone's three tabs fit side by side with these
@@ -66,7 +67,7 @@ export function PolicyPage({ doc = "terms", onOpen, onContact, onBack }) {
           <p className="pp-eyebrow">{t("legalPages.eyebrow", "BILLQT POLICIES")}</p>
           <h1>{current.title}</h1>
           <p className="pp-summary">{current.summary}</p>
-          <p className="pp-updated">{t("legalPages.effective", "Effective from")} {POLICY_EFFECTIVE_DATE}</p>
+          <p className="pp-updated">{t("legalPages.effective", "Effective from")} {current.effective || POLICY_EFFECTIVE_DATE}</p>
 
           <nav className="pp-tabs" aria-label={t("legalPages.policies", "Policies")}>
             {POLICY_DOCS.map((d) => {
@@ -145,6 +146,7 @@ export function PolicyPage({ doc = "terms", onOpen, onContact, onBack }) {
                 <span>{splitHeading(s.h)[1]}</span>
               </h2>
               {s.p?.map((text, i) => <p key={i}>{text}</p>)}
+              {s.analyticsChoice && <AnalyticsChoice />}
               {s.list && (
                 <ul>
                   {s.list.map((text, i) => <li key={i}>{text}</li>)}

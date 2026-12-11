@@ -1,7 +1,7 @@
 import { encodeCode128 } from "./code128"
 
 /**
- * Barcode label formats. A label holds only the bars and the number under them.
+ * Barcode label formats. A label holds only the bars and the number under them (no number with showText: false).
  *
  * The bars are stretched to fill `maxWidthMm`, the printable width (see moduleWidthMm). `moduleMm` is the
  * format's usual narrowest bar; a short code grows to at most twice that.
@@ -32,6 +32,8 @@ export const LABEL_FORMATS = {
     pageWidthMm: 58,
     printableWidthMm: 48,
     labelHeightMm: 28,
+    extraGapMm: 4.25, // 8 mm above and below the bars, as on the Bluetooth printer (LABEL_GAP_DOTS in printerService.js)
+    showText: false, // bars only, so they sit exactly between the tear lines
     moduleMm: 0.25,
     maxWidthMm: 47, // inside the 48 mm printable width; the white quiet zones may run into the unprintable edges
     barHeightMm: 16,
@@ -127,12 +129,12 @@ export function printBarcodeLabel(item, options = {}) {
   const labelInner = `
     <svg xmlns="http://www.w3.org/2000/svg" class="bc-svg" viewBox="${encoded.quietZoneModules - MIN_QUIET_MODULES} 0 ${svgModules} 1" preserveAspectRatio="none"
       style="width:${widthMm}mm;height:${fmt.barHeightMm}mm" shape-rendering="crispEdges">${bars}</svg>
-    <div class="bc-text">${escapeHtml(encoded.text)}</div>
+    ${fmt.showText === false ? "" : `<div class="bc-text">${escapeHtml(encoded.text)}</div>`}
   `
   // roll: the page is the roll width by all the labels, at least as tall as wide; labels share the height
-  // roll: 10px (2.65 mm) more paper per label; the barcode stays centred, so neighbouring barcodes are 10px further apart
-  const ROLL_EXTRA_GAP_MM = 2.65
-  const rollPageMm = fmt.kind === "roll" ? Math.max(fmt.pageWidthMm, numCopies * (fmt.labelHeightMm + ROLL_EXTRA_GAP_MM)) : 0
+  // roll: more paper per label (10px unless the format says otherwise); the barcode stays centred, so only the space between barcodes grows
+  const rollExtraGapMm = fmt.extraGapMm ?? 2.65
+  const rollPageMm = fmt.kind === "roll" ? Math.max(fmt.pageWidthMm, numCopies * (fmt.labelHeightMm + rollExtraGapMm)) : 0
   const rollLabelMm = fmt.kind === "roll" ? rollPageMm / numCopies : 0
 
   const labelClass = fmt.kind === "sheet" ? "bc-label bc-sheet-label" : "bc-label"

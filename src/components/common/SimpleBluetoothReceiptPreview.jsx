@@ -1,3 +1,4 @@
+import { parseSplitPayment } from "../../lib/paymentModes"
 import "./SimpleBluetoothReceiptPreview.css"
 
 const formatAmount = (value) => `Rs.${(Math.round((Number(value) || 0) * 100) / 100).toFixed(2)}`
@@ -9,10 +10,12 @@ const formatQuantity = (item) => {
   return unit ? `${quantity} ${unit}` : String(quantity)
 }
 
+// What the 58 mm Bluetooth printer prints: buildBluetoothReceipt in lib/printerService.js is the paper copy. Change the two together.
 export function SimpleBluetoothReceiptPreview({ data = {} }) {
   const items = Array.isArray(data.items) ? data.items : []
   const payment = String(data.payment || "Cash")
   const paid = !/credit/i.test(payment)
+  const split = parseSplitPayment(payment)
 
   return (
     <article className="simple-bt-receipt" aria-label="Bluetooth receipt preview">
@@ -43,7 +46,7 @@ export function SimpleBluetoothReceiptPreview({ data = {} }) {
             <div className="simple-bt-receipt-item" key={`${item.name || "item"}-${index}`}>
               <span className="simple-bt-receipt-item-name">{item.name || "Item"}</span>
               <div className="simple-bt-receipt-item-detail">
-                <span>{formatQuantity(item)} × {formatAmount(rate)}</span>
+                <span>{formatQuantity(item)} x {formatAmount(rate)}</span>
                 <span>{formatAmount(total)}</span>
               </div>
             </div>
@@ -66,8 +69,10 @@ export function SimpleBluetoothReceiptPreview({ data = {} }) {
       </div>
 
       <div className="simple-bt-receipt-payment">
-        <span>Payment</span>
-        <span>{paid ? `${payment} (PAID)` : payment}</span>
+        <div><span>Payment</span><span>{split ? "Split" : payment}{paid ? " (PAID)" : ""}</span></div>
+        {split?.map((part) => (
+          <div key={part.mode}><span>&nbsp;&nbsp;{part.mode}</span><span>{formatAmount(part.amount)}</span></div>
+        ))}
       </div>
       <footer>{data.footer || "Thank you! Visit again."}</footer>
     </article>
