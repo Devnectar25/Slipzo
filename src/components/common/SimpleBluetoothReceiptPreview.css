@@ -1,0 +1,88 @@
+.simple-bt-receipt {
+  width: 220px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 10px 9px;
+  background: #fff;
+  color: #1e293b;
+  border: 1px solid #d5e0eb;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  font: 10px/1.45 "Courier New", monospace;
+  overflow-wrap: anywhere;
+}
+
+.simple-bt-receipt-header,
+.simple-bt-receipt-meta,
+.simple-bt-receipt-items,
+.simple-bt-receipt-totals,
+.simple-bt-receipt-payment {
+  display: flex;
+  flex-direction: column;
+}
+
+.simple-bt-receipt-header {
+  align-items: center;
+  text-align: center;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #94a3b8;
+}
+
+.simple-bt-receipt-header strong {
+  margin-bottom: 4px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.simple-bt-receipt-meta {
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px dashed #94a3b8;
+  text-align: center;
+}
+
+.simple-bt-receipt-items {
+  padding: 5px 0;
+  border-bottom: 1px dashed #94a3b8;
+}
+
+.simple-bt-receipt-item {
+  padding: 3px 0;
+}
+
+.simple-bt-receipt-item-detail,
+.simple-bt-receipt-totals > div,
+.simple-bt-receipt-payment {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.simple-bt-receipt-item-detail {
+  color: #475569;
+  font-size: 9px;
+}
+
+.simple-bt-receipt-totals {
+  gap: 3px;
+  padding: 7px 0;
+  border-bottom: 1px dashed #94a3b8;
+}
+
+.simple-bt-receipt-total {
+  margin-top: 3px;
+  padding: 5px;
+  border: 1px solid #334155;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.simple-bt-receipt-payment {
+  flex-direction: row;
+  padding: 7px 0;
+}
+
+.simple-bt-receipt footer {
+  padding-top: 7px;
+  border-top: 1px dashed #94a3b8;
+  text-align: center;
+}

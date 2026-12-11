@@ -403,6 +403,12 @@
   }
 }
 
+@media (min-width: 768px) {
+  .nb-desktop-layout {
+    width: calc(100% + 20px);
+  }
+}
+
 .nb-left-col {
   min-width: 0;
   display: flex;

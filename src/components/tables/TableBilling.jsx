@@ -3,6 +3,8 @@ import { createPortal } from "react-dom"
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Utensils,
   Search,
@@ -483,6 +485,24 @@ export function TableBilling({
       return matchesSearch && matchesCat
     })
   }, [userMenuItems, search, selectedCategory, groupBType, tDb])
+
+  const [menuPage, setMenuPage] = useState(1)
+  const menuPageSize = 16
+  const totalMenuPages = Math.ceil(filteredMenuItems.length / menuPageSize) || 1
+  const startItemIndex = filteredMenuItems.length > 0 ? (menuPage - 1) * menuPageSize + 1 : 0
+  const endItemIndex = Math.min(menuPage * menuPageSize, filteredMenuItems.length)
+  const paginatedMenuItems = useMemo(() => {
+    const start = (menuPage - 1) * menuPageSize
+    return filteredMenuItems.slice(start, start + menuPageSize)
+  }, [filteredMenuItems, menuPage, menuPageSize])
+
+  useEffect(() => {
+    setMenuPage(1)
+  }, [search, selectedCategory])
+
+  useEffect(() => {
+    if (menuPage > totalMenuPages) setMenuPage(Math.max(1, totalMenuPages))
+  }, [menuPage, totalMenuPages])
 
   // ==========================================
   // ITEM ADD / QUANTITY HANDLERS
@@ -1226,7 +1246,7 @@ export function TableBilling({
               </div>
             ) : (
               <div className="nb-menu-items-list">
-                {filteredMenuItems.map((item) => {
+                {paginatedMenuItems.map((item) => {
                   const cleanName = (item.name || "").trim()
                   const added = addedItemMap.get(cleanName.toLowerCase())
                   const currentQty = added ? Number(added.quantity || 0) : 0
@@ -1310,6 +1330,69 @@ export function TableBilling({
                     </div>
                   )
                 })}
+              </div>
+            )}
+
+            {filteredMenuItems.length > 0 && (
+              <div className="nb-standalone-pagination">
+                <div className="pagination-info nb-standalone-pagination-info">
+                  {t("bills.showing", {
+                    start: formatNum(startItemIndex),
+                    end: formatNum(endItemIndex),
+                    total: formatNum(filteredMenuItems.length),
+                    defaultValue: `Showing ${formatNum(startItemIndex)} to ${formatNum(endItemIndex)} of ${formatNum(filteredMenuItems.length)} items`
+                  })}
+                </div>
+
+                <div className="pagination-controls">
+                  <button
+                    type="button"
+                    className="pagination-btn"
+                    disabled={menuPage <= 1}
+                    onClick={() => setMenuPage((page) => Math.max(1, page - 1))}
+                    title={t("common.prevPage", "Previous Page")}
+                    aria-label={t("common.prevPage", "Previous Page")}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+
+                  <div className="page-numbers">
+                    {Array.from({ length: totalMenuPages }).map((_, index) => {
+                      const pageNum = index + 1
+                      if (
+                        pageNum === 1 ||
+                        pageNum === totalMenuPages ||
+                        (pageNum >= menuPage - 1 && pageNum <= menuPage + 1)
+                      ) {
+                        return (
+                          <button
+                            key={pageNum}
+                            type="button"
+                            className={`page-num-btn ${menuPage === pageNum ? "active" : ""}`}
+                            onClick={() => setMenuPage(pageNum)}
+                          >
+                            {formatNum(pageNum)}
+                          </button>
+                        )
+                      }
+                      if (pageNum === menuPage - 2 || pageNum === menuPage + 2) {
+                        return <span key={pageNum} className="page-ellipsis">…</span>
+                      }
+                      return null
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="pagination-btn"
+                    disabled={menuPage >= totalMenuPages}
+                    onClick={() => setMenuPage((page) => Math.min(totalMenuPages, page + 1))}
+                    title={t("common.nextPage", "Next Page")}
+                    aria-label={t("common.nextPage", "Next Page")}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
               </div>
             )}
             </div>

@@ -318,10 +318,15 @@ html:has(.stock-modal-backdrop) {
   font-family: inherit;
 }
 .stock-badge.clickable { cursor: pointer; }
-.stock-badge-none { background: #f1f5f9; color: #475569; border-color: #e2e8f0; border-style: dashed; }
-.stock-badge-ok { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
-.stock-badge-low { background: #fef3c7; color: #b45309; border-color: #fde68a; }
-.stock-badge-out { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+.stock-badge-none,
+.stock-badge-ok,
+.stock-badge-low,
+.stock-badge-out {
+  background: #eff8ff;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+.stock-badge-none { border-style: dashed; }
 .stock-badge.clickable:hover { filter: brightness(0.97); }
 
 /* ---------- inventory summary strip ---------- */

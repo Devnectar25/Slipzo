@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next"
 import { X, Printer, Copy, Check, Barcode as BarcodeIcon, Tag } from "lucide-react"
 import { Code128Barcode } from "../../lib/code128"
 import { printBarcodeLabel, LABEL_FORMATS } from "../../lib/printBarcodeLabel"
+import { printerHasDevice, printBarcodeOnBluetooth } from "../../lib/printerService"
+import { usePrinter } from "../../hooks/usePrinter"
 import { useToast } from "./Toast"
+import { PrinterPanel } from "./PrinterPanel"
 import { usePageScrollLock } from "../../hooks/usePageScrollLock"
 
 export function BarcodeModal({ item, isOpen, onClose }) {
@@ -11,7 +14,9 @@ export function BarcodeModal({ item, isOpen, onClose }) {
   const [labelSize, setLabelSize] = useState("50x25mm")
   const [copies, setCopies] = useState(1)
   const [copied, setCopied] = useState(false)
-  const { success: toastSuccess } = useToast()
+  const [isPrinting, setIsPrinting] = useState(false)
+  const printerState = usePrinter()
+  const { success: toastSuccess, error: toastError } = useToast()
 
   usePageScrollLock(Boolean(isOpen && item))
 
@@ -29,10 +34,25 @@ export function BarcodeModal({ item, isOpen, onClose }) {
     }
   }
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
+    const numCopies = parseInt(copies, 10) || 1
+
+    if (printerState.mode === "bluetooth" && printerHasDevice()) {
+      setIsPrinting(true)
+      try {
+        await printBarcodeOnBluetooth(item, { copies: numCopies })
+        toastSuccess(t("barcode.printed", "Barcode label printed successfully"))
+      } catch (err) {
+        toastError(err?.message || t("barcode.printFailed", "Could not print the barcode label"))
+      } finally {
+        setIsPrinting(false)
+      }
+      return
+    }
+
     printBarcodeLabel(item, {
       labelSize,
-      copies: parseInt(copies, 10) || 1
+      copies: numCopies
     })
   }
 
@@ -261,11 +281,16 @@ export function BarcodeModal({ item, isOpen, onClose }) {
             </div>
           )}
 
+          <div style={{ marginBottom: "1rem" }}>
+            <PrinterPanel compact />
+          </div>
+
           {/* Action Buttons */}
           <div style={{ display: "flex", gap: "0.75rem" }}>
             <button
               type="button"
               onClick={handlePrint}
+              disabled={isPrinting}
               style={{
                 flex: 1,
                 display: "inline-flex",

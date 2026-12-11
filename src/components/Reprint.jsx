@@ -27,6 +27,7 @@ import { ReceiptSkeleton, ButtonLoader } from "./common/Skeleton"
 import { useToast } from "./common/Toast"
 import { BUILTIN_TEMPLATES } from "./Templates"
 import { RealisticReceiptView } from "./RealisticReceiptView"
+import { SimpleBluetoothReceiptPreview } from "./common/SimpleBluetoothReceiptPreview"
 import Swal from "sweetalert2"
 
 export function Reprint({ billId, setView, requireAuth, user }) {
@@ -525,7 +526,9 @@ export function Reprint({ billId, setView, requireAuth, user }) {
               overflow: "visible"
             }}
           >
-            <RealisticReceiptView template={templateForView} />
+            {printerState.mode === "bluetooth"
+              ? <SimpleBluetoothReceiptPreview data={templateForView?.previewData} />
+              : <RealisticReceiptView template={templateForView} />}
           </div>
         </div>
       </div>

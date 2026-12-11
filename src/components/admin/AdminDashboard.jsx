@@ -2158,9 +2158,8 @@ export function AdminDashboard({ admin, onLogout, onAdminUpdated }) {
                   <thead>
                     <tr>
                       <th style={{ width: "8%", textAlign: "center" }}>Product Photo</th>
-                      <th style={{ width: "17%" }}>Product Name</th>
+                      <th style={{ width: "24.5%" }}>Product Name</th>
                       <th style={{ width: "9.5%", textAlign: "center" }}>Category</th>
-                      <th style={{ width: "7.5%", textAlign: "center" }}>Price</th>
                       <th style={{ width: "8%", textAlign: "center" }}>Product Link</th>
                       <th style={{ width: "9%", textAlign: "center" }}>Status</th>
                       <th style={{ width: "16%" }}>Shop / User</th>
@@ -2212,12 +2211,7 @@ export function AdminDashboard({ admin, onLogout, onAdminUpdated }) {
                           </span>
                         </td>
 
-                        {/* 4. Price */}
-                        <td style={{ fontWeight: 700, color: "#16a34a", fontSize: "0.825rem", whiteSpace: "nowrap", textAlign: "center" }}>
-                          ₹{Number(p.price || 0).toLocaleString()}
-                        </td>
-
-                        {/* 5. Product Link */}
+                        {/* 4. Product Link */}
                         <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
                           {safeExternalUrl(p.product_link) ? (
                             <a

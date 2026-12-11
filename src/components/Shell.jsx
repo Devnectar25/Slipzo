@@ -1380,7 +1380,7 @@ export function Shell({ user, shop: parentShop, view, setView, onLogout, childre
           /* page content: centred with a maximum width and roomy side margins, instead of edge to edge */
           .main-content-scroll {
             width: 100% !important;
-            max-width: 1280px !important;
+            max-width: 1400px !important;
             margin: 0 auto !important;
             padding: 1.25rem clamp(24px, 4vw, 56px) 1.5rem !important;
             box-sizing: border-box !important;

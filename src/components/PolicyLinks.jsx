@@ -26,7 +26,7 @@ export function PolicyLinks({ onOpen, className = "" }) {
   )
 }
 
-// "Powered by DevNectar" credit for the website footers
+// "Powered by devnectar.in" credit for the website footers
 export function PoweredBy({ className = "" }) {
   const { i18n } = useTranslation()
   const lang = i18n.language || "en"
@@ -36,9 +36,9 @@ export function PoweredBy({ className = "" }) {
     <span className={`pp-powered ${className}`}>
       <Trans
         i18nKey="legalPages.poweredBy"
-        defaults="Powered by <b>DevNectar</b>"
+        defaults="Powered by <b>devnectar.in</b>"
         components={{
-          // the name opens DevNectar's website in a new tab
+          // the domain opens the website in a new tab
           b: (
             <a
               href="https://devnectar.in"
