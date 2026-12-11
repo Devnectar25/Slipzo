@@ -22169,3 +22169,31 @@ html body .realistic-thermal-receipt.realistic-thermal-receipt *:not(.receipt-sh
 html body .realistic-thermal-receipt.realistic-thermal-receipt .receipt-shop-name {
   font-weight: 800 !important;
 }
+
+/* ============================================
+   SAME WIDTH FOR EVERY SIGNED-IN PAGE (desktop)
+   .main-content-scroll (Shell.jsx) sets the width and side margins. Pages fill it and add none of their own.
+   A new page with its own root class belongs in this list.
+   ============================================ */
+@media screen and (min-width: 769px) {
+  .app-shell .main-content-scroll > :is(.page, .menu-page-container, .new-bill-flow-container, .tables-page-root,
+    .table-billing-workspace, .khata-page, .templates-page-root, .pricing-page-root, .contact-page, .user-guide-page),
+  .app-shell .main-content-scroll .yp-page {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* these sit inside a coloured band, so they keep their own inner side padding */
+  .app-shell .main-content-scroll :is(.pp-wrap, .fp-container) {
+    max-width: none;
+  }
+
+  /* the page has no side padding to make up for any more */
+  .app-shell .main-content-scroll .nb-desktop-layout {
+    width: 100%;
+  }
+}

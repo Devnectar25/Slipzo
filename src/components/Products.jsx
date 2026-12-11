@@ -409,18 +409,20 @@ export function Products({ setView, requireAuth, user }) {
     toast?.show(`Added "${product.name}" to New Bill`, "success")
   }
 
-  // Buy Now - Open saved product_link directly in a new tab, or open Checkout Modal if no direct link
+  // Prefer a product-specific Flipkart URL; otherwise search Flipkart for the product.
   const handleBuyNow = (product) => {
     if (!product) return
 
-    const safeUrl = safeExternalUrl(product.product_link)
-    if (!safeUrl) {
-      handleOpenBuy(product)
-      return
+    const savedUrl = safeExternalUrl(product.product_link)
+    let flipkartUrl = `https://www.flipkart.com/search?q=${encodeURIComponent(String(product.name || ""))}`
+    if (savedUrl) {
+      const { hostname } = new URL(savedUrl)
+      if (hostname === "flipkart.com" || hostname.endsWith(".flipkart.com")) {
+        flipkartUrl = savedUrl
+      }
     }
 
-    window.open(safeUrl, "_blank", "noopener,noreferrer")
-    handleOpenBuy(product)
+    window.location.assign(flipkartUrl)
   }
 
   // Open Buy Product Modal
@@ -669,9 +671,6 @@ export function Products({ setView, requireAuth, user }) {
             ) : filteredProducts.length > 0 ? (
               <div className="products-cards-grid">
                 {filteredProducts.map(product => {
-                  const numPrice = Number(product.price) || 0
-                  const formattedPrice = numPrice.toFixed(2)
-
                   return (
                     <div
                       key={product.id}
@@ -710,11 +709,6 @@ export function Products({ setView, requireAuth, user }) {
                           </p>
                         )}
 
-                        <div className="product-card-price-row">
-                          <span className="product-price-val">
-                            ₹{formattedPrice}
-                          </span>
-                        </div>
                       </div>
 
                       {/* Card Actions */}
@@ -848,8 +842,6 @@ export function Products({ setView, requireAuth, user }) {
           ) : filteredProducts.length > 0 ? (
             <div className="products-cards-grid">
               {filteredProducts.map(product => {
-                const numPrice = Number(product.price) || 0
-                const formattedPrice = numPrice.toFixed(2)
                 const isWish = wishlist ? wishlist.has(product.id) : false
 
                 return (
@@ -905,10 +897,6 @@ export function Products({ setView, requireAuth, user }) {
                       </p>
                     )}
 
-                    <div className="product-mobile-price">
-                      ₹{formattedPrice}
-                    </div>
-
                     <div className="product-mobile-meta-row">
                       <span className="product-in-stock-tag">
                         <CheckCircle2 size={13} className="in-stock-icon" />
@@ -919,23 +907,6 @@ export function Products({ setView, requireAuth, user }) {
                         <Truck size={13} className="truck-icon" />
                         <span>{t("products.freeDelivery", "Free Delivery")}</span>
                       </span>
-                      <button
-                        onClick={() => handleBuyNow(product)}
-                        className="product-add-pill-btn"
-                        style={{
-                          background: '#f0f9ff',
-                          color: '#0284c7',
-                          border: 'none',
-                          borderRadius: '10px',
-                          padding: '0.45rem 1.25rem',
-                          fontSize: '0.85rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        Add
-                      </button>
                     </div>
 
                     <button

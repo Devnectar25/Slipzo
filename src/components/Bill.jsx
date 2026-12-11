@@ -9,6 +9,7 @@ import { PrinterPanel, PrinterHeaderControl } from "./common/PrinterPanel"
 import { chargeAndPrint, downloadReceiptPdf, printWidthOf } from "../lib/directPrint"
 import { BUILTIN_TEMPLATES } from "./Templates"
 import { RealisticReceiptView } from "./RealisticReceiptView"
+import { SimpleBluetoothReceiptPreview } from "./common/SimpleBluetoothReceiptPreview"
 import Swal from "sweetalert2"
 import {
   Plus,
@@ -668,7 +669,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
   // Pagination for My Menu Items on New Bill page
   const [menuPage, setMenuPage] = useState(1)
-  const menuPageSize = 6
+  const menuPageSize = 16
 
   // Reset page when search or category filter changes
   useEffect(() => {
@@ -1813,7 +1814,9 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                       <span style={{ fontSize: "0.95rem", fontWeight: 800, color: "#0C1F41" }}>{t("bills.billPreview", "Bill Preview")}</span>
                     </div>
                     <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#0284c7", background: "#f0f9ff", padding: "3px 9px", borderRadius: "12px", border: "1px solid #bae6fd" }}>
-                      {tDb(templateForPrint?.name || "Classic Receipt")} · {currentPaperWidth === "a4" ? "A4" : currentPaperWidth.replace("mm", " mm")}
+                      {printerState.mode === "bluetooth"
+                        ? "Bluetooth · 58 mm"
+                        : `${tDb(templateForPrint?.name || "Classic Receipt")} · ${currentPaperWidth === "a4" ? "A4" : currentPaperWidth.replace("mm", " mm")}`}
                     </span>
                   </div>
                   <div
@@ -1821,7 +1824,9 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                     style={{ margin: "0 auto", boxShadow: "0 2px 8px rgba(0,0,0,0.06)", borderRadius: "8px", overflow: "hidden" }}
                     aria-label={t("bills.billPreview", "Bill Preview")}
                   >
-                    <RealisticReceiptView template={templateForPrint} />
+                    {printerState.mode === "bluetooth"
+                      ? <SimpleBluetoothReceiptPreview data={templateForPrint?.previewData} />
+                      : <RealisticReceiptView template={templateForPrint} />}
                   </div>
                 </div>
                 )}
